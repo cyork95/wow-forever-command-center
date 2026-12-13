@@ -11,6 +11,12 @@ If a companion addon changes how it saves data, its block says it could not be r
 | Syndicator | Your mail, and your bank contents while the bank is closed |
 | AllTheThings | Deaths, quests, areas explored, time played, and mount, pet, toy, and title counts |
 | Questie | Quest history from its journey for this character: accepts, completions, abandonments, and level-ups, as its own export section |
+| PriceTracker (Auctionator) | Auction prices for items in your bags and bank, most valuable first, plus a total, as its own export section |
+| Kerzo's Gold Tracker | Latest known gold per character, the account total, and a summary by category, as its own export section |
+| Total RP 3 | This character's linked roleplay profile, capped, as its own export section. No linked profile means no section |
+| AllTheThings | Collection summary: per-category completion counts for this character, plus the account-wide source count, as its own export section (counts only, no percentages) |
+| TheFishingLog | Fishing log: spots fished per zone and recorded catches, as its own export section |
+| ForeverDungeonJournal | Dungeon journal: bosses killed per dungeon, maps unlocked, Scarlet Monastery doors found, and runs logged, as its own export section |
 | Nova Instance Tracker | Your saved lockouts and recent instance runs |
 | Profession Master | Every recipe you know, grouped by profession |
 | Auctionator | The auction price of each stack in your bags, plus a total |

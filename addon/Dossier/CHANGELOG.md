@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0
+
+- New export sections from other addons, each with its own switch under Other addons and each left out of the report unless that switch is on and the addon is loaded. Requested on CurseForge by Kincayd: Auction prices from Auctionator's PriceTracker (what your held items are worth, most valuable first, plus a total), Kerzo's Gold Tracker (latest known gold per character, the account total, and a summary by category), and Total RP 3 (this character's linked roleplay profile, capped; no linked profile means no section).
+- Also new: Collection summary from AllTheThings (per-category counts for this character and the account-wide source count; no percentages, since the saved data holds no totals), Fishing log from TheFishingLog (spots fished per zone and recorded catches, never a coordinate dump), and Dungeon journal from ForeverDungeonJournal (bosses killed per dungeon, maps unlocked, Scarlet Monastery doors found, and runs logged; boss entries are NPC IDs the journal's own tables would name, so the export reports dungeons and kill counts instead).
+- The export header now lists which Other addons integrations were active for that export, so a reader (human or AI) knows what the report includes.
+
 ## 2.2.19
 
 - The export can include Quest history from Questie's journey: when each quest was accepted, completed, or abandoned and at what level, plus level-ups. It needs Questie installed, and it stays out of the report unless Other addons and its Questie switch are both on.

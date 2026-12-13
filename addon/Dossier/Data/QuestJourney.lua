@@ -41,6 +41,8 @@ function QuestJourney:Collect()
     return {
         key = C.SECTIONS.QUEST_HISTORY,
         title = C.SECTION_LABELS[C.SECTIONS.QUEST_HISTORY],
+        companionTitle = "Questie",
+        companionActive = #events > 0,
         events = events,
         counts = counts,
         omitted = omitted,

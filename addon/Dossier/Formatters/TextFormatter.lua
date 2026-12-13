@@ -9123,6 +9123,336 @@ function TextFormatter:AddQuestHistory(lines, data)
     AddBlankLine(lines)
 end
 
+-- Auction prices lines name the held item, where it sits, and its latest
+-- known price. Bag and bank lines are untouched for the site parser.
+function TextFormatter:AddAuctionPrices(lines, data)
+    local items = data.items or {}
+
+    if #items == 0 then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.AUCTION_PRICES])
+
+    AddLine(
+        lines,
+        string.format(
+            "Priced %d held %s, worth %s altogether (%d without a price)",
+            #items + (U.ToSafeNumber(data.omitted) or 0),
+            (#items + (U.ToSafeNumber(data.omitted) or 0)) == 1 and "item" or "items",
+            FormatMoneyCopper(data.total),
+            U.ToSafeNumber(data.unpriced) or 0
+        )
+    )
+
+    local limit = U.ToSafeNumber(data.limit) or #items
+
+    for index, item in ipairs(items) do
+        if index > limit then
+            break
+        end
+
+        local where = ""
+
+        if type(item.locations) == "table" then
+            local parts = {}
+
+            if item.locations.bags then
+                table.insert(parts, "bags")
+            end
+
+            if item.locations.bank then
+                table.insert(parts, "bank")
+            end
+
+            if #parts > 0 then
+                where = " in " .. table.concat(parts, " and ")
+            end
+        end
+
+        AddLine(
+            lines,
+            string.format(
+                "  %s x%d%s at %s each = %s",
+                item.name or ("Item " .. tostring(item.itemID)),
+                U.ToSafeNumber(item.count) or 1,
+                where,
+                FormatMoneyCopper(item.price),
+                FormatMoneyCopper(item.value)
+            )
+        )
+    end
+
+    local omitted = U.ToSafeNumber(data.omitted) or 0
+
+    if omitted > 0 then
+        AddLine(
+            lines,
+            string.format("  ...and %d more", omitted)
+        )
+    end
+
+    AddBlankLine(lines)
+end
+
+local function FormatSignedMoney(copper)
+    local amount = U.ToSafeNumber(copper) or 0
+
+    if amount < 0 then
+        return "-" .. FormatMoneyCopper(-amount)
+    end
+
+    return "+" .. FormatMoneyCopper(amount)
+end
+
+function TextFormatter:AddGoldTracker(lines, data)
+    local order = data.characterOrder or {}
+    local otherBalances = data.otherBalances or {}
+
+    if #order == 0 and #otherBalances == 0 then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.GOLD_TRACKER])
+
+    local characters = data.characters or {}
+
+    for _, name in ipairs(order) do
+        local row = characters[name] or {}
+        local text = string.format(
+            "  %s: %s",
+            tostring(name),
+            FormatMoneyCopper(row.balance)
+        )
+
+        if U.ToSafeNumber(row.net) ~= nil then
+            text = text .. string.format(" (net %s)", FormatSignedMoney(row.net))
+        end
+
+        AddLine(lines, text)
+    end
+
+    for _, row in ipairs(otherBalances) do
+        if type(row) == "table" then
+            AddLine(
+                lines,
+                string.format(
+                    "  %s (currency %s): %s",
+                    tostring(row.character),
+                    tostring(row.currency),
+                    tostring(row.balance)
+                )
+            )
+        end
+    end
+
+    if U.ToSafeNumber(data.accountGold) ~= nil then
+        AddLine(
+            lines,
+            string.format("Account total: %s", FormatMoneyCopper(data.accountGold))
+        )
+    end
+
+    local categories = data.categories or {}
+    local categoryOrder = data.categoryOrder or {}
+
+    if #categoryOrder > 0 then
+        AddSubHeader(lines, "By category")
+
+        for _, category in ipairs(categoryOrder) do
+            local row = categories[category] or {}
+
+            AddLine(
+                lines,
+                string.format(
+                    "  %s: %s (%d %s)",
+                    tostring(category),
+                    FormatMoneyCopper(row.total),
+                    U.ToSafeNumber(row.count) or 0,
+                    (U.ToSafeNumber(row.count) or 0) == 1 and "entry" or "entries"
+                )
+            )
+        end
+    end
+
+    if U.ToSafeNumber(data.entries) ~= nil then
+        AddLine(
+            lines,
+            string.format("Ledger entries: %d", U.ToSafeNumber(data.entries))
+        )
+    end
+
+    AddBlankLine(lines)
+end
+
+function TextFormatter:AddRoleplayProfile(lines, data)
+    local fields = data.fields or {}
+
+    if #fields == 0 then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.ROLEPLAY_PROFILE])
+
+    for _, field in ipairs(fields) do
+        if type(field) == "table" and U.IsNonEmptyString(field.text) then
+            AddLine(
+                lines,
+                string.format("  %s: %s", tostring(field.label or "Note"), field.text)
+            )
+        end
+    end
+
+    if data.truncated then
+        AddLine(lines, "  ...profile text cut to fit.")
+    end
+
+    AddBlankLine(lines)
+end
+
+function TextFormatter:AddCollectionSummary(lines, data)
+    local categories = data.categories or {}
+
+    if #categories == 0 then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.COLLECTION_SUMMARY])
+
+    local parts = {}
+
+    for _, row in ipairs(categories) do
+        if type(row) == "table" then
+            table.insert(
+                parts,
+                string.format("%s %d", tostring(row.label), U.ToSafeNumber(row.count) or 0)
+            )
+        end
+    end
+
+    AddLine(lines, "  " .. table.concat(parts, ", "))
+
+    if U.ToSafeNumber(data.accountSources) ~= nil then
+        AddLine(
+            lines,
+            string.format("Account-wide sources seen: %d", U.ToSafeNumber(data.accountSources))
+        )
+    end
+
+    AddBlankLine(lines)
+end
+
+function TextFormatter:AddFishingLog(lines, data)
+    local spots = U.ToSafeNumber(data.spots) or 0
+    local catches = U.ToSafeNumber(data.catches) or 0
+
+    if spots == 0 and catches == 0 then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.FISHING_LOG])
+
+    AddLine(
+        lines,
+        string.format("Fished %d %s", spots, spots == 1 and "spot" or "spots")
+    )
+
+    local zones = data.zones or {}
+    local zoneOrder = data.zoneOrder or {}
+
+    for _, zone in ipairs(zoneOrder) do
+        AddLine(
+            lines,
+            string.format(
+                "  %s: %d %s",
+                tostring(zone),
+                U.ToSafeNumber(zones[zone]) or 0,
+                (U.ToSafeNumber(zones[zone]) or 0) == 1 and "spot" or "spots"
+            )
+        )
+    end
+
+    local zoneTotal = U.ToSafeNumber(data.zoneTotal) or #zoneOrder
+    local zoneLimit = U.ToSafeNumber(data.zoneLimit) or #zoneOrder
+
+    if zoneTotal > zoneLimit then
+        AddLine(
+            lines,
+            string.format("  ...and %d more waters", zoneTotal - zoneLimit)
+        )
+    end
+
+    if catches > 0 then
+        AddLine(lines, string.format("Recorded catches: %d", catches))
+    end
+
+    AddBlankLine(lines)
+end
+
+function TextFormatter:AddDungeonJournal(lines, data)
+    local dungeons = data.dungeons or {}
+    local maps = data.maps or {}
+    local doors = data.doors or {}
+    local runs = U.ToSafeNumber(data.runs) or 0
+
+    if #dungeons == 0 and #maps == 0 and #doors == 0 and runs == 0 then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.DUNGEON_JOURNAL])
+
+    local dungeonTotal = U.ToSafeNumber(data.dungeonTotal) or #dungeons
+    local dungeonLimit = U.ToSafeNumber(data.dungeonLimit) or #dungeons
+
+    AddLine(
+        lines,
+        string.format(
+            "%d %s defeated across %d %s",
+            U.ToSafeNumber(data.bosses) or 0,
+            (U.ToSafeNumber(data.bosses) or 0) == 1 and "boss" or "bosses",
+            dungeonTotal,
+            dungeonTotal == 1 and "dungeon" or "dungeons"
+        )
+    )
+
+    for _, row in ipairs(dungeons) do
+        if type(row) == "table" then
+            AddLine(
+                lines,
+                string.format(
+                    "  %s: %d %s",
+                    tostring(row.name),
+                    U.ToSafeNumber(row.killed) or 0,
+                    (U.ToSafeNumber(row.killed) or 0) == 1 and "boss" or "bosses"
+                )
+            )
+        end
+    end
+
+    if dungeonTotal > dungeonLimit then
+        AddLine(
+            lines,
+            string.format("  ...and %d more dungeons", dungeonTotal - dungeonLimit)
+        )
+    end
+
+    if #maps > 0 then
+        AddSubHeader(lines, "Maps unlocked")
+        AddLine(lines, "  " .. table.concat(maps, ", "))
+    end
+
+    if #doors > 0 then
+        AddSubHeader(lines, "Scarlet Monastery doors")
+        AddLine(lines, "  " .. table.concat(doors, ", "))
+    end
+
+    if runs > 0 then
+        AddLine(lines, string.format("Runs logged: %d", runs))
+    end
+
+    AddBlankLine(lines)
+end
+
 local function RecipeDifficultyKey(recipe)
     local key = RECIPE_DIFFICULTY_KEYS[string.lower(U.SafeString(recipe.difficulty, ""))]
     return key or "other"
@@ -10025,6 +10355,15 @@ function TextFormatter:Build(
                 )
             end,
 
+        [C.SECTIONS.GOLD_TRACKER] =
+            function()
+                self:AddGoldTracker(
+                    lines,
+                    exportData.gold_tracker
+                    or {}
+                )
+            end,
+
         [C.SECTIONS.COLLECTIONS] =
             function()
                 self:AddCollections(
@@ -10048,6 +10387,15 @@ function TextFormatter:Build(
                 self:AddBank(
                     lines,
                     exportData.bank
+                    or {}
+                )
+            end,
+
+        [C.SECTIONS.AUCTION_PRICES] =
+            function()
+                self:AddAuctionPrices(
+                    lines,
+                    exportData.auction_prices
                     or {}
                 )
             end,
@@ -10195,6 +10543,33 @@ function TextFormatter:Build(
                 )
             end,
 
+        [C.SECTIONS.COLLECTION_SUMMARY] =
+            function()
+                self:AddCollectionSummary(
+                    lines,
+                    exportData.collection_summary
+                    or {}
+                )
+            end,
+
+        [C.SECTIONS.FISHING_LOG] =
+            function()
+                self:AddFishingLog(
+                    lines,
+                    exportData.fishing_log
+                    or {}
+                )
+            end,
+
+        [C.SECTIONS.DUNGEON_JOURNAL] =
+            function()
+                self:AddDungeonJournal(
+                    lines,
+                    exportData.dungeon_journal
+                    or {}
+                )
+            end,
+
         [C.SECTIONS.SKILLS] =
             function()
                 self:AddSkills(
@@ -10236,6 +10611,15 @@ function TextFormatter:Build(
                 self:AddBiography(
                     lines,
                     exportData.biography
+                    or {}
+                )
+            end,
+
+        [C.SECTIONS.ROLEPLAY_PROFILE] =
+            function()
+                self:AddRoleplayProfile(
+                    lines,
+                    exportData.roleplay_profile
                     or {}
                 )
             end,
@@ -10303,6 +10687,28 @@ function TextFormatter:Build(
         1,
         ""
     )
+
+    local activeIntegrations = {}
+
+    for _, sectionKey in ipairs(C.SECTION_ORDER) do
+        local section = exportData[sectionKey]
+
+        if type(section) == "table"
+            and section.companionActive
+            and U.IsNonEmptyString(section.companionTitle)
+        then
+            table.insert(activeIntegrations, section.companionTitle)
+        end
+    end
+
+    if #activeIntegrations > 0 then
+        table.insert(
+            lines,
+            1,
+            "Other addons in this export: "
+                .. table.concat(activeIntegrations, ", ")
+        )
+    end
 
     table.insert(
         lines,

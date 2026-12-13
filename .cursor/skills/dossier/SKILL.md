@@ -30,6 +30,7 @@ If you can write files, save the paste unchanged as exports/<name>-<realm>-YYYY-
 - "Statistics:" holds the game's own lifetime counters, one "== Category ==" block each. A statistic that is not listed has no value yet.
 - "Gold, last 7 days" and "Saved standings" come from Journalator and Altoholic when Other addons is on. "Profession:" and "Rare:" stay when those switches are on.
 - "Quest history:" comes from Questie's journey when Other addons and its Questie switch are both on. Each line is a dated accept, completion, abandonment, or level-up for this character; "Quest <id>" means the name was not available.
+- "Other addons in this export:" lists which companion integrations were active for that report: Questie, PriceTracker, Kerzo's Gold Tracker, Total RP 3, AllTheThings, TheFishingLog, ForeverDungeonJournal. New sections appear only for the ones listed: "Auction prices:" (most valuable held items with bags/bank location, price each, and total), "Gold tracker:" (latest known gold per character, account total, and a by-category summary), "Roleplay profile:" (the linked Total RP 3 profile, capped; absent means none linked), "Collection summary:" (per-category counts, no percentages), "Fishing log:" (spots per zone and catch totals), "Dungeon journal:" (bosses killed per dungeon, maps unlocked, Scarlet Monastery doors, runs logged). A section that is missing means its switch is off, its addon is not loaded, or it has nothing recorded.
 
 ## Answer
 

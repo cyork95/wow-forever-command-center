@@ -39,11 +39,70 @@ local function FindCharacter(H)
     return nil
 end
 
+local SUMMARY_COUNTS = {
+    { key = "Quests", label = "Quests" },
+    { key = "Exploration", label = "Areas explored" },
+    { key = "FlightPaths", label = "Flight paths" },
+    { key = "Achievements", label = "Achievements" },
+    { key = "Mounts", label = "Mounts" },
+    { key = "BattlePets", label = "Battle pets" },
+    { key = "Toys", label = "Toys" },
+    { key = "Titles", label = "Titles" },
+    { key = "Spells", label = "Spells" },
+    { key = "Professions", label = "Professions" },
+}
+
+-- Structured per-character completion counts for the Collection summary
+-- section. Percentages are not included: the SavedVariables hold what
+-- this character (and the account) has collected, but not the totals, so
+-- there is nothing honest to divide by.
+local function ReadSummary(H)
+    local row = FindCharacter(H)
+
+    if not row then
+        return nil
+    end
+
+    local categories = {}
+
+    for _, entry in ipairs(SUMMARY_COUNTS) do
+        if type(row[entry.key]) == "table" then
+            table.insert(categories, {
+                label = entry.label,
+                count = H.Count(row[entry.key]),
+            })
+        end
+    end
+
+    if #categories == 0 then
+        return nil
+    end
+
+    local accountSources = nil
+
+    if type(ATTAccountWideData) == "table"
+        and type(ATTAccountWideData.Sources) == "table"
+    then
+        accountSources = H.Count(ATTAccountWideData.Sources)
+    end
+
+    return {
+        name = row.name,
+        level = row.lvl,
+        categories = categories,
+        accountSources = accountSources,
+    }
+end
+
 ns.Companions:Register({
     id = "allthethings",
     title = "AllTheThings",
     addons = { "AllTheThings" },
     adds = "Deaths, quests, areas explored, time played, and mount, pet, toy, and title counts.",
+
+    ReadSummary = function(_, H)
+        return ReadSummary(H)
+    end,
     Collect = function(_, H)
         local row = FindCharacter(H)
 

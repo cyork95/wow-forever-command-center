@@ -4,7 +4,7 @@ Project: https://legacy.curseforge.com/wow/addons/dossier-your-character-ready-f
 
 Paste the summary into the project summary field. Paste the description into the project description. Paste the changelog into the file changelog when you upload the zip. Screenshots are uploaded by hand. This file is left out of the addon zip.
 
-Upload file: `dist/Dossier-2.2.19.zip`
+Upload file: `dist/Dossier-2.3.0.zip`
 
 ## Name
 
@@ -36,7 +36,7 @@ Dossier is for World of Warcraft Forever. It needs no other addon.
 - **Screenshotter.** A shot on level-ups, deaths, achievements, boss kills, and similar moments, with the reason written into the Biography.
 - **Switches.** Biography, Kills, Session, Mail, Lockouts, Tasks, Notes, Shopping list, Screenshotter, and Other addons each turn off from the Options tab, or with `/dossier off`. Off means that part stops watching the game and leaves the export. Saved history stays.
 
-Completed quests stay in Questie. When Questie is installed, its journey for this character can join the export as Quest history: when each quest was accepted, completed, or abandoned and at what level, plus level-ups. It stays out unless Other addons and its Questie switch are both on. A turn-in is still a Biography line, and it can still mark a matching task done. Opening a profession window still fills the recipe section of an export. Dossier does not keep its own profession-rank list.
+Completed quests stay in Questie. When Questie is installed, its journey for this character can join the export as Quest history: when each quest was accepted, completed, or abandoned and at what level, plus level-ups. It stays out unless Other addons and its Questie switch are both on. New in 2.3.0, each with its own switch under Other addons: Auction prices from Auctionator's PriceTracker, a Gold tracker from Kerzo's Gold Tracker, your linked Total RP 3 Roleplay profile, a Collection summary from AllTheThings, a Fishing log from TheFishingLog, and a Dungeon journal from ForeverDungeonJournal. The export header lists which of these were active for that export. A turn-in is still a Biography line, and it can still mark a matching task done. Opening a profession window still fills the recipe section of an export. Dossier does not keep its own profession-rank list.
 
 ## A report in four steps
 
@@ -63,6 +63,11 @@ If you already use them, Dossier can add their character data to the report. Oth
 - Nova Instance Tracker (lockouts)
 - Profession Master (recipes)
 - Auctionator (bag prices)
+- PriceTracker (Auctionator price database: what your held items are worth)
+- Kerzo's Gold Tracker (gold per character, account total, by category)
+- Total RP 3 (linked roleplay profile, capped)
+- TheFishingLog (spots per zone, catch totals)
+- ForeverDungeonJournal (bosses per dungeon, maps, doors, runs)
 - Talents Forever (planned builds)
 - KillDex (one-time copy of an old kill history)
 - Memento (Dossier pauses its own screenshots while Memento is loaded, so you do not get two of each)
@@ -77,7 +82,11 @@ Want another addon covered? Ask in the comments.
 
 ## Changelog
 
-Paste this into the changelog field for the 2.2.19 file.
+Paste this into the changelog field for the 2.3.0 file.
+
+2.3.0
+
+- New export sections from other addons, each with its own switch under Other addons and each left out unless that switch is on and the addon is loaded. Requested on CurseForge by Kincayd: Auction prices from Auctionator's PriceTracker, Kerzo's Gold Tracker (gold per character, account total, by category), and Total RP 3 (linked roleplay profile, capped; no linked profile means no section). Also new: Collection summary from AllTheThings, Fishing log from TheFishingLog, and Dungeon journal from ForeverDungeonJournal. The export header now lists which integrations were active for that export.
 
 2.2.19
 

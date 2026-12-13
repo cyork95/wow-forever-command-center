@@ -49,12 +49,14 @@ function ConvertFrom-Money($text) {
 }
 
 $script:TopHeadings = @(
-  "Location", "Character Stats", "Currencies", "Collections", "Bags", "Bank",
+  "Location", "Character Stats", "Currencies", "Gold tracker", "Collections", "Bags", "Bank",
+  "Auction prices",
   "Shopping list", "Equipment", "Combat pet", "Lockouts", "Progress", "Kills",
   "Sessions", "Statistics", "Achievements", "Achievement (completed)",
   "Appearance (collected)", "Appearances", "Reputations", "Quests",
-  "Quest (completed)", "Quest history", "Skills", "Profession Details", "Talents", "Spellbook",
-  "Biography", "Companions", "AddOns", "Mail", "Tasks", "Notes"
+  "Quest (completed)", "Quest history", "Collection summary", "Fishing log",
+  "Dungeon journal", "Skills", "Profession Details", "Talents", "Spellbook",
+  "Biography", "Roleplay profile", "Companions", "AddOns", "Mail", "Tasks", "Notes"
 )
 
 function Split-ExportSections($lines) {
