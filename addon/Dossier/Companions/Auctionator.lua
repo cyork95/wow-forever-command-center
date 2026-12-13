@@ -103,9 +103,9 @@ ns.Companions:Register({
             table.insert(
                 lines,
                 string.format(
-                    "  %s x%d at %s each = %s",
+                    "  %s x%s at %s each = %s",
                     item.name,
-                    item.count,
+                    U.FormatInteger(item.count, "1"),
                     H.FormatMoney(item.price),
                     H.FormatMoney(item.value)
                 )

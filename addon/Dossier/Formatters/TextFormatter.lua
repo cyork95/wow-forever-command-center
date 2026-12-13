@@ -8261,7 +8261,7 @@ function TextFormatter:AddKills(lines, data)
 
     local detailed = IsDetailedExport()
 
-    AddLine(lines, string.format("Total kills: %d across %d creatures", totals.kills, totals.creatures or 0))
+    AddLine(lines, string.format("Total kills: %s across %s creatures", U.FormatInteger(totals.kills, "0"), U.FormatInteger(totals.creatures, "0")))
     AddLine(lines, "Gold looted: " .. FormatMoneyCopper(totals.gold))
 
     if data.imported then
@@ -8271,7 +8271,7 @@ function TextFormatter:AddKills(lines, data)
     local session = data.session
 
     if session and (session.kills or 0) > 0 then
-        AddLine(lines, string.format("This session: %d kills, %d per hour", session.kills, session.killsPerHour or 0))
+        AddLine(lines, string.format("This session: %s kills, %s per hour", U.FormatInteger(session.kills, "0"), U.FormatInteger(session.killsPerHour, "0")))
     end
 
     local types = {}
@@ -8449,7 +8449,7 @@ function TextFormatter:AddSessions(lines, data)
 
             for index, item in ipairs(byType[group.key] or {}) do
                 if detailed then
-                    table.insert(parts, string.format("%s %s (ID %d)", item.name or "Unknown item", S.FormatCount(item.count), item.id))
+                    table.insert(parts, string.format("%s %s (ID %s)", item.name or "Unknown item", S.FormatCount(item.count), U.FormatInteger(item.id, "0")))
                 elseif index <= C.SESSION_EXPORT_ITEMS then
                     table.insert(parts, (item.name or "Unknown item") .. " " .. S.FormatCount(item.count))
                 end
@@ -8473,7 +8473,17 @@ function TextFormatter:AddSessions(lines, data)
                 break
             end
 
-            local when = type(date) == "function" and date("%Y-%m-%d %H:%M", tonumber(entry.start) or 0) or tostring(entry.start)
+            local when = nil
+
+            if type(date) == "function" then
+                local ok, text = pcall(date, "%Y-%m-%d %H:%M", tonumber(entry.start) or 0)
+
+                if ok and type(text) == "string" then
+                    when = text
+                end
+            end
+
+            when = when or tostring(entry.start)
             AddLine(lines, when .. ", " .. SessionLine(S, entry, false))
         end
     end
@@ -8507,7 +8517,7 @@ function TextFormatter:AddShopping(lines, data)
 
     local function Name(row)
         local name = row.name or ("Item " .. tostring(row.itemID))
-        return detailed and string.format("%s (ID %d)", name, row.itemID) or name
+        return detailed and string.format("%s (ID %s)", name, U.FormatInteger(row.itemID, "0")) or name
     end
 
     if #rows > 0 then
@@ -8536,7 +8546,7 @@ function TextFormatter:AddShopping(lines, data)
         end
 
         if detailed then
-            text = text .. string.format(" (recipe ID %d)", recipe.recipeID)
+            text = text .. string.format(" (recipe ID %s)", U.FormatInteger(recipe.recipeID, "0"))
         end
 
         if recipe.pending then
@@ -8586,7 +8596,7 @@ function TextFormatter:AddStatistics(lines, data)
 
         if detailed then
             for _, stat in ipairs(category.stats) do
-                AddLine(lines, string.format("  %s: %s (ID %d)", stat.name, stat.value, stat.id))
+                AddLine(lines, string.format("  %s: %s (ID %s)", stat.name, stat.value, U.FormatInteger(stat.id, "0")))
             end
         else
             local parts = {}
@@ -9031,7 +9041,7 @@ local function FormatJourneyEvent(event)
         local newLevel = U.ToSafeNumber(event.newLevel)
 
         if newLevel ~= nil then
-            return string.format("%sReached level %d", stamp, newLevel)
+            return string.format("%sReached level %s", stamp, U.FormatInteger(newLevel, "0"))
         end
 
         return nil
@@ -9068,10 +9078,10 @@ local function FormatJourneyEvent(event)
         local level = U.ToSafeNumber(event.level)
 
         if level ~= nil then
-            return string.format("%s%s %s (ID %d, level %d)", stamp, action, name, questID, level)
+            return string.format("%s%s %s (ID %s, level %s)", stamp, action, name, U.FormatInteger(questID, "0"), U.FormatInteger(level, "0"))
         end
 
-        return string.format("%s%s %s (ID %d)", stamp, action, name, questID)
+        return string.format("%s%s %s (ID %s)", stamp, action, name, U.FormatInteger(questID, "0"))
     end
 
     return nil
@@ -9090,12 +9100,12 @@ function TextFormatter:AddQuestHistory(lines, data)
     AddLine(
         lines,
         string.format(
-            "Journey events: %d (%d accepted, %d completed, %d abandoned, %d level-ups)",
-            U.ToSafeNumber(counts.events) or #events,
-            U.ToSafeNumber(counts.accepts) or 0,
-            U.ToSafeNumber(counts.completes) or 0,
-            U.ToSafeNumber(counts.abandons) or 0,
-            U.ToSafeNumber(counts.levelUps) or 0
+            "Journey events: %s (%s accepted, %s completed, %s abandoned, %s level-ups)",
+            U.FormatInteger(counts.events, tostring(#events)),
+            U.FormatInteger(counts.accepts, "0"),
+            U.FormatInteger(counts.completes, "0"),
+            U.FormatInteger(counts.abandons, "0"),
+            U.FormatInteger(counts.levelUps, "0")
         )
     )
 
@@ -9137,11 +9147,11 @@ function TextFormatter:AddAuctionPrices(lines, data)
     AddLine(
         lines,
         string.format(
-            "Priced %d held %s, worth %s altogether (%d without a price)",
+            "Priced %d held %s, worth %s altogether (%s without a price)",
             #items + (U.ToSafeNumber(data.omitted) or 0),
             (#items + (U.ToSafeNumber(data.omitted) or 0)) == 1 and "item" or "items",
             FormatMoneyCopper(data.total),
-            U.ToSafeNumber(data.unpriced) or 0
+            U.FormatInteger(data.unpriced, "0")
         )
     )
 
@@ -9173,9 +9183,9 @@ function TextFormatter:AddAuctionPrices(lines, data)
         AddLine(
             lines,
             string.format(
-                "  %s x%d%s at %s each = %s",
+                "  %s x%s%s at %s each = %s",
                 item.name or ("Item " .. tostring(item.itemID)),
-                U.ToSafeNumber(item.count) or 1,
+                U.FormatInteger(item.count, "1"),
                 where,
                 FormatMoneyCopper(item.price),
                 FormatMoneyCopper(item.value)
@@ -9265,20 +9275,20 @@ function TextFormatter:AddGoldTracker(lines, data)
             AddLine(
                 lines,
                 string.format(
-                    "  %s: %s (%d %s)",
+                    "  %s: %s (%s %s)",
                     tostring(category),
                     FormatMoneyCopper(row.total),
-                    U.ToSafeNumber(row.count) or 0,
-                    (U.ToSafeNumber(row.count) or 0) == 1 and "entry" or "entries"
+                    U.FormatInteger(row.count, "0"),
+                    U.ToSafeNumber(row.count) == 1 and "entry" or "entries"
                 )
             )
         end
     end
 
-    if U.ToSafeNumber(data.entries) ~= nil then
+    if U.ToSafeNumber(data.entries) ~= nil or U.IsIntegerShaped(data.entries) then
         AddLine(
             lines,
-            string.format("Ledger entries: %d", U.ToSafeNumber(data.entries))
+            string.format("Ledger entries: %s", U.FormatInteger(data.entries, "0"))
         )
     end
 
@@ -9325,17 +9335,17 @@ function TextFormatter:AddCollectionSummary(lines, data)
         if type(row) == "table" then
             table.insert(
                 parts,
-                string.format("%s %d", tostring(row.label), U.ToSafeNumber(row.count) or 0)
+                string.format("%s %s", tostring(row.label), U.FormatInteger(row.count, "0"))
             )
         end
     end
 
     AddLine(lines, "  " .. table.concat(parts, ", "))
 
-    if U.ToSafeNumber(data.accountSources) ~= nil then
+    if U.ToSafeNumber(data.accountSources) ~= nil or U.IsIntegerShaped(data.accountSources) then
         AddLine(
             lines,
-            string.format("Account-wide sources seen: %d", U.ToSafeNumber(data.accountSources))
+            string.format("Account-wide sources seen: %s", U.FormatInteger(data.accountSources, "0"))
         )
     end
 
@@ -9344,9 +9354,8 @@ end
 
 function TextFormatter:AddFishingLog(lines, data)
     local spots = U.ToSafeNumber(data.spots) or 0
-    local catches = U.ToSafeNumber(data.catches) or 0
 
-    if spots == 0 and catches == 0 then
+    if not U.IsPositiveCount(data.spots) and not U.IsPositiveCount(data.catches) then
         return
     end
 
@@ -9354,7 +9363,7 @@ function TextFormatter:AddFishingLog(lines, data)
 
     AddLine(
         lines,
-        string.format("Fished %d %s", spots, spots == 1 and "spot" or "spots")
+        string.format("Fished %s %s", U.FormatInteger(data.spots, "0"), spots == 1 and "spot" or "spots")
     )
 
     local zones = data.zones or {}
@@ -9364,10 +9373,10 @@ function TextFormatter:AddFishingLog(lines, data)
         AddLine(
             lines,
             string.format(
-                "  %s: %d %s",
+                "  %s: %s %s",
                 tostring(zone),
-                U.ToSafeNumber(zones[zone]) or 0,
-                (U.ToSafeNumber(zones[zone]) or 0) == 1 and "spot" or "spots"
+                U.FormatInteger(zones[zone], "0"),
+                U.ToSafeNumber(zones[zone]) == 1 and "spot" or "spots"
             )
         )
     end
@@ -9382,8 +9391,8 @@ function TextFormatter:AddFishingLog(lines, data)
         )
     end
 
-    if catches > 0 then
-        AddLine(lines, string.format("Recorded catches: %d", catches))
+    if U.IsPositiveCount(data.catches) then
+        AddLine(lines, string.format("Recorded catches: %s", U.FormatInteger(data.catches, "0")))
     end
 
     AddBlankLine(lines)
@@ -9393,9 +9402,8 @@ function TextFormatter:AddDungeonJournal(lines, data)
     local dungeons = data.dungeons or {}
     local maps = data.maps or {}
     local doors = data.doors or {}
-    local runs = U.ToSafeNumber(data.runs) or 0
 
-    if #dungeons == 0 and #maps == 0 and #doors == 0 and runs == 0 then
+    if #dungeons == 0 and #maps == 0 and #doors == 0 and not U.IsPositiveCount(data.runs) then
         return
     end
 
@@ -9407,10 +9415,10 @@ function TextFormatter:AddDungeonJournal(lines, data)
     AddLine(
         lines,
         string.format(
-            "%d %s defeated across %d %s",
-            U.ToSafeNumber(data.bosses) or 0,
-            (U.ToSafeNumber(data.bosses) or 0) == 1 and "boss" or "bosses",
-            dungeonTotal,
+            "%s %s defeated across %s %s",
+            U.FormatInteger(data.bosses, "0"),
+            U.ToSafeNumber(data.bosses) == 1 and "boss" or "bosses",
+            U.FormatInteger(data.dungeonTotal, tostring(#dungeons)),
             dungeonTotal == 1 and "dungeon" or "dungeons"
         )
     )
@@ -9420,10 +9428,10 @@ function TextFormatter:AddDungeonJournal(lines, data)
             AddLine(
                 lines,
                 string.format(
-                    "  %s: %d %s",
+                    "  %s: %s %s",
                     tostring(row.name),
-                    U.ToSafeNumber(row.killed) or 0,
-                    (U.ToSafeNumber(row.killed) or 0) == 1 and "boss" or "bosses"
+                    U.FormatInteger(row.killed, "0"),
+                    U.ToSafeNumber(row.killed) == 1 and "boss" or "bosses"
                 )
             )
         end
@@ -9446,8 +9454,8 @@ function TextFormatter:AddDungeonJournal(lines, data)
         AddLine(lines, "  " .. table.concat(doors, ", "))
     end
 
-    if runs > 0 then
-        AddLine(lines, string.format("Runs logged: %d", runs))
+    if U.IsPositiveCount(data.runs) then
+        AddLine(lines, string.format("Runs logged: %s", U.FormatInteger(data.runs, "0")))
     end
 
     AddBlankLine(lines)
@@ -10274,7 +10282,7 @@ function TextFormatter:AddPet(lines, data)
         end
 
         if tonumber(active.health) and tonumber(active.healthMax) then
-            AddLine(lines, string.format("Health: %d/%d", active.health, active.healthMax))
+            AddLine(lines, string.format("Health: %s/%s", U.FormatInteger(active.health, "0"), U.FormatInteger(active.healthMax, "0")))
         end
 
         if U.IsNonEmptyString(active.diet) then

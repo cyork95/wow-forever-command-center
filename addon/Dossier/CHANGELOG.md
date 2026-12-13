@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.1
+
+- Fixed the whole export failing with "integer overflow attempting to store 716641504673" (nothing exported at all). The Fishing log reader added up every number in TheFishingLog's data whose name sounded counter-like, including first/last-catch timestamps and a microsecond fishing-time total, and the formatter then fed that 12-digit sum to a 32-bit integer slot. Catch totals now come only from fields that unambiguously mean fish caught, and every export number that can outgrow 32 bits prints as an exact decimal string, so this class of failure cannot abort an export again.
+- This changes one Fishing log line on affected characters: "Recorded catches" is the true catch count now, not the absorbed timestamp/duration sum.
+
 ## 2.3.0
 
 - New export sections from other addons, each with its own switch under Other addons and each left out of the report unless that switch is on and the addon is loaded. Requested on CurseForge by Kincayd: Auction prices from Auctionator's PriceTracker (what your held items are worth, most valuable first, plus a total), Kerzo's Gold Tracker (latest known gold per character, the account total, and a summary by category), and Total RP 3 (this character's linked roleplay profile, capped; no linked profile means no section).

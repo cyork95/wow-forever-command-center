@@ -61,7 +61,7 @@ local function RunLine(H, run)
     local leftLevel = U.ToSafeNumber(run.leftLevel)
 
     if enteredLevel and leftLevel and leftLevel > enteredLevel then
-        table.insert(parts, string.format("level %d to %d", enteredLevel, leftLevel))
+        table.insert(parts, string.format("level %s to %s", U.FormatInteger(enteredLevel, "0"), U.FormatInteger(leftLevel, "0")))
     elseif enteredLevel then
         table.insert(parts, "level " .. enteredLevel)
     end

@@ -35,3 +35,6 @@ wtf/
 
 # Local private outputs (Butler pack, workbook) when generated outside data/private/
 outputs/
+
+# Harness runtime (fengari) is installed locally, not committed.
+scripts/tests/harness/node_modules/

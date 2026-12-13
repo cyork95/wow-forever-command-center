@@ -158,12 +158,12 @@ local function SummaryLines(data)
     end
 
     table.insert(lines, string.format(
-        "Quest history: %d journey events (%d accepted, %d completed, %d abandoned, %d level-ups)",
-        counts.events or 0,
-        counts.accepts or 0,
-        counts.completes or 0,
-        counts.abandons or 0,
-        counts.levelUps or 0
+        "Quest history: %s journey events (%s accepted, %s completed, %s abandoned, %s level-ups)",
+        U.FormatInteger(counts.events, "0"),
+        U.FormatInteger(counts.accepts, "0"),
+        U.FormatInteger(counts.completes, "0"),
+        U.FormatInteger(counts.abandons, "0"),
+        U.FormatInteger(counts.levelUps, "0")
     ))
 
     return lines

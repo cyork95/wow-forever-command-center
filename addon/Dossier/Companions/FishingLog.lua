@@ -3,13 +3,36 @@ local _, ns = ...
 local U = ns.utils
 
 -- Reads TheFishingLog's account data. Spots live in spotWhere keyed by
--- map/coordinate references, each with map, x, and y; catch and session
--- totals come from whatever counters the file holds. Only summaries leave
--- here: spots fished per zone (counts, never a coordinate dump) plus catch
--- totals and notable catches the data supports. The SavedVariables file is
--- named TheFishingLog.lua.
+-- map/coordinate references, each with map, x, and y. Catch totals come
+-- ONLY from fields whose normalized key is a known catch counter
+-- (CATCH_COUNTER_KEYS: totalCaught, fishCaught, catches, ...): timestamps,
+-- durations, weights, and any other numeric field are never catches, even
+-- when their names sound counter-like. Only summaries leave here: spots
+-- fished per zone (counts, never a coordinate dump) plus the catch total.
+-- The SavedVariables file is named TheFishingLog.lua.
 local SPOT_ZONE_LIMIT = 20
-local CATCH_KEY_HINTS = { "catch", "fish", "total", "count", "caught" }
+
+-- Exact counter keys (lowercased, non-alphanumerics stripped) whose numeric
+-- values are catch counts. 2.3.1: the old reader summed ANY numeric field
+-- whose key merely CONTAINED "catch", "fish", "total", "count", or "caught",
+-- so first/last-catch timestamps and a cumulative microsecond duration were
+-- absorbed as catches and totalled 716641504673 on one character, and the
+-- "%d" in the export then aborted the whole report with an integer overflow.
+-- Only keys that unambiguously mean "fish caught" are summed now; bare
+-- "count"/"total" style keys stay out because they can hold anything.
+local CATCH_COUNTER_KEYS = {
+    caught = true,
+    catches = true,
+    catchcount = true,
+    fishcaught = true,
+    fishescaught = true,
+    totalcaught = true,
+    totalcatches = true,
+    totalfish = true,
+    totalfishcaught = true,
+    fishcount = true,
+    totalfishcount = true,
+}
 
 local function Database()
     local db = _G and _G.TheFishingLogDB
@@ -50,15 +73,9 @@ local function LooksLikeCounter(key, value)
         return false
     end
 
-    local lowered = string.lower(tostring(key))
+    local normalized = string.lower(tostring(key)):gsub("[^a-z0-9]", "")
 
-    for _, hint in ipairs(CATCH_KEY_HINTS) do
-        if string.find(lowered, hint, 1, true) then
-            return true
-        end
-    end
-
-    return false
+    return CATCH_COUNTER_KEYS[normalized] == true
 end
 
 local function SumCounters(node, depth, seen)
