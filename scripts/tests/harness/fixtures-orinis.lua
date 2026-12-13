@@ -112,17 +112,27 @@ ForeverDungeonJournalDB = {
     },
 }
 
-TRP3_Register = {
-    profiles = {
-        p1 = {
-            name = "Orinis Starhollow",
-            about = "A young Skyborne hunter learning the forests.",
+-- Sparse linked profile: only a name and one about line. TRP3_Register is
+-- left empty, exactly as observed on the owner's machine: pre-2.3.2 the
+-- reader looked only there and the section silently stayed out of the
+-- export even though this profile exists.
+TRP3_Profiles = {
+    ["p1-orinis"] = {
+        profileName = "Orinis Starhollow",
+        characteristics = {
+            FN = "Orinis",
+            LN = "Starhollow",
         },
+        about = "A young Skyborne hunter learning the forests.",
     },
 }
 
 TRP3_Characters = {
-    ["Orinis-Forever"] = "p1",
+    ["Orinis-Forever"] = "p1-orinis",
+}
+
+TRP3_Register = {
+    profiles = {},
 }
 
 KillDexCharDB = {

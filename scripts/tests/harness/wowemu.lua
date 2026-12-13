@@ -1,4 +1,4 @@
--- WoW emulation prelude for the Dossier 2.3.1 overflow harness.
+-- WoW emulation prelude for the Dossier overflow harness.
 -- Loads BEFORE any addon file. Provides the smallest WoW API surface the
 -- addon touches at load time, plus a faithful emulation of the one WoW
 -- behaviour that matters here: string.format with an integer verb (%d/%i)

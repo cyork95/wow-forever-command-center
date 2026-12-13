@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.2
+
+- Fixed the Total RP 3 reader looking in the wrong place: it read TRP3_Register.profiles (the client's runtime aggregation) instead of the TRP3_Profiles saved variables, so a linked profile could be missed and the Roleplay profile section silently stayed out of the export. The reader now goes TRP3_Characters to the profile ID to TRP3_Profiles, with the runtime table as fallback, and also picks up the profileName field sparse profiles carry.
+
 ## 2.3.1
 
 - Fixed the whole export failing with "integer overflow attempting to store 716641504673" (nothing exported at all). The Fishing log reader added up every number in TheFishingLog's data whose name sounded counter-like, including first/last-catch timestamps and a microsecond fishing-time total, and the formatter then fed that 12-digit sum to a 32-bit integer slot. Catch totals now come only from fields that unambiguously mean fish caught, and every export number that can outgrow 32 bits prints as an exact decimal string, so this class of failure cannot abort an export again.

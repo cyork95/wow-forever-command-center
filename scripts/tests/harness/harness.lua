@@ -1,4 +1,4 @@
--- Dossier 2.3.1 overflow harness, phases A/B/C.
+-- Dossier overflow harness (2.3.1 integer fix, 2.3.2 TRP3 read path).
 -- Runs inside the same Lua state as the addon files. Global EXPECT is set
 -- by the driver: "bug" (2.3.0 behaviour must reproduce) or "fixed".
 EXPECT = EXPECT or "fixed"
@@ -126,6 +126,51 @@ do
     end
 end
 
+-- --------------------------------- Phase A2: Total RP 3 read path (2.3.2)
+-- The sparse TRP3_Profiles fixture must link through TRP3_Characters and
+-- render; with the saved store absent the TRP3_Register.profiles fallback
+-- must serve the same profile. Both modes assert the corrected behaviour.
+print("== Phase A2: Total RP 3 read path ==")
+do
+    local function collectAndRender()
+        local collectOk, data = runProtected(function()
+            return COLLECTORS[C.SECTIONS.ROLEPLAY_PROFILE]:Collect()
+        end)
+        if not collectOk then
+            return false, nil, "collect: " .. tostring(data)
+        end
+        local exportData = {}
+        exportData[C.SECTIONS.ROLEPLAY_PROFILE] = data
+        local formatOk, output = runProtected(function()
+            return T:Build(selectionsFor({ C.SECTIONS.ROLEPLAY_PROFILE }), exportData)
+        end)
+        return formatOk, data, tostring(output)
+    end
+
+    local ok, data, output = collectAndRender()
+    say(ok == true, "roleplay collects and formats via TRP3_Profiles")
+    say(ok == true and type(data) == "table" and data.companionActive == true, "roleplay section active for linked profile")
+    say(ok == true and type(data) == "table" and type(data.fields) == "table" and #data.fields == 2, "sparse profile yields Name + About")
+    say(ok == true and string.find(output, "Orinis Starhollow", 1, true) ~= nil, "profile name renders")
+    say(ok == true and string.find(output, "young Skyborne hunter", 1, true) ~= nil, "profile about renders")
+
+    local savedProfiles = _G.TRP3_Profiles
+    local savedRegister = _G.TRP3_Register
+    _G.TRP3_Profiles = nil
+    _G.TRP3_Register = { profiles = { ["p1-orinis"] = savedProfiles["p1-orinis"] } }
+    local fallbackOk, fallbackData, fallbackOutput = collectAndRender()
+    _G.TRP3_Profiles = savedProfiles
+    _G.TRP3_Register = savedRegister
+    say(fallbackOk == true, "roleplay falls back to TRP3_Register.profiles")
+    say(
+        fallbackOk == true
+            and type(fallbackData) == "table"
+            and fallbackData.companionActive == true
+            and string.find(fallbackOutput, "Orinis Starhollow", 1, true) ~= nil,
+        "fallback renders the same linked profile"
+    )
+end
+
 -- ------------------------------------------------------- Phase B: full echo
 print("== Phase B: full-mirror export (collect all, format all) ==")
 do
@@ -145,7 +190,7 @@ do
         if ok then
             say(string.find(output, "Recorded catches: 842", 1, true) ~= nil, "post-fix catches reads 842")
             say(string.find(output, "716641504673", 1, true) == nil, "post-fix export carries no absorbed timestamp")
-            say(string.find(output, "Exported By: Dossier 2.3.1", 1, true) ~= nil, "export header reads 2.3.1")
+            say(string.find(output, "Exported By: Dossier 2.3.2", 1, true) ~= nil, "export header reads 2.3.2")
         end
     end
 end

@@ -3,20 +3,23 @@ local _, ns = ...
 local U = ns.utils
 
 -- Reads the exporting character's Total RP 3 profile. TRP3_Characters maps a
--- character name to a profile ID, and TRP3_Register.profiles holds the
--- profiles. Character with no linked profile means no section.
+-- character name to a profile ID, and TRP3_Profiles holds the profiles by
+-- ID (both are TRP3 SavedVariables; see its .toc). Character with no
+-- linked profile means no section.
 --
--- NOTE: the installed addon's own profile data structure could not be
--- verified (the owner's TRP3_Register.profiles is currently empty and the
--- TRP3 sources are not in this repo), so this reader walks candidate
--- fields tolerantly and only prints plain strings it actually finds, with
--- a length cap. If TRP3 changes shape, the section says it could not be
--- read instead of guessing.
+-- NOTE: 2.3.0 read TRP3_Register.profiles instead, which is TRP3's runtime
+-- aggregation rather than the saved store, so a linked profile could be
+-- missed entirely (the section silently stayed out of the export). 2.3.2
+-- reads the saved TRP3_Profiles table first and only falls back to
+-- TRP3_Register.profiles when the saved store is absent. Field extraction
+-- stays tolerant: this reader walks candidate fields and only prints plain
+-- strings it actually finds, with a length cap. If TRP3 changes shape,
+-- the section says it could not be read instead of guessing.
 local ABOUT_CHAR_LIMIT = 800
 local SECTION_CHAR_LIMIT = 2000
 
 -- Candidate keys only; nothing is printed unless the value is a string.
-local NAME_KEYS = { "name", "firstName", "lastName", "fullName", "characterName", "title", "fullTitle" }
+local NAME_KEYS = { "name", "firstName", "lastName", "fullName", "characterName", "title", "fullTitle", "profileName" }
 local GLANCE_KEYS = { "atAGlance", "glance", "ataglance", "peek" }
 local ABOUT_KEYS = { "about", "description", "history", "background" }
 local CURRENT_KEYS = { "currently", "currentlyOOC", "ooc", "status" }
@@ -60,13 +63,15 @@ local function Cap(text, limit)
 end
 
 local function ProfilesTable()
-    local register = _G and _G.TRP3_Register
+    local saved = _G and _G.TRP3_Profiles
 
-    if type(register) ~= "table" then
-        return nil
+    if type(saved) == "table" then
+        return saved
     end
 
-    if type(register.profiles) == "table" then
+    local register = _G and _G.TRP3_Register
+
+    if type(register) == "table" and type(register.profiles) == "table" then
         return register.profiles
     end
 

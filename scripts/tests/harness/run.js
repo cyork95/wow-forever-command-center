@@ -1,4 +1,4 @@
-/* Dossier 2.3.1 overflow harness driver (Node + fengari Lua 5.3).
+/* Dossier overflow harness driver (Node + fengari Lua 5.3).
  *
  * Loads the real addon Lua files with the WoW-emulation prelude, then runs
  * harness.lua:
@@ -7,8 +7,9 @@
  *
  * --expect=bug    2.3.0 behaviour: the fishing section must overflow naming
  *                 716641504673 and the full export must fail the same way.
- * --expect=fixed  2.3.1 behaviour: every section formats and the boundary
- *                 values render as exact decimal strings. (default)
+ * --expect=fixed  fixed behaviour: every section formats, the TRP3 profile
+ *                 links through TRP3_Profiles, and the boundary values
+ *                 render as exact decimal strings. (default)
  *
  * Needs: npm install --prefix scripts/tests/harness (once; fengari only).
  */
