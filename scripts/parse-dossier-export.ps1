@@ -354,7 +354,19 @@ function Parse-DossierExport($path, $roster) {
   $addonSubs = Get-Subsections $sections["AddOns"]
   if ($addonSubs.Contains("Loaded")) {
     foreach ($line in @($addonSubs["Loaded"])) {
-      if ($line -match '^\s*(.+?)(?:\s+by\s+.+?)?\s*\[[^\]]*\]\s*$') { $addonsLoaded += $Matches[1].Trim() }
+      $text = "$line".Trim()
+      if ($text -eq "") { continue }
+      if ($text -match ",") {
+        # WP5 wrapped comma list (4.0+ default export): one physical line
+        # holds several bare addon names, e.g. "Details, Recount, Foo".
+        # Split on commas and strip any trailing version bracket.
+        foreach ($part in ($text -split ",")) {
+          $name = "$part".Trim() -replace '\s*\[[^\]]*\]$', ''
+          $name = "$name".Trim()
+          if ($name -ne "") { $addonsLoaded += $name }
+        }
+      } elseif ($line -match '^\s*(.+?)(?:\s+by\s+.+?)?\s*\[[^\]]*\]\s*$') { $addonsLoaded += $Matches[1].Trim() }
+      elseif ($text -ne "") { $addonsLoaded += $text }
     }
   }
 

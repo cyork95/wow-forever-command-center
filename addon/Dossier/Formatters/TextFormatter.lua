@@ -8133,6 +8133,226 @@ function TextFormatter:AddAddonsDetailed(
     )
 end
 
+-- WP5 biography rollup. The most recent tier of events renders verbatim, one
+-- "HH:MM text" line each under per-day headers, exactly as before. Older
+-- events roll up to one compact block per day under the same day header, so
+-- day-based parsing keeps working; rollup lines carry no timestamps, so
+-- timestamp-based consumers (parse-dossier-export.ps1, butler-pack.ps1) only
+-- see the recent tier. No facts are dropped: every older event is either
+-- printed verbatim, named in a rollup list, or counted.
+--
+-- AddJoinedList is defined further down this file; the forward declaration
+-- keeps the rollup's upvalue bound to that later definition.
+local AddJoinedList
+
+local BIOGRAPHY_RECENT_DAYS = 7
+local BIOGRAPHY_RECENT_EVENTS = 500
+local BIOGRAPHY_DAY_SECONDS = 86400
+
+local function BiographyKinds()
+    local store =
+        ns.Data
+        and ns.Data.Biography
+
+    if store and type(store.KIND) == "table" then
+        return store.KIND
+    end
+
+    return {
+        LOGIN = "login",
+        LEVEL = "level",
+        DEATH = "death",
+        ZONE = "zone",
+        QUEST = "quest",
+        ACHIEVEMENT = "achievement",
+        PROFESSION = "profession",
+        SCREENSHOT = "screenshot",
+        BOSS = "boss",
+        READ = "read",
+    }
+end
+
+local function StripBiographyPrefix(text, prefix)
+    if type(text) == "string"
+        and type(prefix) == "string"
+        and prefix ~= ""
+        and string.sub(text, 1, #prefix) == prefix
+    then
+        local rest = U.Trim(string.sub(text, #prefix + 1))
+
+        if rest ~= "" then
+            return rest
+        end
+    end
+
+    return text
+end
+
+local function RollupBiographyDay(lines, dayEvents)
+    local KIND = BiographyKinds()
+
+    local levels = {}
+    local zones = {}
+    local seenZone = {}
+    local quests = {}
+    local bosses = {}
+    local deaths = {}
+    local learned = {}
+    local gains = {}
+    local gainOrder = {}
+    local screenshots = 0
+    local otherCounts = {}
+    local otherOrder = {}
+
+    for _, entry in ipairs(dayEvents) do
+        local kind = entry.kind
+        local text = U.SafeString(entry.text, "")
+
+        if kind == KIND.LEVEL then
+            U.SafeInsert(levels, text)
+        elseif kind == KIND.ZONE then
+            local zone = U.IsNonEmptyString(entry.zone) and entry.zone
+                or StripBiographyPrefix(text, "Entered ")
+
+            if U.IsNonEmptyString(zone) and not seenZone[zone] then
+                seenZone[zone] = true
+                U.SafeInsert(zones, zone)
+            end
+        elseif kind == KIND.QUEST then
+            U.SafeInsert(quests, StripBiographyPrefix(text, "Turned in "))
+        elseif kind == KIND.BOSS then
+            U.SafeInsert(bosses, StripBiographyPrefix(text, "Defeated "))
+        elseif kind == KIND.DEATH then
+            U.SafeInsert(deaths, text)
+        elseif kind == KIND.PROFESSION then
+            local profession = U.IsNonEmptyString(entry.profession) and entry.profession or nil
+            local fromRank = U.ToSafeNumber(entry.fromRank)
+            local rank = U.ToSafeNumber(entry.rank)
+
+            if profession and (fromRank ~= nil or rank ~= nil) then
+                local row = gains[profession]
+
+                if row == nil then
+                    row = { from = fromRank or rank, to = rank or fromRank, count = 0 }
+                    gains[profession] = row
+                    U.SafeInsert(gainOrder, profession)
+                end
+
+                if fromRank ~= nil and fromRank < row.from then
+                    row.from = fromRank
+                end
+
+                if rank ~= nil and rank > row.to then
+                    row.to = rank
+                end
+
+                row.count = row.count + 1
+            elseif profession then
+                U.SafeInsert(learned, text)
+            else
+                otherCounts.profession = (otherCounts.profession or 0) + 1
+
+                if otherCounts.profession == 1 then
+                    U.SafeInsert(otherOrder, "profession")
+                end
+            end
+        elseif kind == KIND.SCREENSHOT then
+            screenshots = screenshots + 1
+        else
+            local label = kind or "unknown"
+
+            if kind == KIND.LOGIN then
+                label = "login"
+            elseif kind == KIND.ACHIEVEMENT then
+                label = "achievement"
+            elseif kind == KIND.READ then
+                label = "read"
+            end
+
+            otherCounts[label] = (otherCounts[label] or 0) + 1
+
+            if otherCounts[label] == 1 then
+                U.SafeInsert(otherOrder, label)
+            end
+        end
+    end
+
+    for _, text in ipairs(levels) do
+        AddLine(lines, text)
+    end
+
+    if #zones > 0 then
+        AddJoinedList(lines, "Zones entered", zones)
+    end
+
+    if #quests > 0 then
+        AddJoinedList(lines, "Quests turned in", quests)
+    end
+
+    if #bosses > 0 then
+        AddJoinedList(lines, "Bosses defeated", bosses)
+    end
+
+    if #deaths > 0 then
+        local seenDeath = {}
+        local distinct = {}
+
+        for _, text in ipairs(deaths) do
+            if not seenDeath[text] then
+                seenDeath[text] = true
+                U.SafeInsert(distinct, text)
+            end
+        end
+
+        AddLine(
+            lines,
+            string.format("Deaths: %d (%s)", #deaths, table.concat(distinct, "; "))
+        )
+    end
+
+    for _, text in ipairs(learned) do
+        AddLine(lines, text)
+    end
+
+    for _, profession in ipairs(gainOrder) do
+        local row = gains[profession]
+
+        AddLine(
+            lines,
+            string.format(
+                "%s %d -> %d across %d %s",
+                profession,
+                row.from,
+                row.to,
+                row.count,
+                row.count == 1 and "gain" or "gains"
+            )
+        )
+    end
+
+    if screenshots > 0 then
+        AddLine(lines, string.format("Screenshots: %d", screenshots))
+    end
+
+    local otherLabels = {
+        login = "Logins",
+        achievement = "Achievements",
+        read = "Books read",
+        profession = "Other profession events",
+    }
+
+    for _, label in ipairs(otherOrder) do
+        AddLine(
+            lines,
+            string.format(
+                "%s: %d",
+                otherLabels[label] or ("Other " .. tostring(label) .. " events"),
+                otherCounts[label]
+            )
+        )
+    end
+end
+
 function TextFormatter:AddBiography(
     lines,
     data
@@ -8174,12 +8394,43 @@ function TextFormatter:AddBiography(
         ns.Data
         and ns.Data.Biography
 
+    -- Recent tier: the most recent 7 days of events, or the most recent 500
+    -- events, whichever covers more. Undated events inside the recent window
+    -- stay verbatim; older undated events roll up under "Unknown date".
+    local newestTime = nil
+
+    for index = #entries, 1, -1 do
+        if type(entries[index].t) == "number" then
+            newestTime = entries[index].t
+            break
+        end
+    end
+
+    -- Without any numeric timestamp there is no window to measure, so the
+    -- count rule alone decides what stays verbatim.
+    local recentFrom = math.max(1, #entries - BIOGRAPHY_RECENT_EVENTS + 1)
+
+    if newestTime ~= nil then
+        local cutoff = newestTime - (BIOGRAPHY_RECENT_DAYS * BIOGRAPHY_DAY_SECONDS)
+        local index = #entries
+
+        while index >= 1
+            and (entries[index].t == nil
+                or (type(entries[index].t) == "number" and entries[index].t >= cutoff))
+        do
+            index = index - 1
+        end
+
+        if index + 1 < recentFrom then
+            recentFrom = index + 1
+        end
+    end
+
     local currentDate =
         nil
 
-    for _, entry
-        in ipairs(entries)
-    do
+    for index = recentFrom, #entries do
+        local entry = entries[index]
         local entryDate =
             biography
             and biography:FormatDate(
@@ -8212,6 +8463,34 @@ function TextFormatter:AddBiography(
                 )
             )
         )
+    end
+
+    -- Older tier: group the remaining events by day and roll each day up.
+    if recentFrom > 1 then
+        local dayOrder = {}
+        local dayGroups = {}
+
+        for index = 1, recentFrom - 1 do
+            local entry = entries[index]
+            local entryDate =
+                biography
+                and biography:FormatDate(
+                    entry.t
+                )
+                or "Unknown date"
+
+            if dayGroups[entryDate] == nil then
+                dayGroups[entryDate] = {}
+                U.SafeInsert(dayOrder, entryDate)
+            end
+
+            U.SafeInsert(dayGroups[entryDate], entry)
+        end
+
+        for _, entryDate in ipairs(dayOrder) do
+            AddSubHeader(lines, entryDate)
+            RollupBiographyDay(lines, dayGroups[entryDate])
+        end
     end
 
     AddBlankLine(
@@ -8665,7 +8944,7 @@ local function CountedList(values, showCounts)
     return result
 end
 
-local function AddJoinedList(lines, label, values)
+AddJoinedList = function(lines, label, values)
     if type(values) ~= "table" or #values == 0 then
         return
     end
@@ -9641,6 +9920,34 @@ function TextFormatter:AddCollectedAppearances(lines, data)
     AddBlankLine(lines)
 end
 
+-- WP5 addons trim. The default export keeps one counts line plus the Loaded
+-- subsection: addons Dossier integrates with (the companion "Other addons"
+-- set) keep their versions on one line each, and every other loaded addon is
+-- a bare name in a wrapped comma list. Not-loaded addons are named nowhere
+-- (installed count only). The detailed export keeps the full lists.
+local function IntegratedAddonFolders()
+    local folders = {}
+    local companions = ns.Companions
+
+    if companions and type(companions.GetAll) == "function" then
+        local ok, list = pcall(companions.GetAll, companions)
+
+        if ok and type(list) == "table" then
+            for _, definition in ipairs(list) do
+                if type(definition) == "table" and type(definition.addons) == "table" then
+                    for _, folder in ipairs(definition.addons) do
+                        if type(folder) == "string" and folder ~= "" then
+                            folders[string.lower(folder)] = true
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    return folders
+end
+
 function TextFormatter:AddAddons(lines, data)
     if IsDetailedExport() then
         return self:AddAddonsDetailed(lines, data)
@@ -9649,25 +9956,26 @@ function TextFormatter:AddAddons(lines, data)
     AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.ADDONS])
 
     local entries = data.entries or {}
-    local loaded = {}
-    local notLoaded = {}
+    local integrated = IntegratedAddonFolders()
+    local integratedLines = {}
+    local otherNames = {}
+    local loadedCount = 0
 
     for _, entry in ipairs(entries) do
-        if type(entry) == "table" then
-            local text = entry.name or entry.internalName or "Unknown Addon"
+        if type(entry) == "table" and entry.loaded == true then
+            loadedCount = loadedCount + 1
 
-            if U.IsNonEmptyString(entry.version) then
-                text = text .. " [" .. entry.version .. "]"
-            end
+            local name = entry.name or entry.internalName or "Unknown Addon"
+            local folder = entry.internalName or entry.name or ""
 
-            if entry.loaded == true then
-                table.insert(loaded, text)
+            if integrated[string.lower(tostring(folder))] then
+                if U.IsNonEmptyString(entry.version) then
+                    name = name .. " [" .. entry.version .. "]"
+                end
+
+                U.SafeInsert(integratedLines, name)
             else
-                local reason = U.IsNonEmptyString(entry.reason) and string.lower(entry.reason)
-                    or (entry.enabled == false and "disabled")
-                    or "not loaded"
-
-                table.insert(notLoaded, text .. " - " .. reason)
+                U.SafeInsert(otherNames, name)
             end
         end
     end
@@ -9675,26 +9983,20 @@ function TextFormatter:AddAddons(lines, data)
     AddLine(
         lines,
         string.format(
-            "AddOns Count: %s (%d loaded)",
-            SafeNumberText(data.count, tostring(#entries)),
-            #loaded
+            "AddOns: %d installed, %d loaded",
+            U.ToSafeNumber(data.count) or #entries,
+            loadedCount
         )
     )
 
-    if #loaded > 0 then
-        AddSubHeader(lines, "Loaded")
+    AddSubHeader(lines, "Loaded")
 
-        for _, text in ipairs(loaded) do
-            AddLine(lines, text)
-        end
+    for _, text in ipairs(integratedLines) do
+        AddLine(lines, text)
     end
 
-    if #notLoaded > 0 then
-        AddSubHeader(lines, "Not loaded")
-
-        for _, text in ipairs(notLoaded) do
-            AddLine(lines, text)
-        end
+    if #otherNames > 0 then
+        AddJoinedList(lines, nil, otherNames)
     end
 
     AddBlankLine(lines)

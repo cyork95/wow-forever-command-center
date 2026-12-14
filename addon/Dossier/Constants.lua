@@ -231,7 +231,7 @@ C.DEFAULT_SELECTIONS = {
     [C.SECTIONS.ADDONS] = true,
 }
 
-C.QUEST_HISTORY_EXPORT_LIMIT = 300
+C.QUEST_HISTORY_EXPORT_LIMIT = 100
 C.AUCTION_PRICES_EXPORT_TOP = 25
 C.GOLD_TRACKER_EXPORT_CATEGORIES = 10
  C.KILLS_EXPORT_TOP = 25
@@ -341,7 +341,7 @@ C.TEXT = {
     LABEL_BANK_HINT = "Bank and profession details use the last copy saved while those windows were open.",
     LABEL_COMPANIONS_DESCRIPTION = "Dossier works on its own. When one of these addons is loaded, Dossier can add its data to the Companions section of the export. Switch any of them off here.",
     LABEL_COMPANIONS_SECTION_OFF = "The Companions section is off in the Export tab, so none of these are exported.",
-    LABEL_BIOGRAPHY_DESCRIPTION = "Everything Dossier has seen happen to this character. The export always includes the full timeline.",
+    LABEL_BIOGRAPHY_DESCRIPTION = "Everything Dossier has seen happen to this character. The export keeps the most recent days in full and rolls older days up into one compact block per day.",
     TAB_EXPORT = "Export",
     TAB_COMPANIONS = "Companions",
     TAB_BIOGRAPHY = "Biography",

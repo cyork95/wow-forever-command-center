@@ -123,6 +123,50 @@ try {
   $synPrivRaw = Get-Content -Raw (Join-Path (Join-Path $synDir "private") "characters.json")
   Assert ($synPrivRaw -notmatch "Journey events") "quest history not ingested into private canonical (Questie SV owns it)"
 
+  # New-shape sections (4.0+): wrapped addons comma list and rolled-up
+  # biography days. Timestamped lines still parse; rollup lines carry no
+  # timestamp and stay out of canonical biography (flagged consequence).
+  $shapeDir = Join-Path $tmp "shapenew"
+  New-Item -ItemType Directory -Force -Path $shapeDir | Out-Null
+  $shapeExport = Join-Path $shapeDir "rollupta-export.txt"
+  $shapeText = @(
+    "Dossier 4.0.0 - Character Export",
+    "Character Stats:",
+    "Character: Rollupta Testmend-Fixture",
+    "Faction: Alliance",
+    "Race: Human",
+    "Class: Warrior",
+    "Level: 10",
+    "Biography:",
+    "Events: 6",
+    "== 2026-12-13 ==",
+    "12:00 Logged in at level 10 in Stormwind",
+    "== 2026-12-01 ==",
+    "Reached level 9 in Elwynn Forest",
+    "Zones entered: Elwynn Forest, Westfall",
+    "Quests turned in: Fixture Errand",
+    "Deaths: 1 (Died in Westfall)",
+    "Screenshots: 2",
+    "AddOns:",
+    "AddOns: 6 installed, 5 loaded",
+    "== Loaded ==",
+    "Questie [9.1.0]",
+    "Auctionator [11.0.1]",
+    "Deadly Boss Mods, Details,",
+    "  Recount"
+  ) -join "`n"
+  [System.IO.File]::WriteAllText($shapeExport, $shapeText + "`n", $noBom)
+  & powershell -NoProfile -File $parser -ExportPath $shapeExport -PrivateDir (Join-Path $shapeDir "private") -PublicPath (Join-Path $shapeDir "public.json") -RosterPath $synRoster | Out-Host
+  $shapeChars = Get-Content -Raw (Join-Path (Join-Path $shapeDir "private") "characters.json") | ConvertFrom-Json
+  $shapeChar = $shapeChars.characters[0]
+  Assert (@($shapeChar.addonsLoaded).Count -eq 5) "new-shape addons parse to 5 names, got $(@($shapeChar.addonsLoaded).Count)"
+  foreach ($wanted in @("Questie", "Auctionator", "Deadly Boss Mods", "Details", "Recount")) {
+    Assert (@($shapeChar.addonsLoaded) -contains $wanted) "new-shape addons include $wanted"
+  }
+  Assert (@(@($shapeChar.addonsLoaded) | Where-Object { $_ -match '\[' }).Count -eq 0) "no version brackets leak into addonsLoaded"
+  Assert (@($shapeChar.biography).Count -eq 1) "rollup biography lines stay out of canonical biography"
+  Assert ($shapeChar.biography[0].text -eq "Logged in at level 10 in Stormwind") "timestamped biography line still parses"
+
 
   # Datastore preference + merge preservation: inject a Phase 2a merge result,
   # re-parse the same export, and prove the merge survives with datastore first.

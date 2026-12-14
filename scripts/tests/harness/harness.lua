@@ -473,5 +473,269 @@ for _, probe in ipairs(PROBES) do
     end
 end
 
+-- ------------------------------------------------------- Phase D: WP5 size
+-- Dossier 4.0 export size reductions: biography rollup, quest-history cap,
+-- addons trim. Every fixture below is synthetic and self-contained; nothing
+-- here models a real character.
+print("== Phase D: WP5 export size reductions ==")
+do
+    date = os.date
+    local bio = NS.Data and NS.Data.Biography
+    say(bio ~= nil and type(bio.FormatDate) == "function", "biography module loaded with date helpers")
+
+    local function hasLine(lines, want)
+        for _, line in ipairs(lines) do
+            if line == want then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function hasMatch(lines, pattern)
+        for _, line in ipairs(lines) do
+            if string.find(line, pattern) then
+                return true
+            end
+        end
+        return false
+    end
+
+    local function countOccurrences(text, needle)
+        local count, start = 0, 1
+        while true do
+            local found = string.find(text, needle, start, true)
+            if not found then
+                return count
+            end
+            count = count + 1
+            start = found + 1
+        end
+    end
+
+    local function noon(daysAgo)
+        local ref = os.date("*t", FIXED_TIME - daysAgo * 86400)
+        return os.time({ year = ref.year, month = ref.month, day = ref.day, hour = 12, min = 0, sec = 0 })
+    end
+
+    -- ------------------------------------------- D1: biography rollup shape
+    local KIND = bio.KIND
+    local dayA = noon(10)
+    local dayB = noon(20)
+    local events = {}
+    local function ev(t, kind, text, zone, fields)
+        local e = { t = t, kind = kind, text = text, zone = zone }
+        if type(fields) == "table" then
+            for k, v in pairs(fields) do
+                e[k] = v
+            end
+        end
+        table.insert(events, e)
+    end
+    -- Older tier, oldest day first (collector order is chronological).
+    ev(dayB + 60, KIND.LEVEL, "Reached level 24 in Westfall", "Westfall", { level = 24 })
+    ev(dayB + 120, KIND.QUEST, "Turned in A Donation of Wool", "Westfall", { questID = 999 })
+    ev(dayA + 60, KIND.LEVEL, "Reached level 23 in Elwynn Forest", "Elwynn Forest", { level = 23 })
+    ev(dayA + 120, KIND.ZONE, "Entered Elwynn Forest", "Elwynn Forest")
+    ev(dayA + 180, KIND.ZONE, "Entered Westfall", "Westfall")
+    ev(dayA + 240, KIND.ZONE, "Entered Westfall", "Westfall")
+    ev(dayA + 300, KIND.QUEST, "Turned in The Missing Diplomat", "Westfall", { questID = 1234 })
+    ev(dayA + 360, KIND.QUEST, "Turned in quest 555", "Westfall", { questID = 555 })
+    local ranks = { 10, 25, 40, 60, 80, 100, 120, 140, 160, 175, 190, 205, 212, 219 }
+    local prev = 3
+    for i, r in ipairs(ranks) do
+        ev(dayA + 400 + i * 60, KIND.PROFESSION, "Skinning rose from " .. prev .. " to " .. r, "Elwynn Forest", { profession = "Skinning", fromRank = prev, rank = r })
+        prev = r
+    end
+    ev(dayA + 1500, KIND.PROFESSION, "Learned Cooking", "Elwynn Forest", { profession = "Cooking" })
+    ev(dayA + 1560, KIND.SCREENSHOT, "Screenshot saved in Westfall", "Westfall")
+    ev(dayA + 1620, KIND.SCREENSHOT, "Screenshot saved in Westfall", "Westfall")
+    ev(dayA + 1680, KIND.SCREENSHOT, "Screenshot saved in Westfall", "Westfall")
+    ev(dayA + 1740, KIND.DEATH, "Died in Westfall", "Westfall")
+    ev(dayA + 1800, KIND.LOGIN, "Logged in at level 23 in Elwynn Forest", "Elwynn Forest")
+    ev(dayA + 1860, KIND.LOGIN, "Logged in at level 23 in Elwynn Forest", "Elwynn Forest")
+    ev(dayA + 1920, KIND.ACHIEVEMENT, "Earned the achievement Level 20", "Elwynn Forest", { achievementID = 6 })
+    ev(dayA + 1980, KIND.READ, "Read The Green Hills of Stranglethorn", "Elwynn Forest")
+    ev(dayA + 2040, KIND.BOSS, "Defeated Hogger", "Elwynn Forest")
+    -- 525 recent filler logins keep the total above the 500-event recent
+    -- rule, so the two old clusters above actually roll up.
+    for i = 1, 525 do
+        ev(FIXED_TIME - 6 * 86400 + i * 900, KIND.LOGIN, "Logged in at level 24 in Stormwind", "Stormwind City")
+    end
+    ev(FIXED_TIME - 7200, KIND.LOGIN, "Logged in at level 24 in Stormwind", "Stormwind City")
+    ev(FIXED_TIME - 3600, KIND.ZONE, "Entered Stormwind City", "Stormwind City")
+    ev(FIXED_TIME - 600, KIND.QUEST, "Turned in The Missing Diplomat", "Stormwind City", { questID = 1234 })
+
+    local bioLines = {}
+    T:AddBiography(bioLines, { title = "Biography", entries = events })
+    local dayALabel = bio:FormatDate(dayA + 60)
+    local dayBLabel = bio:FormatDate(dayB + 60)
+    local joined = table.concat(bioLines, "\n")
+    say(hasLine(bioLines, "Events: 560"), "biography keeps the full event count in the header")
+    say(hasLine(bioLines, "== " .. dayALabel .. " =="), "older day A keeps its day header")
+    say(hasLine(bioLines, "== " .. dayBLabel .. " =="), "older day B keeps its day header")
+    say(hasLine(bioLines, "Reached level 23 in Elwynn Forest"), "older level-up text preserved without timestamp")
+    say(hasLine(bioLines, "Reached level 24 in Westfall"), "second older level-up preserved")
+    say(countOccurrences(joined, "Reached level") == 2, "level-up lines equal the raw level-event count")
+    say(hasLine(bioLines, "Skinning 3 -> 219 across 14 gains"), "skill gains collapse to one range line")
+    say(hasLine(bioLines, "Zones entered: Elwynn Forest, Westfall"), "zones roll up unique in order")
+    say(hasLine(bioLines, "Quests turned in: The Missing Diplomat, quest 555"), "turned-in quest names listed")
+    say(hasLine(bioLines, "Quests turned in: A Donation of Wool"), "day B quest name listed")
+    say(hasLine(bioLines, "Bosses defeated: Hogger"), "boss name listed")
+    say(hasLine(bioLines, "Deaths: 1 (Died in Westfall)"), "death counted with place")
+    say(hasLine(bioLines, "Screenshots: 3"), "screenshots counted")
+    say(hasLine(bioLines, "Logins: 2"), "logins counted per type")
+    say(hasLine(bioLines, "Achievements: 1"), "achievements counted per type")
+    say(hasLine(bioLines, "Books read: 1"), "reads counted per type")
+    say(hasLine(bioLines, "Learned Cooking"), "learned profession kept verbatim")
+    say(hasMatch(bioLines, "^%d%d:%d%d Logged in at level 24 in Stormwind$"), "recent tier stays verbatim with timestamps")
+    local oldStamp = bio:FormatTime(dayA + 60)
+    say(not hasLine(bioLines, oldStamp .. " Reached level 23 in Elwynn Forest"), "older tier drops per-event timestamps")
+
+    -- ------------------------------------------- D2: quest history cap
+    local journeyBackup = Questie.db.char.journey
+    local bigJourney = {}
+    for i = 1, 120 do
+        table.insert(bigJourney, {
+            Event = "Quest",
+            SubType = (i % 2 == 1) and "Accept" or "Complete",
+            Quest = 1000 + i,
+            Level = 20,
+            Timestamp = FIXED_TIME - (120 - i) * 30000,
+        })
+    end
+    Questie.db.char.journey = bigJourney
+    local qhData = COLLECTORS[C.SECTIONS.QUEST_HISTORY]:Collect()
+    say(type(qhData) == "table" and #qhData.events == 100, "quest history caps at the 100 most recent")
+    say(type(qhData) == "table" and qhData.omitted == 20, "quest history omits 20 earlier events")
+    say(type(qhData) == "table" and qhData.counts and qhData.counts.events == 120, "quest history counts stay full totals")
+    say(type(qhData) == "table" and qhData.counts and qhData.counts.accepts == 60 and qhData.counts.completes == 60, "quest history accept/complete counts stay full")
+    local qhLines = {}
+    T:AddQuestHistory(qhLines, qhData)
+    local qhJoined = table.concat(qhLines, "\n")
+    say(string.find(qhJoined, "Journey events: 120 (60 accepted, 60 completed, 0 abandoned, 0 level-ups)", 1, true) ~= nil, "quest history header counts unchanged")
+    say(string.find(qhJoined, "Showing the 100 most recent; 20 earlier events not shown.", 1, true) ~= nil, "quest history shows the window note")
+    say(string.find(qhJoined, "(ID 1001,", 1, true) == nil, "unnamed events outside the window are dropped")
+    say(string.find(qhJoined, "(ID 1120,", 1, true) ~= nil, "newest unnamed event still shown")
+    Questie.db.char.journey = journeyBackup
+
+    -- ------------------------------------------- D3: addons trim
+    local integratedFolders = {
+        "Questie", "Auctionator", "AllTheThings", "KerzoGoldTracker",
+        "totalRP3", "TheFishingLog", "ForeverDungeonJournal", "Syndicator",
+        "Memento", "KillDex", "NovaInstanceTracker",
+        "Auctionator_PriceTracker", "Altoholic",
+    }
+    local addonEntries = {}
+    for i, folder in ipairs(integratedFolders) do
+        table.insert(addonEntries, { name = folder, internalName = folder, version = "9." .. i .. ".0", loaded = true, enabled = true })
+    end
+    for i = 1, 82 do
+        table.insert(addonEntries, { name = string.format("Addon %03d", i), internalName = string.format("Addon%03d", i), version = "3.1.4", loaded = true, enabled = true })
+    end
+    for i = 1, 72 do
+        table.insert(addonEntries, { name = string.format("Idle %03d", i), internalName = string.format("Idle%03d", i), version = "1.0", loaded = false, enabled = false, reason = "disabled" })
+    end
+    local addonLines = {}
+    T:AddAddons(addonLines, { title = "AddOns", count = 167, entries = addonEntries })
+    local addonJoined = table.concat(addonLines, "\n")
+    say(hasLine(addonLines, "AddOns: 167 installed, 95 loaded"), "addons counts line names installed and loaded")
+    say(hasLine(addonLines, "== Loaded =="), "addons keeps the Loaded subsection")
+    say(not hasLine(addonLines, "== Not loaded =="), "addons drops the Not loaded subsection")
+    say(hasLine(addonLines, "Questie [9.1.0]"), "integrated addons keep versions")
+    say(string.find(addonJoined, "[3.1.4]", 1, true) == nil, "other addons lose version strings")
+    say(string.find(addonJoined, "Addon 001, Addon 002", 1, true) ~= nil, "other addons form a comma list")
+    say(string.find(addonJoined, "Idle 001", 1, true) == nil, "not-loaded addons are named nowhere")
+    say(#addonLines <= 25, "addons section at or under 25 lines (" .. #addonLines .. ")")
+
+    -- ------------------------------------------- D4: Sorinis-class totals
+    local sizeEvents = {}
+    local questNames = {}
+    local levelTotal = 0
+    local questSeq = 0
+    for d = 38, 0, -1 do
+        local base = noon(d)
+        local perDay = 56
+        if d == 0 then
+            perDay = 59
+        end
+        for i = 1, perDay do
+            local t = base + i * 60
+            local slot = i % 10
+            local zone = (d % 2 == 0) and "Elwynn Forest" or "Westfall"
+            if (d * 56 + i) % 200 == 0 then
+                levelTotal = levelTotal + 1
+                table.insert(sizeEvents, { t = t, kind = KIND.LEVEL, text = "Reached level " .. (20 + levelTotal) .. " in " .. zone, zone = zone, level = 20 + levelTotal })
+            elseif slot == 0 or slot == 5 then
+                table.insert(sizeEvents, { t = t, kind = KIND.ZONE, text = "Entered " .. zone, zone = zone })
+            elseif slot == 1 or slot == 6 then
+                questSeq = questSeq + 1
+                local name = "Fixture Quest " .. string.format("%04d", questSeq)
+                table.insert(questNames, name)
+                table.insert(sizeEvents, { t = t, kind = KIND.QUEST, text = "Turned in " .. name, zone = zone, questID = 5000 + questSeq })
+            elseif slot == 2 or slot == 7 then
+                table.insert(sizeEvents, { t = t, kind = KIND.PROFESSION, text = "Skinning rose from " .. i .. " to " .. (i + 1), zone = zone, profession = "Skinning", fromRank = i, rank = i + 1 })
+            elseif slot == 3 then
+                table.insert(sizeEvents, { t = t, kind = KIND.LOGIN, text = "Logged in at level 24 in " .. zone, zone = zone })
+            elseif slot == 4 then
+                table.insert(sizeEvents, { t = t, kind = KIND.SCREENSHOT, text = "Screenshot saved in " .. zone, zone = zone })
+            elseif slot == 8 then
+                table.insert(sizeEvents, { t = t, kind = KIND.READ, text = "Read Fixture Book " .. d, zone = zone })
+            else
+                table.insert(sizeEvents, { t = t, kind = KIND.ACHIEVEMENT, text = "Earned the achievement Fixture " .. d, zone = zone })
+            end
+        end
+    end
+    say(#sizeEvents == 2187, "size fixture holds 2187 biography events")
+    local sizeLines = {}
+    T:AddBiography(sizeLines, { title = "Biography", entries = sizeEvents })
+    -- Old-shape reference: the exact pre-WP5 rendering, one line per event.
+    local beforeLines = { "Biography:", "Events: " .. #sizeEvents }
+    local lastDate = nil
+    for _, entry in ipairs(sizeEvents) do
+        local entryDate = bio:FormatDate(entry.t)
+        if entryDate ~= lastDate then
+            lastDate = entryDate
+            table.insert(beforeLines, "== " .. entryDate .. " ==")
+        end
+        table.insert(beforeLines, bio:FormatTime(entry.t) .. " " .. entry.text)
+    end
+    table.insert(beforeLines, "")
+    local function statsOf(lines)
+        local chars = 0
+        for _, line in ipairs(lines) do
+            chars = chars + #line + 1
+        end
+        return #lines, chars
+    end
+    local afterCount, afterChars = statsOf(sizeLines)
+    local beforeCount, beforeChars = statsOf(beforeLines)
+    print(string.format("size biography before=%d lines/%d chars after=%d lines/%d chars (target <=650 lines)", beforeCount, beforeChars, afterCount, afterChars))
+    say(afterCount < beforeCount, "biography rollup shrinks the section")
+    local sizeJoined = table.concat(sizeLines, "\n")
+    say(countOccurrences(sizeJoined, "Reached level") == levelTotal, "rolled-up level count matches raw events")
+    local missing = 0
+    for _, name in ipairs(questNames) do
+        if string.find(sizeJoined, name, 1, true) == nil then
+            missing = missing + 1
+        end
+    end
+    say(missing == 0, "every turned-in quest name survives the rollup (" .. #questNames .. " names)")
+    local journey300 = {}
+    for i = 1, 300 do
+        table.insert(journey300, { Event = "Quest", SubType = (i % 2 == 1) and "Accept" or "Complete", Quest = 2000 + i, Level = 20, Timestamp = FIXED_TIME - (300 - i) * 20000 })
+    end
+    Questie.db.char.journey = journey300
+    local qh300 = COLLECTORS[C.SECTIONS.QUEST_HISTORY]:Collect()
+    local qh300Lines = {}
+    T:AddQuestHistory(qh300Lines, qh300)
+    print(string.format("size quest-history owner-measured before=~304 lines after=%d lines (target <=110 lines)", #qh300Lines))
+    say(#qh300Lines <= 110, "quest history section at or under 110 lines")
+    Questie.db.char.journey = journeyBackup
+    local totalAfter = afterChars + #(table.concat(qh300Lines, "\n")) + #(table.concat(addonLines, "\n"))
+    print(string.format("size trimmed-sections after=%d chars (biography %d + quest-history + addons)", totalAfter, afterChars))
+    say(totalAfter < beforeChars, "trimmed sections shrink overall")
+end
+
 print("HARNESS-RESULT passed=" .. checks.passed .. " failed=" .. checks.failed)
 HARNESS_FAILED = checks.failed

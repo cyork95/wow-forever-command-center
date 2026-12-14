@@ -150,7 +150,7 @@ foreach ($root in $exportRoots) {
   foreach ($file in $found) {
     $head = Get-Content -Path $file.FullName -TotalCount 5 -ErrorAction SilentlyContinue
     $sample = Get-Content -Raw -Path $file.FullName -ErrorAction SilentlyContinue
-    if ($sample -and $sample.Contains("AddOns Count:")) {
+    if ($sample -and ($sample.Contains("AddOns Count:") -or $sample -match '(?m)^AddOns: \d+ installed, \d+ loaded')) {
       $dump = $file
       break
     }
@@ -171,9 +171,28 @@ if ($dump) {
       continue
     }
     if ($line -match '^AddOns Count:') { $addonBlock = "counted"; continue }
+    if ($line -match '^AddOns: \d+ installed, \d+ loaded') { $addonBlock = "counted"; continue }
     if ($line -eq '== Loaded ==' -and $addonBlock) { $addonBlock = "loaded"; continue }
     if ($line -eq '== Not loaded ==' -and $addonBlock) { $addonBlock = "notloaded"; continue }
     if ($line -eq '' -or $line -match '^[A-Za-z ()]+:$') { $addonBlock = $null; continue }
+    if ($addonBlock -eq "loaded" -and $line -match ',') {
+      # WP5 wrapped comma list (4.0+ default export): bare names joined by
+      # ", " and wrapped mid-list; integrated addons keep "Name [version]".
+      foreach ($part in ($line -split ',')) {
+        $frag = "$part".Trim()
+        $fragVersion = $null
+        if ($frag -match '\[([^\]]*)\]$') { $fragVersion = $Matches[1].Trim() }
+        $fragName = ($frag -replace '\s*\[[^\]]*\]$', '').Trim()
+        if ($fragName -ne '') {
+          $runtime[(Normalize-Name $fragName)] = @{
+            enabled = $true
+            loaded = $true
+            version = $fragVersion
+          }
+        }
+      }
+      continue
+    }
     $pattern = $(if ($addonBlock -eq "loaded") { '^(.+?)(?: \[([^\]]+)\])?$' } else { '^(.+?)(?: \[([^\]]+)\])? - ([^-]+)$' })
     if ($addonBlock -in @("loaded", "notloaded") -and $line -match $pattern) {
       $addonKey = Normalize-Name $Matches[1]
