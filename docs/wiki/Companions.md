@@ -12,6 +12,7 @@ If a companion addon changes how it saves data, its block says it could not be r
 | AllTheThings | Deaths, quests, areas explored, time played, and mount, pet, toy, and title counts |
 | Questie | Quest history from its journey for this character: accepts, completions, abandonments, and level-ups, as its own export section |
 | PriceTracker (Auctionator) | Auction prices for items in your bags and bank, most valuable first, plus a total, as its own export section |
+| Auction House Advice | Item-by-item advice from PriceTracker data — what to sell on the auction house this week, what to sell to a vendor, and what to keep — plus convert-before-selling and expected disenchant value. Default OFF with its own switch; advisory text only, never posts or moves anything. Needs several days of PriceTracker data before its advice is well-founded. See below |
 | Kerzo's Gold Tracker | Latest known gold per character, the account total, and a summary by category, as its own export section |
 | Total RP 3 | This character's linked roleplay profile, capped, as its own export section. No linked profile means no section |
 | AllTheThings | Collection summary: per-category completion counts for this character, plus the account-wide source count, as its own export section (counts only, no percentages) |
@@ -25,5 +26,15 @@ If a companion addon changes how it saves data, its block says it could not be r
 | Memento | The boss kills it recorded. Shown as **Built into Dossier** while the Screenshotter is on and Memento is not loaded. See [[Screenshotter]] |
 
 Until Dossier has saved the bank itself, the Bank section can use Syndicator's copy. Until it has saved a profession, Profession Details can use Profession Master's recipes. Those fallbacks are labeled with where the copy came from. See [[Making an export]].
+
+## Auction House Advice
+
+This is the opt-in section fed by PriceTracker data (its own switch under Other addons, default OFF). With the switch off, PriceTracker absent, or no usable price data, the section is omitted entirely and the rest of the export reads exactly as it would without it.
+
+Each held item lands in exactly one bucket: **Sell on the Auction House** (the 7-day listed-price average, net of the 5% auction cut, beats the vendor price by at least 10% with recent data and estimated sales), **Sell to a Vendor** (the net average is at or below the vendor price, or there are no recent listings), or **Keep / Hold** (with the reason: trending up, too little history, or listed but with no estimated sales). PriceTracker records listed prices, not sales, and the section says so; wording never claims sales volume or speed. "Est. sold/day" is inferred from day-to-day changes in listed quantity, not a record of actual sales.
+
+**Convert before selling** compares selling raw ore as-is against smelting first on the player's actual quantities, using the Classic/Forever smelting yields (Copper/Tin/Silver/Iron/Gold/Mithril/Thorium 1:1, Bronze 1 Copper Bar + 1 Tin Bar into 2 Bronze Bars). A line appears only when converting wins by at least 10% and the character knows Mining plus the smelt — otherwise it reads "needs a miner".
+
+**Disenchant instead** gives the expected material value of disenchanting held green/blue/purple weapons and armor (an average over many disenchants, never guaranteed), and **Buy to disenchant** lists unheld deals whose listed price sits below their expected value. Lines without Enchanting read "needs an enchanter".
 
 Want another addon covered? Ask in the comments on the CurseForge project. Dossier only reads character data another addon already stores. It does not take actions for you.

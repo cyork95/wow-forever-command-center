@@ -50,7 +50,7 @@ function ConvertFrom-Money($text) {
 
 $script:TopHeadings = @(
   "Location", "Character Stats", "Currencies", "Gold tracker", "Collections", "Bags", "Bank",
-  "Auction prices",
+  "Auction prices", "Auction House Advice",
   "Shopping list", "Equipment", "Combat pet", "Lockouts", "Progress", "Kills",
   "Sessions", "Statistics", "Achievements", "Achievement (completed)",
   "Appearance (collected)", "Appearances", "Reputations", "Quests",

@@ -147,6 +147,10 @@ try {
     "Quests turned in: Fixture Errand",
     "Deaths: 1 (Died in Westfall)",
     "Screenshots: 2",
+    "Auction House Advice:",
+    "Based on prices items were listed at over the last 7 days -- listings, not confirmed sales.",
+    "== Sell on the Auction House ==",
+    "  Copper Ore x40 (bags): listed 7d avg 0g 0s 20c over 6 days",
     "AddOns:",
     "AddOns: 6 installed, 5 loaded",
     "== Loaded ==",
@@ -166,6 +170,8 @@ try {
   Assert (@(@($shapeChar.addonsLoaded) | Where-Object { $_ -match '\[' }).Count -eq 0) "no version brackets leak into addonsLoaded"
   Assert (@($shapeChar.biography).Count -eq 1) "rollup biography lines stay out of canonical biography"
   Assert ($shapeChar.biography[0].text -eq "Logged in at level 10 in Stormwind") "timestamped biography line still parses"
+  $shapePrivRaw = Get-Content -Raw (Join-Path (Join-Path $shapeDir "private") "characters.json")
+  Assert ($shapePrivRaw -notmatch "Auction House Advice") "advice section not ingested into private canonical"
 
 
   # Datastore preference + merge preservation: inject a Phase 2a merge result,

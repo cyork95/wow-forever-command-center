@@ -775,6 +775,9 @@ local function GetCollector(
         [C.SECTIONS.AUCTION_PRICES] =
             data.AuctionPrices,
 
+        [C.SECTIONS.AUCTION_ADVICE] =
+            data.AuctionAdvice,
+
         [C.SECTIONS.GOLD_TRACKER] =
             data.GoldTracker,
 

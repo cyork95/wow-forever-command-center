@@ -29,6 +29,7 @@ const ADDON_FILES = [
     "Utils.lua",
     "Core.lua",
     "Data/AuctionPrices.lua",
+    "Data/AuctionAdvice.lua",
     "Data/Biography.lua",
     "Data/GoldTracker.lua",
     "Data/RoleplayProfile.lua",

@@ -9484,6 +9484,270 @@ function TextFormatter:AddAuctionPrices(lines, data)
     AddBlankLine(lines)
 end
 
+local function AdviceMoney(copper)
+    return FormatMoneyCopper(math.floor((U.ToSafeNumber(copper) or 0) + 0.5))
+end
+
+local function AdviceTrendText(trend)
+    if trend == "rising" then
+        return "trending up"
+    elseif trend == "falling" then
+        return "trending down"
+    elseif trend == "flat" then
+        return "trending flat"
+    end
+
+    return "trend unknown"
+end
+
+local function AdviceSoldText(value)
+    local sold = U.ToSafeNumber(value)
+
+    if sold == nil then
+        return "none"
+    end
+
+    if sold == math.floor(sold) then
+        return tostring(math.floor(sold))
+    end
+
+    return string.format("%.1f", sold)
+end
+
+local function AdviceItemLine(entry)
+    local row = entry.row or {}
+    local summary = entry.summary
+    local parts = {}
+
+    table.insert(parts, (row.name or ("Item " .. tostring(row.itemID or "?")))
+        .. " x" .. U.FormatInteger(row.count, "1")
+        .. " (" .. (entry.where or "bags") .. ")")
+
+    if summary ~= nil then
+        table.insert(parts, "listed 7d avg " .. AdviceMoney(summary.average)
+            .. " over " .. tostring(summary.days) .. " day" .. (summary.days == 1 and "" or "s"))
+        table.insert(parts, "est. sold/day " .. AdviceSoldText(summary.estSold))
+
+        if summary.days < (U.ToSafeNumber(C.AUCTION_ADVICE_MIN_HISTORY_DAYS) or 3) then
+            table.insert(parts, "(only " .. tostring(summary.days) .. " day" .. (summary.days == 1 and "" or "s") .. " of history)")
+        end
+    else
+        table.insert(parts, "listed 7d avg none")
+        table.insert(parts, "est. sold/day none")
+    end
+
+    if entry.net ~= nil then
+        table.insert(parts, "net " .. AdviceMoney(entry.net) .. " each"
+            .. " (" .. AdviceMoney(entry.net * (U.ToSafeNumber(row.count) or 0)) .. " total)")
+    else
+        table.insert(parts, "net none")
+    end
+
+    if row.vendor ~= nil then
+        table.insert(parts, "vs vendor " .. AdviceMoney(row.vendor))
+    else
+        table.insert(parts, "vs vendor none")
+    end
+
+    table.insert(parts, AdviceTrendText(summary and summary.trend or nil))
+
+    if U.IsNonEmptyString(entry.reason) then
+        table.insert(parts, entry.reason)
+    end
+
+    return "  " .. table.concat(parts, ", ")
+end
+
+local function AdviceConversionLine(line)
+    if line.kind == "bronze" then
+        return "  Smelt " .. tostring(line.pairs) .. "x " .. line.inputAName
+            .. " + " .. tostring(line.pairs) .. "x " .. line.inputBName
+            .. " (avgs " .. AdviceMoney(line.avgA) .. " / " .. AdviceMoney(line.avgB) .. ")"
+            .. " into " .. tostring(line.pairs * (line.barsMade or 2)) .. "x " .. line.barName
+            .. " (bar avg " .. AdviceMoney(line.barAvg) .. ")"
+            .. ": sell bars as-is nets " .. AdviceMoney(line.sellAsIs)
+            .. ", sell bronze nets " .. AdviceMoney(line.sellConverted)
+            .. ", gain " .. AdviceMoney(line.gain)
+            .. (line.needsMiner and " (needs a miner)" or "")
+    end
+
+    return "  Smelt " .. tostring(line.qty) .. "x " .. line.oreName
+        .. " (ore avg " .. AdviceMoney(line.oreAvg) .. ")"
+        .. " into " .. tostring((line.qty or 0) * (line.barsMade or 1)) .. "x " .. line.barName
+        .. " (bar avg " .. AdviceMoney(line.barAvg) .. ")"
+        .. ": sell as-is nets " .. AdviceMoney(line.sellAsIs)
+        .. ", sell converted nets " .. AdviceMoney(line.sellConverted)
+        .. ", gain " .. AdviceMoney(line.gain)
+        .. (line.needsMiner and " (needs a miner)" or "")
+end
+
+local function AdviceMaterialList(parts)
+    local names = {}
+
+    for _, part in ipairs(parts or {}) do
+        local pct = (U.ToSafeNumber(part.chance) or 0) * 100
+        local pctText = nil
+
+        if pct >= 100 then
+            pctText = "100%"
+        elseif pct >= 10 or pct == math.floor(pct) then
+            pctText = "~" .. tostring(math.floor(pct + 0.5)) .. "%"
+        elseif pct >= 1 then
+            pctText = "~" .. string.format("%.1f", math.floor(pct * 10 + 0.5) / 10) .. "%"
+        else
+            pctText = "~" .. string.format("%.2f", math.floor(pct * 100 + 0.5) / 100) .. "%"
+        end
+
+        if part.mat.low ~= nil and part.mat.high ~= nil then
+            table.insert(names, pctText .. " " .. part.mat.name
+                .. " x" .. tostring(part.mat.low) .. "-" .. tostring(part.mat.high))
+        else
+            table.insert(names, pctText .. " " .. part.mat.name .. " x1")
+        end
+    end
+
+    return table.concat(names, ", ")
+end
+
+local function AdviceThinFlag(parts)
+    local fewest = nil
+
+    for _, part in ipairs(parts or {}) do
+        local days = U.ToSafeNumber(part.days)
+
+        if days ~= nil and (fewest == nil or days < fewest) then
+            fewest = days
+        end
+    end
+
+    if fewest ~= nil and fewest < (U.ToSafeNumber(C.AUCTION_ADVICE_MIN_HISTORY_DAYS) or 3) then
+        return "material average on only " .. tostring(fewest) .. " day" .. (fewest == 1 and "" or "s") .. " of history"
+    end
+
+    return nil
+end
+
+local function AdviceCap(word)
+    if type(word) ~= "string" or word == "" then
+        return word
+    end
+
+    return string.upper(string.sub(word, 1, 1)) .. string.sub(word, 2)
+end
+
+local function AdviceDeLine(entry, heldLine)
+    local row = entry.row or {}
+    local detail = row.minLevel and ("req " .. tostring(row.minLevel) .. " " .. AdviceCap(entry.qualityName) .. " " .. (entry.isWeapon and "Weapon" or "Armor")) or nil
+    local head = "  " .. (row.name or ("Item " .. tostring(row.itemID or "?")))
+
+    if detail then
+        head = head .. " (" .. detail .. ")"
+    end
+
+    local tail = "expected ~" .. AdviceMoney(entry.expected)
+        .. " from disenchanting (" .. AdviceMaterialList(entry.parts) .. ")"
+
+    if heldLine then
+        local versus = {}
+
+        if entry.net ~= nil then
+            table.insert(versus, "net listed " .. AdviceMoney(entry.net))
+        end
+
+        if row.vendor ~= nil then
+            table.insert(versus, "vendor " .. AdviceMoney(row.vendor))
+        end
+
+        if #versus > 0 then
+            tail = tail .. " vs " .. table.concat(versus, " and ")
+        end
+
+        tail = tail .. ", gain " .. AdviceMoney(entry.gain)
+
+        if entry.needsEnchanter then
+            tail = tail .. " (needs an enchanter)"
+        end
+    else
+        tail = tail .. ": listed " .. AdviceMoney(entry.listed) .. ", expected gain " .. AdviceMoney(entry.gain)
+    end
+
+    local thin = AdviceThinFlag(entry.parts)
+
+    if thin then
+        tail = tail .. " (" .. thin .. ")"
+    end
+
+    return head .. ": " .. tail
+end
+
+function TextFormatter:AddAuctionAdvice(lines, data)
+    if type(data) ~= "table" or data.companionActive ~= true then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.AUCTION_ADVICE])
+
+    AddLine(lines, "Based on prices items were listed at over the last 7 days -- listings, not confirmed sales.")
+    AddLine(lines, "Estimated sold/day is inferred from day-to-day changes in listed quantity, not a record of actual sales.")
+
+    local buckets = data.buckets or {}
+    local bucketDefs = {
+        { key = "sell", label = "Sell on the Auction House" },
+        { key = "vendor", label = "Sell to a Vendor" },
+        { key = "keep", label = "Keep / Hold" },
+    }
+
+    for _, def in ipairs(bucketDefs) do
+        local list = buckets[def.key] or {}
+
+        if #list > 0 then
+            AddSubHeader(lines, def.label)
+
+            for _, entry in ipairs(list) do
+                AddLine(lines, AdviceItemLine(entry))
+            end
+
+            if U.ToSafeNumber(list.omitted) and U.ToSafeNumber(list.omitted) > 0 then
+                AddLine(lines, string.format("  ...and %d more", U.ToSafeNumber(list.omitted)))
+            end
+        end
+    end
+
+    local conversions = data.conversions or {}
+
+    if #conversions > 0 then
+        AddSubHeader(lines, "Convert before selling")
+
+        for _, line in ipairs(conversions) do
+            AddLine(lines, AdviceConversionLine(line))
+        end
+    end
+
+    local deHeld = data.deHeld or {}
+
+    if #deHeld > 0 then
+        AddSubHeader(lines, "Disenchant instead")
+
+        for _, entry in ipairs(deHeld) do
+            AddLine(lines, AdviceDeLine(entry, true))
+        end
+    end
+
+    local deals = data.deals or {}
+
+    if #deals > 0 then
+        AddSubHeader(lines, "Buy to disenchant")
+
+        for _, entry in ipairs(deals) do
+            AddLine(lines, AdviceDeLine(entry, false))
+        end
+
+        AddLine(lines, "  Deals only cover items PriceTracker has seen prices for.")
+    end
+
+    AddBlankLine(lines)
+end
+
 local function FormatSignedMoney(copper)
     local amount = U.ToSafeNumber(copper) or 0
 
@@ -10706,6 +10970,15 @@ function TextFormatter:Build(
                 self:AddAuctionPrices(
                     lines,
                     exportData.auction_prices
+                    or {}
+                )
+            end,
+
+        [C.SECTIONS.AUCTION_ADVICE] =
+            function()
+                self:AddAuctionAdvice(
+                    lines,
+                    exportData.auction_advice
                     or {}
                 )
             end,

@@ -45,24 +45,41 @@ local function GetSlotLink(bag, slot)
     return nil
 end
 
-local function AddHeld(held, itemID, name, count, location)
-    local id = U.ToSafeNumber(itemID)
+local function AddHeld(held, itemID, name, count, location, link)
+    local id = U.ToSafeInteger(itemID)
 
     if id == nil then
         return
     end
 
-    local row = held[id]
+    -- Suffixed gear keys its own price ("gr:<id>:<suffix>") and must never
+    -- fall back to the plain item ID, so rows that differ only by suffix
+    -- stay separate.
+    local suffix = type(link) == "string" and U.GetItemSuffixFromLink(link) or nil
+    local species = type(link) == "string" and U.GetBattlePetSpeciesFromLink(link) or nil
+    local key = id
+
+    if species ~= nil then
+        key = "p:" .. tostring(species)
+    elseif suffix ~= nil then
+        key = "gr:" .. tostring(id) .. ":" .. tostring(suffix)
+    end
+
+    local row = held[key]
 
     if not row then
-        row = { itemID = id, name = name, count = 0, locations = {} }
-        held[id] = row
+        row = { itemID = id, name = name, count = 0, locations = {}, link = link, suffix = suffix, species = species }
+        held[key] = row
     end
 
     row.count = row.count + (U.ToSafeNumber(count) or 1)
 
     if name ~= nil and row.name == nil then
         row.name = name
+    end
+
+    if row.link == nil and type(link) == "string" then
+        row.link = link
     end
 
     row.locations[location] = true
@@ -74,7 +91,7 @@ local function ScanBags(held)
             local link, count = GetSlotLink(bag, slot)
 
             if type(link) == "string" and link ~= "" then
-                AddHeld(held, U.GetItemIDFromLink(link), U.GetItemNameFromLink(link), count, "bags")
+                AddHeld(held, U.GetItemIDFromLink(link), U.GetItemNameFromLink(link), count, "bags", link)
             end
         end
     end
@@ -105,7 +122,7 @@ local function ScanBankSnapshot(held)
         if type(section) == "table" and type(section.items) == "table" then
             for _, item in ipairs(section.items) do
                 if type(item) == "table" and type(item.link) == "string" then
-                    AddHeld(held, item.itemID or U.GetItemIDFromLink(item.link), item.name, item.count, "bank")
+                    AddHeld(held, item.itemID or U.GetItemIDFromLink(item.link), item.name, item.count, "bank", item.link)
                     found = true
                 end
             end
@@ -149,7 +166,7 @@ function AuctionPrices:Collect()
         ScanBankSnapshot(held)
 
         for _, row in pairs(held) do
-            local price = lookup(row.itemID)
+            local price = lookup(row.link or row.itemID, row.suffix, row.species)
 
             if price ~= nil and price > 0 then
                 table.insert(items, {

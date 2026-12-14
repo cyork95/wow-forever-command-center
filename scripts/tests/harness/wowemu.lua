@@ -70,8 +70,15 @@ end
 -- Fixed export moment: 2026-12-13 00:00:00 UTC (1765660800).
 FIXED_TIME = 1765660800
 
-function time()
-    return FIXED_TIME
+function time(arg)
+    -- No argument: the frozen export clock. A date table: real calendar
+    -- math (needed for PriceTracker day numbers; mirrors time({...}) in
+    -- game, which converts local time).
+    if arg == nil then
+        return FIXED_TIME
+    end
+
+    return os.time(arg)
 end
 
 function GetTime()

@@ -300,7 +300,13 @@ prices for what you hold, Kerzo's Gold Tracker can add a Gold tracker,
 Total RP 3 can add your linked Roleplay profile, AllTheThings can add a
 Collection summary, TheFishingLog can add a Fishing log, and
 ForeverDungeonJournal can add a Dungeon journal, each with its own switch
-on the same tab. Turning it off stops those reads. Saved data stays.
+on the same tab. PriceTracker's data can also feed Auction House Advice
+(default off, its own switch): item by item, what to sell on the auction
+house this week, what to sell to a vendor, and what to keep, plus
+convert-before-selling and expected disenchant value. It is advisory text
+only: it never posts auctions, moves items, or touches the auction house
+UI, and it needs several days of PriceTracker data before its advice is
+well-founded. Turning it off stops those reads. Saved data stays.
 
 
 11. Options
@@ -406,11 +412,19 @@ file exists. Keep older files; they are the history.
 - "Quest history:" comes from Questie's journey when Other addons and its
   Questie switch are both on.
 - "Other addons in this export:" lists which companion integrations were
-  active for that report. New sections appear only for the ones listed:
+  active for that report: Questie, PriceTracker, Auction House Advice,
+  Kerzo's Gold Tracker, Total RP 3, AllTheThings, TheFishingLog,
+  ForeverDungeonJournal. New sections appear only for the ones listed:
   "Auction prices:", "Gold tracker:", "Roleplay profile:", "Collection
   summary:", "Fishing log:", "Dungeon journal:". A section that is
   missing means its switch is off, its addon is not loaded, or it has
   nothing recorded.
+- "Auction House Advice:" appears only when its switch (Other addons tab,
+  default off) is on and PriceTracker has data: per-item sell/vendor/keep
+  advice from 7-day listed-price averages, convert-before-selling, and
+  expected disenchant value. Listed prices are never confirmed sales;
+  "est. sold/day" is inferred from listed-quantity changes; expected
+  values are averages over many disenchants, never guaranteed.
 
 ## Answer
 

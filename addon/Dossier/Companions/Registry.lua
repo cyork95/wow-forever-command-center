@@ -323,7 +323,16 @@ function Companions:IsEnabled(id)
         return false
     end
 
+    local definition = self.byId[id]
     local choices = GetChoices()
+
+    -- A companion can opt out of the default-on rule by setting
+    -- defaultEnabled = false on its definition (Auction House Advice).
+    -- With no saved choice yet, that reads as off; an explicit tick
+    -- still turns it on.
+    if definition and definition.defaultEnabled == false then
+        return choices and choices[id] == true
+    end
 
     return not choices or choices[id] ~= false
 end

@@ -343,6 +343,65 @@ function U.RequestItemDataLoad(itemInfo)
     return success == true
 end
 
+-- Splits a "|Hitem:...|" string into its colon fields. Field 1 is the item
+-- ID and field 7 is the random-suffix ID Auctionator uses for its "gr:"
+-- price keys on suffixed gear.
+local function SplitItemString(link)
+    local body = string.match(link or "", "item:([^|]+)")
+
+    if not body then
+        return nil
+    end
+
+    local fields = {}
+
+    for part in string.gmatch(body .. ":", "([^:]*):") do
+        table.insert(fields, part)
+    end
+
+    return fields
+end
+
+-- Coerces small whole-number IDs from strings or numbers. Unlike
+-- U.ToSafeNumber (number-only by the 2.3.1 hardening), this accepts digit
+-- strings such as item-link fields and PriceTracker key fragments.
+function U.ToSafeInteger(value)
+    if type(value) == "number" then
+        return value
+    end
+
+    if type(value) ~= "string" or value == "" then
+        return nil
+    end
+
+    local number = tonumber(value)
+
+    if number == nil or number ~= math.floor(number) then
+        return nil
+    end
+
+    return number
+end
+
+function U.GetItemSuffixFromLink(link)
+    local fields = SplitItemString(link)
+    local suffix = fields and U.ToSafeInteger(fields[7])
+
+    if suffix ~= nil and suffix ~= 0 then
+        return suffix
+    end
+
+    return nil
+end
+
+function U.GetBattlePetSpeciesFromLink(link)
+    if type(link) ~= "string" or link == "" then
+        return nil
+    end
+
+    return U.ToSafeInteger(string.match(link, "battlepet:(%d+)"))
+end
+
 function U.GetItemIDFromLink(link)
     if type(link) ~= "string" or link == "" then
         return nil
@@ -834,6 +893,8 @@ function U.GetItemMetadata(linkOrID)
         itemType = itemType,
         itemSubType = itemSubType,
         equipLoc = equipLoc,
+        sellPrice = info and info.sellPrice or nil,
+        minLevel = info and info.minLevel or nil,
     }
 end
 

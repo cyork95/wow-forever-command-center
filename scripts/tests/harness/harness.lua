@@ -190,7 +190,7 @@ do
         if ok then
             say(string.find(output, "Recorded catches: 842", 1, true) ~= nil, "post-fix catches reads 842")
             say(string.find(output, "716641504673", 1, true) == nil, "post-fix export carries no absorbed timestamp")
-            say(string.find(output, "Exported By: Dossier 2.3.2", 1, true) ~= nil, "export header reads 2.3.2")
+            say(string.find(output, "Exported By: Dossier 4.0.0", 1, true) ~= nil, "export header reads 4.0.0")
         end
     end
 end
@@ -735,6 +735,447 @@ do
     local totalAfter = afterChars + #(table.concat(qh300Lines, "\n")) + #(table.concat(addonLines, "\n"))
     print(string.format("size trimmed-sections after=%d chars (biography %d + quest-history + addons)", totalAfter, afterChars))
     say(totalAfter < beforeChars, "trimmed sections shrink overall")
+end
+
+-- ------------------------------------------------------- Phase E: Auction House Advice
+-- Dossier 4.0 work packages 1-4. All fixtures below are synthetic. The
+-- fake PriceTracker day numbers count back from the harness day derived
+-- with the same epoch math the addon uses.
+print("== Phase E: WP1-WP4 Auction House Advice ==")
+do
+    local okOrigin, origin = pcall(time, { year = 2020, month = 1, day = 1 })
+    say(okOrigin and origin ~= nil, "harness day epoch available")
+    local TODAY = math.floor((FIXED_TIME - origin) / 86400)
+
+    local function mkday(day, price, available, samples)
+        return {
+            rawDay = day,
+            minSeen = price,
+            maxSeen = price,
+            upstreamMin = price,
+            upstreamMax = price,
+            available = available,
+            samples = samples or {},
+        }
+    end
+
+    local function priced(days)
+        return { days = days }
+    end
+
+    local DB = {
+        version = 2,
+        schema = 2,
+        items = {
+            ["15971"] = { price = 3200, dayCount = TODAY },
+            ["gr:15971:28"] = priced({
+                [TODAY - 3] = mkday(TODAY - 3, 7000, 3),
+                [TODAY - 2] = mkday(TODAY - 2, 7000, 2),
+                [TODAY - 1] = mkday(TODAY - 1, 7000, 2),
+                [TODAY] = mkday(TODAY, 7000, 1),
+            }),
+            ["2770"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 19, 10),
+                [TODAY - 4] = mkday(TODAY - 4, 20, 8),
+                [TODAY - 3] = mkday(TODAY - 3, 20, 8),
+                [TODAY - 2] = mkday(TODAY - 2, 20, 5),
+                [TODAY - 1] = mkday(TODAY - 1, 20, 5),
+                [TODAY] = mkday(TODAY, 21, 5),
+            }),
+            ["2840"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 33, 4),
+                [TODAY - 4] = mkday(TODAY - 4, 34, 4),
+                [TODAY - 3] = mkday(TODAY - 3, 35, 4),
+                [TODAY - 2] = mkday(TODAY - 2, 35, 4),
+                [TODAY - 1] = mkday(TODAY - 1, 36, 4),
+                [TODAY] = mkday(TODAY, 37, 4),
+            }),
+            ["2771"] = priced({
+                [TODAY - 14] = mkday(TODAY - 14, 50, 6),
+                [TODAY - 12] = mkday(TODAY - 12, 50, 4),
+                [TODAY - 10] = mkday(TODAY - 10, 50, 4),
+            }),
+            ["2775"] = priced({
+                [TODAY - 1] = mkday(TODAY - 1, 30, 2),
+                [TODAY] = mkday(TODAY, 30, 2),
+            }),
+            ["2772"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 100, 2),
+                [TODAY - 4] = mkday(TODAY - 4, 100, 2),
+                [TODAY - 3] = mkday(TODAY - 3, 100, 2),
+                [TODAY - 2] = mkday(TODAY - 2, 130, 2),
+                [TODAY - 1] = mkday(TODAY - 1, 130, 2),
+                [TODAY] = mkday(TODAY, 130, 2),
+            }),
+            ["2776"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 100, 4),
+                [TODAY - 4] = mkday(TODAY - 4, 100, 4),
+                [TODAY - 3] = mkday(TODAY - 3, 100, 4),
+                [TODAY - 2] = mkday(TODAY - 2, 100, 4),
+                [TODAY - 1] = mkday(TODAY - 1, 100, 4),
+                [TODAY] = mkday(TODAY, 100, 4),
+            }),
+            ["3858"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 500, 5),
+                [TODAY - 4] = mkday(TODAY - 4, 500, 4),
+                [TODAY - 3] = mkday(TODAY - 3, 500, 3),
+                [TODAY - 2] = mkday(TODAY - 2, 500, 3),
+                [TODAY - 1] = mkday(TODAY - 1, 500, 2),
+                [TODAY] = mkday(TODAY, 500, 2),
+            }),
+            ["30001"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 10000, 5),
+                [TODAY - 4] = mkday(TODAY - 4, 10000, 4),
+                [TODAY - 3] = mkday(TODAY - 3, 10000, 4),
+                [TODAY - 2] = mkday(TODAY - 2, 10000, 3),
+                [TODAY - 1] = mkday(TODAY - 1, 10000, 3),
+                [TODAY] = mkday(TODAY, 10000, 2),
+            }),
+            ["30002"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 1000, 4),
+                [TODAY - 4] = mkday(TODAY - 4, 1000, 3),
+                [TODAY - 3] = mkday(TODAY - 3, 1000, 3),
+                [TODAY - 2] = mkday(TODAY - 2, 1000, 2),
+                [TODAY - 1] = mkday(TODAY - 1, 1000, 2),
+                [TODAY] = mkday(TODAY, 1000, 1),
+            }),
+            ["30003"] = priced({
+                [TODAY - 2] = mkday(TODAY - 2, 5000, 2),
+                [TODAY - 1] = mkday(TODAY - 1, 5000, 2),
+                [TODAY] = mkday(TODAY, 5000, 2),
+            }),
+            ["30004"] = priced({
+                [TODAY - 2] = mkday(TODAY - 2, 2000, 2),
+                [TODAY - 1] = mkday(TODAY - 1, 2000, 2),
+                [TODAY] = mkday(TODAY, 2000, 2),
+            }),
+            ["40001"] = priced({
+                [TODAY] = {
+                    rawDay = TODAY, minSeen = 40, maxSeen = 300,
+                    upstreamMin = 50, upstreamMax = 300, available = 1,
+                    samples = { { price = 100 }, { price = 200 }, { price = 300 } },
+                },
+            }),
+            ["11082"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 2000, 3),
+                [TODAY - 4] = mkday(TODAY - 4, 2000, 3),
+                [TODAY - 3] = mkday(TODAY - 3, 2000, 3),
+                [TODAY - 2] = mkday(TODAY - 2, 2000, 3),
+                [TODAY - 1] = mkday(TODAY - 1, 2000, 3),
+                [TODAY] = mkday(TODAY, 2000, 3),
+            }),
+            ["11083"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 500, 9),
+                [TODAY - 4] = mkday(TODAY - 4, 500, 9),
+                [TODAY - 3] = mkday(TODAY - 3, 500, 9),
+                [TODAY - 2] = mkday(TODAY - 2, 500, 9),
+                [TODAY - 1] = mkday(TODAY - 1, 500, 9),
+                [TODAY] = mkday(TODAY, 500, 9),
+            }),
+            ["11084"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 8000, 1),
+                [TODAY - 4] = mkday(TODAY - 4, 8000, 1),
+                [TODAY - 3] = mkday(TODAY - 3, 8000, 1),
+                [TODAY - 2] = mkday(TODAY - 2, 8000, 1),
+                [TODAY - 1] = mkday(TODAY - 1, 8000, 1),
+                [TODAY] = mkday(TODAY, 8000, 1),
+            }),
+            ["16204"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 3000, 2),
+                [TODAY - 4] = mkday(TODAY - 4, 3000, 2),
+                [TODAY - 3] = mkday(TODAY - 3, 3000, 2),
+                [TODAY - 2] = mkday(TODAY - 2, 3000, 2),
+                [TODAY - 1] = mkday(TODAY - 1, 3000, 2),
+                [TODAY] = mkday(TODAY, 3000, 2),
+            }),
+            ["16203"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 5000, 2),
+                [TODAY - 4] = mkday(TODAY - 4, 5000, 2),
+                [TODAY - 3] = mkday(TODAY - 3, 5000, 2),
+                [TODAY - 2] = mkday(TODAY - 2, 5000, 2),
+                [TODAY - 1] = mkday(TODAY - 1, 5000, 2),
+                [TODAY] = mkday(TODAY, 5000, 2),
+            }),
+            ["14344"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 20000, 1),
+                [TODAY - 4] = mkday(TODAY - 4, 20000, 1),
+                [TODAY - 3] = mkday(TODAY - 3, 20000, 1),
+                [TODAY - 2] = mkday(TODAY - 2, 20000, 1),
+                [TODAY - 1] = mkday(TODAY - 1, 20000, 1),
+                [TODAY] = mkday(TODAY, 20000, 1),
+            }),
+            ["20725"] = priced({
+                [TODAY - 5] = mkday(TODAY - 5, 500000, 1),
+                [TODAY - 4] = mkday(TODAY - 4, 500000, 1),
+                [TODAY - 3] = mkday(TODAY - 3, 500000, 1),
+                [TODAY - 2] = mkday(TODAY - 2, 500000, 1),
+                [TODAY - 1] = mkday(TODAY - 1, 500000, 1),
+                [TODAY] = mkday(TODAY, 500000, 1),
+            }),
+        },
+        watch = {},
+        legacyImported = false,
+    }
+
+    local ITEMS = {
+        [2770] = { name = "Copper Ore", quality = 1, minLevel = 0, itemType = "Trade Goods", sell = 5 },
+        [2840] = { name = "Copper Bar", quality = 1, minLevel = 0, itemType = "Trade Goods", sell = 8 },
+        [2771] = { name = "Tin Ore", quality = 1, minLevel = 0, itemType = "Trade Goods", sell = 5 },
+        [2775] = { name = "Silver Ore", quality = 1, minLevel = 0, itemType = "Trade Goods", sell = 5 },
+        [2772] = { name = "Iron Ore", quality = 1, minLevel = 0, itemType = "Trade Goods", sell = 100 },
+        [2776] = { name = "Gold Ore", quality = 1, minLevel = 0, itemType = "Trade Goods", sell = 100 },
+        [3858] = { name = "Mithril Ore", quality = 1, minLevel = 0, itemType = "Trade Goods", sell = nil },
+        [10620] = { name = "Thorium Ore", quality = 1, minLevel = 0, itemType = "Trade Goods", sell = 50 },
+        [30001] = { name = "Fixture Green Sword", quality = 2, minLevel = 22, itemType = "Weapon", sell = 500 },
+        [30002] = { name = "Fixture Green Vest", quality = 2, minLevel = 22, itemType = "Armor", sell = 500 },
+        [30003] = { name = "Fixture Blue Blade", quality = 3, minLevel = 52, itemType = "Weapon", sell = 2000 },
+        [30004] = { name = "Fixture Green Helm", quality = 2, minLevel = 22, itemType = "Armor", sell = 500 },
+        [40001] = { name = "Fixture Sampled Charm", quality = 1, minLevel = 0, itemType = "Armor", sell = 10 },
+        [15971] = { name = "Deviate Fish", quality = 1, minLevel = 0, itemType = "Trade Goods", sell = 25 },
+    }
+
+    local function itemLink(id, suffix, name)
+        return "|cffffffff|Hitem:" .. tostring(id) .. ":0:0:0:0:0:" .. tostring(suffix or 0)
+            .. ":0:80:0:0:0|h[" .. name .. "]|h|r"
+    end
+
+    local oldDB = AUCTIONATOR_PRICETRACKER_DB
+    local oldBags = WOW_BAGS
+    local oldGetItemInfo = C_Item.GetItemInfo
+    local oldSkills = NS.Data.Skills
+    local oldDetails = NS.Data.ProfessionDetails
+    local oldBank = NS.Data.Bank
+    local oldStateDB = NS.state.db
+
+    AUCTIONATOR_PRICETRACKER_DB = DB
+    WOW_BAGS = {
+        [0] = {
+            { link = itemLink(2770, 0, "Copper Ore"), count = 40 },
+            { link = itemLink(2771, 0, "Tin Ore"), count = 10 },
+            { link = itemLink(2775, 0, "Silver Ore"), count = 5 },
+            { link = itemLink(2772, 0, "Iron Ore"), count = 8 },
+            { link = itemLink(2776, 0, "Gold Ore"), count = 3 },
+            { link = itemLink(3858, 0, "Mithril Ore"), count = 2 },
+            { link = itemLink(15971, 28, "Deviate Fish"), count = 1 },
+            { link = itemLink(30001, 0, "Fixture Green Sword"), count = 1 },
+            { link = itemLink(30002, 0, "Fixture Green Vest"), count = 1 },
+            { link = itemLink(40001, 0, "Fixture Sampled Charm"), count = 1 },
+        },
+    }
+    C_Item.GetItemInfo = function(itemInfo)
+        local id = nil
+
+        if type(itemInfo) == "number" then
+            id = itemInfo
+        elseif type(itemInfo) == "string" then
+            id = tonumber(string.match(itemInfo, "item:(%d+)"))
+        end
+
+        local entry = id and ITEMS[id] or nil
+
+        if not entry then
+            return nil
+        end
+
+        return entry.name, itemLink(id, 0, entry.name), entry.quality, 10,
+            entry.minLevel, entry.itemType, "Miscellaneous", 20, "",
+            134400, entry.sell, 0, 0, 0, 0, 0, 0
+    end
+    NS.Data.Skills = { Collect = function()
+        return { groups = { { entries = {
+            { name = "Mining", rank = 150 },
+            { name = "Herbalism", rank = 75 },
+        } } } }
+    end }
+    NS.Data.ProfessionDetails = { Collect = function()
+        return { professions = { {
+            name = "Mining",
+            recipes = {
+                { name = "Copper Bar", learned = true },
+                { name = "Tin Bar", learned = true },
+                { name = "Bronze Bar", learned = true },
+            },
+        } } }
+    end }
+    NS.Data.Bank = { GetCachedSnapshot = function()
+        return { sections = { { items = {
+            { link = itemLink(10620, 0, "Thorium Ore"), name = "Thorium Ore", count = 1, itemID = 10620 },
+        } } } }
+    end }
+    NS.state.db = NS.state.db or {}
+    NS.Companions:SetEnabled("auctionadvice", true)
+
+    local history = NS.Companions:Read("pricetracker", "ReadPriceHistory")
+    say(type(history) == "table", "price history reader returns the items map")
+
+    local function has(output, needle)
+        return string.find(output, needle, 1, true) ~= nil
+    end
+
+    local function sectionText(output, label)
+        local start = string.find(output, "== " .. label .. " ==", 1, true)
+
+        if not start then
+            return nil
+        end
+
+        local stop = string.find(output, "\n== ", start + 1)
+        local tail = stop and string.sub(output, start, stop - 1) or string.sub(output, start)
+
+        return tail
+    end
+
+    -- WP1: suffixed join through the existing annotation path.
+    local prices = NS.Companions:Read("pricetracker", "ReadPrices")
+    say(type(prices) == "table", "price reader available")
+    local grLink = itemLink(15971, 28, "Deviate Fish")
+    local plainLink = itemLink(15971, 0, "Deviate Fish")
+    say(prices.LookupPrice(grLink) == 7000, "suffixed gear joins its gr: price first (7000, not 3200)")
+    say(prices.LookupPrice(plainLink) == 3200, "plain items still join the plain price")
+    local apData = NS.Data.AuctionPrices:Collect()
+    local apPriced = false
+    if type(apData) == "table" and type(apData.items) == "table" then
+        for _, item in pairs(apData.items) do
+            if type(item) == "table" and item.price == 7000 then
+                apPriced = true
+            end
+        end
+    end
+    say(apPriced == true, "2.3.x annotation prices suffixed gear end to end")
+    local adviceNS = NS.Data and NS.Data.AuctionAdvice
+    say(adviceNS ~= nil, "advice collector loaded")
+
+    local dataA = adviceNS:Collect()
+    say(type(dataA) == "table" and dataA.companionActive == true, "advice runs with switch on and data present")
+    say(dataA.companionTitle == "Auction House Advice", "advice reports its integration title")
+
+    local fmtA = {}
+    T:AddAuctionAdvice(fmtA, dataA)
+    local outA = table.concat(fmtA, "\n")
+    say(has(outA, "Auction House Advice:"), "advice section header renders")
+    say(has(outA, "Based on prices items were listed at over the last 7 days"), "listings-not-sales caveat present")
+    say(has(outA, "Estimated sold/day is inferred"), "est-sold caveat present")
+
+    -- WP1: daily-price rule (median of samples beats upstreamMin) and the
+    -- estimated-sales proxy on known available deltas.
+    say(has(outA, "listed 7d avg 0g 2s"), "daily price uses the median of samples when present")
+    say(has(outA, "est. sold/day 1"), "est. sold/day matches the available deltas (2,0,3,0,0)")
+
+    -- WP2: buckets.
+    local sell = sectionText(outA, "Sell on the Auction House")
+    local vendor = sectionText(outA, "Sell to a Vendor")
+    local keep = sectionText(outA, "Keep / Hold")
+    say(sell ~= nil and has(sell, "Copper Ore x40 (bags)"), "copper ore lands in sell on the auction house")
+    say(sell ~= nil and has(sell, "listed 7d avg 0g 0s 20c over 6 days"), "copper line shows the listed 7-day average")
+    say(sell ~= nil and has(sell, "net 0g 0s 19c each (0g 7s 60c total)"), "copper line shows net-of-cut value")
+    say(sell ~= nil and has(sell, "vs vendor 0g 0s 5c, trending flat"), "copper line shows vendor price and trend")
+    say(sell ~= nil and has(sell, "Deviate Fish"), "suffixed gear with a price advises sell")
+    say(vendor ~= nil and has(vendor, "Tin Ore x10"), "stale tin ore lands in sell to a vendor")
+    say(vendor ~= nil and has(vendor, "no listings in the last 10 days"), "stale line flags the listing age")
+    say(vendor ~= nil and has(vendor, "Gold Ore x3"), "flat-available gold kept out of sell by the movement gate")
+    say(vendor ~= nil and has(vendor, "Thorium Ore x1 (bank)"), "bank-only thorium with no data vendors")
+    say(keep ~= nil and has(keep, "only 2 days of history"), "thin silver lands in keep with the history flag")
+    say(keep ~= nil and has(keep, "trending up"), "rising iron lands in keep with the trend reason")
+    say(keep ~= nil and has(keep, "no vendor price to compare against"), "priceless-vendor mithril lands in keep with the reason")
+    say(keep ~= nil and has(keep, "Mithril Ore x2"), "mithril line present in keep")
+
+    -- WP3: the must-pass copper example, exact math.
+    say(has(outA, "Smelt 40x Copper Ore (ore avg 0g 0s 20c) into 40x Copper Bar (bar avg 0g 0s 35c): sell as-is nets 0g 7s 60c, sell converted nets 0g 13s 30c, gain 0g 5s 70c"), "copper conversion shows the full math")
+    say(has(outA, "needs a miner") == false, "miner with smelts known gets plain advice")
+
+    -- WP4: disenchant value and buy-to-disenchant.
+    local deNames = {}
+    for _, entry in ipairs(dataA.deHeld or {}) do
+        deNames[entry.row.itemID] = true
+    end
+    say(deNames[30002] == true, "green armor beating both prices gets a disenchant line")
+    say(deNames[30001] == nil, "green weapon below its price gets no disenchant line")
+    say(has(outA, "Fixture Green Vest (req 22 Green Armor): expected ~0g 14s 8c from disenchanting (~75% Soul Dust x1-2, ~20% Greater Astral Essence x1-2, ~4% Large Glimmering Shard x1) vs net listed 0g 9s 50c and vendor 0g 5s, gain 0g 4s 58c (needs an enchanter)"), "disenchant line shows expected value with full math")
+    local dealIDs = {}
+    for _, deal in ipairs(dataA.deals or {}) do
+        dealIDs[deal.itemID] = true
+    end
+    say(dealIDs[30003] == true, "cheap blue weapon is a buy-to-disenchant deal")
+    say(dealIDs[30004] == nil, "overpriced green is no deal")
+    say(has(outA, "Fixture Blue Blade (req 52 Blue Weapon): expected ~2g 13s 75c from disenchanting (100% Large Brilliant Shard x1, ~0.50% Nexus Crystal x1): listed 0g 50s, expected gain 1g 63s 75c"), "deal line labels the expected value with full math")
+    say(has(outA, "Deals only cover items PriceTracker has seen prices for."), "deal list states its price-data limit")
+    say(has(outA, "== Convert before selling =="), "conversion sub-list renders")
+    say(has(outA, "== Disenchant instead =="), "disenchant sub-list renders")
+    say(has(outA, "== Buy to disenchant =="), "buy-to-disenchant sub-list renders")
+
+    -- WP1 snapshots: latest tracker price per held item, same-day re-export
+    -- overwrites, entries older than 30 days are pruned.
+    local store = NS.state.db.priceSnapshots or {}
+    local copper = store["2770"]
+    say(type(copper) == "table" and #copper.entries == 1 and copper.entries[1].day == TODAY and copper.entries[1].price == 21, "snapshot records the latest known price for the day")
+    local dataA2 = adviceNS:Collect()
+    local copper2 = (NS.state.db.priceSnapshots or {})["2770"]
+    say(type(copper2) == "table" and #copper2.entries == 1, "same-day re-export overwrites instead of doubling")
+    NS.state.db.priceSnapshots["2771"] = { entries = { { day = TODAY - 40, price = 50 } } }
+    adviceNS:Collect()
+    local tin = (NS.state.db.priceSnapshots or {})["2771"]
+    local tinOld = false
+    for _, entry in ipairs((tin and tin.entries) or {}) do
+        if entry.day == TODAY - 40 then
+            tinOld = true
+        end
+    end
+    say(tinOld == false, "snapshots older than 30 days are pruned")
+
+    -- Run B: no miner, enchanting known. Conversion lines flip to
+    -- "needs a miner"; disenchant lines drop "needs an enchanter".
+    NS.Data.Skills = { Collect = function()
+        return { groups = { { entries = {
+            { name = "Herbalism", rank = 75 },
+            { name = "Enchanting", rank = 1 },
+        } } } }
+    end }
+    local dataB = adviceNS:Collect()
+    local fmtB = {}
+    T:AddAuctionAdvice(fmtB, dataB)
+    local outB = table.concat(fmtB, "\n")
+    say(has(outB, "gain 0g 5s 70c (needs a miner)"), "character without mining gets the miner mark")
+    say(has(outB, "needs an enchanter") == false, "enchanter gets unmarked disenchant lines")
+
+    -- Run C: bar average down to the ore average — no conversion advised.
+    DB.items["2840"] = priced({
+        [TODAY - 5] = mkday(TODAY - 5, 18, 4),
+        [TODAY - 4] = mkday(TODAY - 4, 19, 4),
+        [TODAY - 3] = mkday(TODAY - 3, 20, 4),
+        [TODAY - 2] = mkday(TODAY - 2, 20, 4),
+        [TODAY - 1] = mkday(TODAY - 1, 21, 4),
+        [TODAY] = mkday(TODAY, 22, 4),
+    })
+    local dataC = adviceNS:Collect()
+    local fmtC = {}
+    T:AddAuctionAdvice(fmtC, dataC)
+    local outC = table.concat(fmtC, "\n")
+    say(has(outC, "Convert before selling") == false, "no conversion line when smelting does not win by 10%")
+    say(has(outC, "Copper Ore x40 (bags)") == true, "copper bucket advice stands without the conversion")
+
+    -- Switch off: section omitted entirely.
+    NS.Companions:SetEnabled("auctionadvice", false)
+    local dataOff = adviceNS:Collect()
+    say(dataOff.companionActive == false, "switch off deactivates the section")
+    local fmtOff = {}
+    T:AddAuctionAdvice(fmtOff, dataOff)
+    say(#fmtOff == 0, "switch off adds zero lines, so the rest is byte-for-byte unchanged")
+
+    -- Full-build integration: header lists the integration, version reads.
+    NS.Companions:SetEnabled("auctionadvice", true)
+    local dataOn = adviceNS:Collect()
+    local built = T:Build({ auction_advice = true }, { auction_advice = dataOn })
+    say(has(built, "Exported By: Dossier 4.0.0"), "built export carries version 4.0.0")
+    say(has(built, "Other addons in this export: Auction House Advice"), "header lists the advice integration")
+    say(C.VERSION == "4.0.0", "C.VERSION reads 4.0.0")
+
+    AUCTIONATOR_PRICETRACKER_DB = oldDB
+    WOW_BAGS = oldBags
+    C_Item.GetItemInfo = oldGetItemInfo
+    NS.Data.Skills = oldSkills
+    NS.Data.ProfessionDetails = oldDetails
+    NS.Data.Bank = oldBank
+    NS.state.db = oldStateDB
 end
 
 print("HARNESS-RESULT passed=" .. checks.passed .. " failed=" .. checks.failed)

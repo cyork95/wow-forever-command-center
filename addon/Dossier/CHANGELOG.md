@@ -1,5 +1,37 @@
 # Changelog
 
+## 4.0.0
+
+- Auction House Advice (new Other-addons switch, default OFF): 7-day
+  rolling averages of PriceTracker's listed prices for items in bags and
+  bank; one bucket per item (Sell on the Auction House, Sell to a Vendor,
+  Keep / Hold) with the 10% vendor margin, fresh-data, and movement gates;
+  est. sold/day as a labelled net-movement estimate (day-to-day changes in
+  listed quantity, never confirmed sales); convert-before-selling for
+  smeltable ore (Mining plus the smelt known, otherwise "needs a miner");
+  expected disenchant value for held greens/blues/purples plus
+  buy-to-disenchant deals (Enchanting required, otherwise "needs an
+  enchanter"); the listings-not-sales caveat on every line. The feature
+  needs several days of PriceTracker data before its advice is
+  well-founded. With the switch off it leaves the export byte-for-byte
+  unchanged.
+- Price-history plumbing behind it: suffixed-gear ("gr:") price keys now
+  join for the 2.3.x auction-price annotation too (previously only plain
+  item IDs matched, so suffixed gear never priced); per-item daily series
+  with the median/upstreamMin/minSeen daily-price rule; Dossier-owned
+  30-day price snapshots (internal only, never exported).
+- Export size reductions, same facts in less bulk: Biography keeps the
+  most recent 7 days or 500 events verbatim and rolls older days up per
+  day; Quest history caps at the 100 most recent (counts stay full
+  totals); AddOns trims to one counts line plus loaded names (integrated
+  addons keep versions). Timestamp-based biography consumers only see the
+  recent tier now.
+- Integrations since 2.2.18: PriceTracker annotations, Kerzo's Gold
+  Tracker gold section, Total RP 3 profiles (read from TRP3_Profiles),
+  AllTheThings counts, TheFishingLog (exact counter keys),
+  ForeverDungeonJournal counts, and Questie Journey; formatter integer
+  hardening for large values; the TRP3 profile-reader fix.
+
 ## 2.3.2
 
 - Fixed the Total RP 3 reader looking in the wrong place: it read TRP3_Register.profiles (the client's runtime aggregation) instead of the TRP3_Profiles saved variables, so a linked profile could be missed and the Roleplay profile section silently stayed out of the export. The reader now goes TRP3_Characters to the profile ID to TRP3_Profiles, with the runtime table as fallback, and also picks up the profileName field sparse profiles carry.
