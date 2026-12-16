@@ -49,12 +49,14 @@ function ConvertFrom-Money($text) {
 }
 
 $script:TopHeadings = @(
-  "Location", "Character Stats", "Currencies", "Collections", "Bags", "Bank",
+  "Location", "Character Stats", "Currencies", "Gold tracker", "Collections", "Bags", "Bank",
+  "Auction prices", "Auction House Advice",
   "Shopping list", "Equipment", "Combat pet", "Lockouts", "Progress", "Kills",
   "Sessions", "Statistics", "Achievements", "Achievement (completed)",
   "Appearance (collected)", "Appearances", "Reputations", "Quests",
-  "Quest (completed)", "Quest history", "Skills", "Profession Details", "Talents", "Spellbook",
-  "Biography", "Companions", "AddOns", "Mail", "Tasks", "Notes"
+  "Quest (completed)", "Quest history", "Collection summary", "Fishing log",
+  "Dungeon journal", "Skills", "Profession Details", "Talents", "Spellbook",
+  "Biography", "Roleplay profile", "Companions", "AddOns", "Mail", "Tasks", "Notes"
 )
 
 function Split-ExportSections($lines) {
@@ -352,7 +354,19 @@ function Parse-DossierExport($path, $roster) {
   $addonSubs = Get-Subsections $sections["AddOns"]
   if ($addonSubs.Contains("Loaded")) {
     foreach ($line in @($addonSubs["Loaded"])) {
-      if ($line -match '^\s*(.+?)(?:\s+by\s+.+?)?\s*\[[^\]]*\]\s*$') { $addonsLoaded += $Matches[1].Trim() }
+      $text = "$line".Trim()
+      if ($text -eq "") { continue }
+      if ($text -match ",") {
+        # WP5 wrapped comma list (4.0+ default export): one physical line
+        # holds several bare addon names, e.g. "Details, Recount, Foo".
+        # Split on commas and strip any trailing version bracket.
+        foreach ($part in ($text -split ",")) {
+          $name = "$part".Trim() -replace '\s*\[[^\]]*\]$', ''
+          $name = "$name".Trim()
+          if ($name -ne "") { $addonsLoaded += $name }
+        }
+      } elseif ($line -match '^\s*(.+?)(?:\s+by\s+.+?)?\s*\[[^\]]*\]\s*$') { $addonsLoaded += $Matches[1].Trim() }
+      elseif ($text -ne "") { $addonsLoaded += $text }
     }
   }
 

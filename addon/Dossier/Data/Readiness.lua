@@ -35,7 +35,7 @@ function Readiness.FormatAge(seconds)
     seconds = math.max(0, math.floor(U.ToSafeNumber(seconds) or 0))
 
     local function Unit(value, word)
-        return string.format("%d %s%s", value, word, value == 1 and "" or "s")
+        return string.format("%s %s%s", U.FormatInteger(value, "0"), word, value == 1 and "" or "s")
     end
 
     if seconds >= 86400 then

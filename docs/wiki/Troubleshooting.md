@@ -61,3 +61,7 @@ If Memento is loaded, the Screenshotter pauses and the tab says so. Disable Meme
 ## An update seems to have done nothing
 
 Releases that add files need a full restart of the game, not only `/reload`. Exit to the desktop and start the client again.
+
+## The export says "integer overflow attempting to store ..."
+
+That was 2.3.0: the Fishing log added up numbers from TheFishingLog's data that were never catch counts (timestamps and a fine-unit duration), and the total no longer fit. Update to 2.3.1, which counts only real catch fields and prints large numbers exactly. No saved data is affected. See [[Companions]].

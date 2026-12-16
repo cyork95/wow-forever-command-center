@@ -8133,6 +8133,226 @@ function TextFormatter:AddAddonsDetailed(
     )
 end
 
+-- WP5 biography rollup. The most recent tier of events renders verbatim, one
+-- "HH:MM text" line each under per-day headers, exactly as before. Older
+-- events roll up to one compact block per day under the same day header, so
+-- day-based parsing keeps working; rollup lines carry no timestamps, so
+-- timestamp-based consumers (parse-dossier-export.ps1, butler-pack.ps1) only
+-- see the recent tier. No facts are dropped: every older event is either
+-- printed verbatim, named in a rollup list, or counted.
+--
+-- AddJoinedList is defined further down this file; the forward declaration
+-- keeps the rollup's upvalue bound to that later definition.
+local AddJoinedList
+
+local BIOGRAPHY_RECENT_DAYS = 7
+local BIOGRAPHY_RECENT_EVENTS = 500
+local BIOGRAPHY_DAY_SECONDS = 86400
+
+local function BiographyKinds()
+    local store =
+        ns.Data
+        and ns.Data.Biography
+
+    if store and type(store.KIND) == "table" then
+        return store.KIND
+    end
+
+    return {
+        LOGIN = "login",
+        LEVEL = "level",
+        DEATH = "death",
+        ZONE = "zone",
+        QUEST = "quest",
+        ACHIEVEMENT = "achievement",
+        PROFESSION = "profession",
+        SCREENSHOT = "screenshot",
+        BOSS = "boss",
+        READ = "read",
+    }
+end
+
+local function StripBiographyPrefix(text, prefix)
+    if type(text) == "string"
+        and type(prefix) == "string"
+        and prefix ~= ""
+        and string.sub(text, 1, #prefix) == prefix
+    then
+        local rest = U.Trim(string.sub(text, #prefix + 1))
+
+        if rest ~= "" then
+            return rest
+        end
+    end
+
+    return text
+end
+
+local function RollupBiographyDay(lines, dayEvents)
+    local KIND = BiographyKinds()
+
+    local levels = {}
+    local zones = {}
+    local seenZone = {}
+    local quests = {}
+    local bosses = {}
+    local deaths = {}
+    local learned = {}
+    local gains = {}
+    local gainOrder = {}
+    local screenshots = 0
+    local otherCounts = {}
+    local otherOrder = {}
+
+    for _, entry in ipairs(dayEvents) do
+        local kind = entry.kind
+        local text = U.SafeString(entry.text, "")
+
+        if kind == KIND.LEVEL then
+            U.SafeInsert(levels, text)
+        elseif kind == KIND.ZONE then
+            local zone = U.IsNonEmptyString(entry.zone) and entry.zone
+                or StripBiographyPrefix(text, "Entered ")
+
+            if U.IsNonEmptyString(zone) and not seenZone[zone] then
+                seenZone[zone] = true
+                U.SafeInsert(zones, zone)
+            end
+        elseif kind == KIND.QUEST then
+            U.SafeInsert(quests, StripBiographyPrefix(text, "Turned in "))
+        elseif kind == KIND.BOSS then
+            U.SafeInsert(bosses, StripBiographyPrefix(text, "Defeated "))
+        elseif kind == KIND.DEATH then
+            U.SafeInsert(deaths, text)
+        elseif kind == KIND.PROFESSION then
+            local profession = U.IsNonEmptyString(entry.profession) and entry.profession or nil
+            local fromRank = U.ToSafeNumber(entry.fromRank)
+            local rank = U.ToSafeNumber(entry.rank)
+
+            if profession and (fromRank ~= nil or rank ~= nil) then
+                local row = gains[profession]
+
+                if row == nil then
+                    row = { from = fromRank or rank, to = rank or fromRank, count = 0 }
+                    gains[profession] = row
+                    U.SafeInsert(gainOrder, profession)
+                end
+
+                if fromRank ~= nil and fromRank < row.from then
+                    row.from = fromRank
+                end
+
+                if rank ~= nil and rank > row.to then
+                    row.to = rank
+                end
+
+                row.count = row.count + 1
+            elseif profession then
+                U.SafeInsert(learned, text)
+            else
+                otherCounts.profession = (otherCounts.profession or 0) + 1
+
+                if otherCounts.profession == 1 then
+                    U.SafeInsert(otherOrder, "profession")
+                end
+            end
+        elseif kind == KIND.SCREENSHOT then
+            screenshots = screenshots + 1
+        else
+            local label = kind or "unknown"
+
+            if kind == KIND.LOGIN then
+                label = "login"
+            elseif kind == KIND.ACHIEVEMENT then
+                label = "achievement"
+            elseif kind == KIND.READ then
+                label = "read"
+            end
+
+            otherCounts[label] = (otherCounts[label] or 0) + 1
+
+            if otherCounts[label] == 1 then
+                U.SafeInsert(otherOrder, label)
+            end
+        end
+    end
+
+    for _, text in ipairs(levels) do
+        AddLine(lines, text)
+    end
+
+    if #zones > 0 then
+        AddJoinedList(lines, "Zones entered", zones)
+    end
+
+    if #quests > 0 then
+        AddJoinedList(lines, "Quests turned in", quests)
+    end
+
+    if #bosses > 0 then
+        AddJoinedList(lines, "Bosses defeated", bosses)
+    end
+
+    if #deaths > 0 then
+        local seenDeath = {}
+        local distinct = {}
+
+        for _, text in ipairs(deaths) do
+            if not seenDeath[text] then
+                seenDeath[text] = true
+                U.SafeInsert(distinct, text)
+            end
+        end
+
+        AddLine(
+            lines,
+            string.format("Deaths: %d (%s)", #deaths, table.concat(distinct, "; "))
+        )
+    end
+
+    for _, text in ipairs(learned) do
+        AddLine(lines, text)
+    end
+
+    for _, profession in ipairs(gainOrder) do
+        local row = gains[profession]
+
+        AddLine(
+            lines,
+            string.format(
+                "%s %d -> %d across %d %s",
+                profession,
+                row.from,
+                row.to,
+                row.count,
+                row.count == 1 and "gain" or "gains"
+            )
+        )
+    end
+
+    if screenshots > 0 then
+        AddLine(lines, string.format("Screenshots: %d", screenshots))
+    end
+
+    local otherLabels = {
+        login = "Logins",
+        achievement = "Achievements",
+        read = "Books read",
+        profession = "Other profession events",
+    }
+
+    for _, label in ipairs(otherOrder) do
+        AddLine(
+            lines,
+            string.format(
+                "%s: %d",
+                otherLabels[label] or ("Other " .. tostring(label) .. " events"),
+                otherCounts[label]
+            )
+        )
+    end
+end
+
 function TextFormatter:AddBiography(
     lines,
     data
@@ -8174,12 +8394,43 @@ function TextFormatter:AddBiography(
         ns.Data
         and ns.Data.Biography
 
+    -- Recent tier: the most recent 7 days of events, or the most recent 500
+    -- events, whichever covers more. Undated events inside the recent window
+    -- stay verbatim; older undated events roll up under "Unknown date".
+    local newestTime = nil
+
+    for index = #entries, 1, -1 do
+        if type(entries[index].t) == "number" then
+            newestTime = entries[index].t
+            break
+        end
+    end
+
+    -- Without any numeric timestamp there is no window to measure, so the
+    -- count rule alone decides what stays verbatim.
+    local recentFrom = math.max(1, #entries - BIOGRAPHY_RECENT_EVENTS + 1)
+
+    if newestTime ~= nil then
+        local cutoff = newestTime - (BIOGRAPHY_RECENT_DAYS * BIOGRAPHY_DAY_SECONDS)
+        local index = #entries
+
+        while index >= 1
+            and (entries[index].t == nil
+                or (type(entries[index].t) == "number" and entries[index].t >= cutoff))
+        do
+            index = index - 1
+        end
+
+        if index + 1 < recentFrom then
+            recentFrom = index + 1
+        end
+    end
+
     local currentDate =
         nil
 
-    for _, entry
-        in ipairs(entries)
-    do
+    for index = recentFrom, #entries do
+        local entry = entries[index]
         local entryDate =
             biography
             and biography:FormatDate(
@@ -8212,6 +8463,34 @@ function TextFormatter:AddBiography(
                 )
             )
         )
+    end
+
+    -- Older tier: group the remaining events by day and roll each day up.
+    if recentFrom > 1 then
+        local dayOrder = {}
+        local dayGroups = {}
+
+        for index = 1, recentFrom - 1 do
+            local entry = entries[index]
+            local entryDate =
+                biography
+                and biography:FormatDate(
+                    entry.t
+                )
+                or "Unknown date"
+
+            if dayGroups[entryDate] == nil then
+                dayGroups[entryDate] = {}
+                U.SafeInsert(dayOrder, entryDate)
+            end
+
+            U.SafeInsert(dayGroups[entryDate], entry)
+        end
+
+        for _, entryDate in ipairs(dayOrder) do
+            AddSubHeader(lines, entryDate)
+            RollupBiographyDay(lines, dayGroups[entryDate])
+        end
     end
 
     AddBlankLine(
@@ -8261,7 +8540,7 @@ function TextFormatter:AddKills(lines, data)
 
     local detailed = IsDetailedExport()
 
-    AddLine(lines, string.format("Total kills: %d across %d creatures", totals.kills, totals.creatures or 0))
+    AddLine(lines, string.format("Total kills: %s across %s creatures", U.FormatInteger(totals.kills, "0"), U.FormatInteger(totals.creatures, "0")))
     AddLine(lines, "Gold looted: " .. FormatMoneyCopper(totals.gold))
 
     if data.imported then
@@ -8271,7 +8550,7 @@ function TextFormatter:AddKills(lines, data)
     local session = data.session
 
     if session and (session.kills or 0) > 0 then
-        AddLine(lines, string.format("This session: %d kills, %d per hour", session.kills, session.killsPerHour or 0))
+        AddLine(lines, string.format("This session: %s kills, %s per hour", U.FormatInteger(session.kills, "0"), U.FormatInteger(session.killsPerHour, "0")))
     end
 
     local types = {}
@@ -8449,7 +8728,7 @@ function TextFormatter:AddSessions(lines, data)
 
             for index, item in ipairs(byType[group.key] or {}) do
                 if detailed then
-                    table.insert(parts, string.format("%s %s (ID %d)", item.name or "Unknown item", S.FormatCount(item.count), item.id))
+                    table.insert(parts, string.format("%s %s (ID %s)", item.name or "Unknown item", S.FormatCount(item.count), U.FormatInteger(item.id, "0")))
                 elseif index <= C.SESSION_EXPORT_ITEMS then
                     table.insert(parts, (item.name or "Unknown item") .. " " .. S.FormatCount(item.count))
                 end
@@ -8473,7 +8752,17 @@ function TextFormatter:AddSessions(lines, data)
                 break
             end
 
-            local when = type(date) == "function" and date("%Y-%m-%d %H:%M", tonumber(entry.start) or 0) or tostring(entry.start)
+            local when = nil
+
+            if type(date) == "function" then
+                local ok, text = pcall(date, "%Y-%m-%d %H:%M", tonumber(entry.start) or 0)
+
+                if ok and type(text) == "string" then
+                    when = text
+                end
+            end
+
+            when = when or tostring(entry.start)
             AddLine(lines, when .. ", " .. SessionLine(S, entry, false))
         end
     end
@@ -8507,7 +8796,7 @@ function TextFormatter:AddShopping(lines, data)
 
     local function Name(row)
         local name = row.name or ("Item " .. tostring(row.itemID))
-        return detailed and string.format("%s (ID %d)", name, row.itemID) or name
+        return detailed and string.format("%s (ID %s)", name, U.FormatInteger(row.itemID, "0")) or name
     end
 
     if #rows > 0 then
@@ -8536,7 +8825,7 @@ function TextFormatter:AddShopping(lines, data)
         end
 
         if detailed then
-            text = text .. string.format(" (recipe ID %d)", recipe.recipeID)
+            text = text .. string.format(" (recipe ID %s)", U.FormatInteger(recipe.recipeID, "0"))
         end
 
         if recipe.pending then
@@ -8586,7 +8875,7 @@ function TextFormatter:AddStatistics(lines, data)
 
         if detailed then
             for _, stat in ipairs(category.stats) do
-                AddLine(lines, string.format("  %s: %s (ID %d)", stat.name, stat.value, stat.id))
+                AddLine(lines, string.format("  %s: %s (ID %s)", stat.name, stat.value, U.FormatInteger(stat.id, "0")))
             end
         else
             local parts = {}
@@ -8655,7 +8944,7 @@ local function CountedList(values, showCounts)
     return result
 end
 
-local function AddJoinedList(lines, label, values)
+AddJoinedList = function(lines, label, values)
     if type(values) ~= "table" or #values == 0 then
         return
     end
@@ -9031,7 +9320,7 @@ local function FormatJourneyEvent(event)
         local newLevel = U.ToSafeNumber(event.newLevel)
 
         if newLevel ~= nil then
-            return string.format("%sReached level %d", stamp, newLevel)
+            return string.format("%sReached level %s", stamp, U.FormatInteger(newLevel, "0"))
         end
 
         return nil
@@ -9068,10 +9357,10 @@ local function FormatJourneyEvent(event)
         local level = U.ToSafeNumber(event.level)
 
         if level ~= nil then
-            return string.format("%s%s %s (ID %d, level %d)", stamp, action, name, questID, level)
+            return string.format("%s%s %s (ID %s, level %s)", stamp, action, name, U.FormatInteger(questID, "0"), U.FormatInteger(level, "0"))
         end
 
-        return string.format("%s%s %s (ID %d)", stamp, action, name, questID)
+        return string.format("%s%s %s (ID %s)", stamp, action, name, U.FormatInteger(questID, "0"))
     end
 
     return nil
@@ -9090,12 +9379,12 @@ function TextFormatter:AddQuestHistory(lines, data)
     AddLine(
         lines,
         string.format(
-            "Journey events: %d (%d accepted, %d completed, %d abandoned, %d level-ups)",
-            U.ToSafeNumber(counts.events) or #events,
-            U.ToSafeNumber(counts.accepts) or 0,
-            U.ToSafeNumber(counts.completes) or 0,
-            U.ToSafeNumber(counts.abandons) or 0,
-            U.ToSafeNumber(counts.levelUps) or 0
+            "Journey events: %s (%s accepted, %s completed, %s abandoned, %s level-ups)",
+            U.FormatInteger(counts.events, tostring(#events)),
+            U.FormatInteger(counts.accepts, "0"),
+            U.FormatInteger(counts.completes, "0"),
+            U.FormatInteger(counts.abandons, "0"),
+            U.FormatInteger(counts.levelUps, "0")
         )
     )
 
@@ -9118,6 +9407,598 @@ function TextFormatter:AddQuestHistory(lines, data)
         if text ~= nil then
             AddLine(lines, text)
         end
+    end
+
+    AddBlankLine(lines)
+end
+
+-- Auction prices lines name the held item, where it sits, and its latest
+-- known price. Bag and bank lines are untouched for the site parser.
+function TextFormatter:AddAuctionPrices(lines, data)
+    local items = data.items or {}
+
+    if #items == 0 then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.AUCTION_PRICES])
+
+    AddLine(
+        lines,
+        string.format(
+            "Priced %d held %s, worth %s altogether (%s without a price)",
+            #items + (U.ToSafeNumber(data.omitted) or 0),
+            (#items + (U.ToSafeNumber(data.omitted) or 0)) == 1 and "item" or "items",
+            FormatMoneyCopper(data.total),
+            U.FormatInteger(data.unpriced, "0")
+        )
+    )
+
+    local limit = U.ToSafeNumber(data.limit) or #items
+
+    for index, item in ipairs(items) do
+        if index > limit then
+            break
+        end
+
+        local where = ""
+
+        if type(item.locations) == "table" then
+            local parts = {}
+
+            if item.locations.bags then
+                table.insert(parts, "bags")
+            end
+
+            if item.locations.bank then
+                table.insert(parts, "bank")
+            end
+
+            if #parts > 0 then
+                where = " in " .. table.concat(parts, " and ")
+            end
+        end
+
+        AddLine(
+            lines,
+            string.format(
+                "  %s x%s%s at %s each = %s",
+                item.name or ("Item " .. tostring(item.itemID)),
+                U.FormatInteger(item.count, "1"),
+                where,
+                FormatMoneyCopper(item.price),
+                FormatMoneyCopper(item.value)
+            )
+        )
+    end
+
+    local omitted = U.ToSafeNumber(data.omitted) or 0
+
+    if omitted > 0 then
+        AddLine(
+            lines,
+            string.format("  ...and %d more", omitted)
+        )
+    end
+
+    AddBlankLine(lines)
+end
+
+local function AdviceMoney(copper)
+    return FormatMoneyCopper(math.floor((U.ToSafeNumber(copper) or 0) + 0.5))
+end
+
+local function AdviceTrendText(trend)
+    if trend == "rising" then
+        return "trending up"
+    elseif trend == "falling" then
+        return "trending down"
+    elseif trend == "flat" then
+        return "trending flat"
+    end
+
+    return "trend unknown"
+end
+
+local function AdviceSoldText(value)
+    local sold = U.ToSafeNumber(value)
+
+    if sold == nil then
+        return "none"
+    end
+
+    if sold == math.floor(sold) then
+        return tostring(math.floor(sold))
+    end
+
+    return string.format("%.1f", sold)
+end
+
+local function AdviceItemLine(entry)
+    local row = entry.row or {}
+    local summary = entry.summary
+    local parts = {}
+
+    table.insert(parts, (row.name or ("Item " .. tostring(row.itemID or "?")))
+        .. " x" .. U.FormatInteger(row.count, "1")
+        .. " (" .. (entry.where or "bags") .. ")")
+
+    if summary ~= nil then
+        table.insert(parts, "listed 7d avg " .. AdviceMoney(summary.average)
+            .. " over " .. tostring(summary.days) .. " day" .. (summary.days == 1 and "" or "s"))
+        table.insert(parts, "est. sold/day " .. AdviceSoldText(summary.estSold))
+
+        if summary.days < (U.ToSafeNumber(C.AUCTION_ADVICE_MIN_HISTORY_DAYS) or 3) then
+            table.insert(parts, "(only " .. tostring(summary.days) .. " day" .. (summary.days == 1 and "" or "s") .. " of history)")
+        end
+    else
+        table.insert(parts, "listed 7d avg none")
+        table.insert(parts, "est. sold/day none")
+    end
+
+    if entry.net ~= nil then
+        table.insert(parts, "net " .. AdviceMoney(entry.net) .. " each"
+            .. " (" .. AdviceMoney(entry.net * (U.ToSafeNumber(row.count) or 0)) .. " total)")
+    else
+        table.insert(parts, "net none")
+    end
+
+    if row.vendor ~= nil then
+        table.insert(parts, "vs vendor " .. AdviceMoney(row.vendor))
+    else
+        table.insert(parts, "vs vendor none")
+    end
+
+    table.insert(parts, AdviceTrendText(summary and summary.trend or nil))
+
+    if U.IsNonEmptyString(entry.reason) then
+        table.insert(parts, entry.reason)
+    end
+
+    return "  " .. table.concat(parts, ", ")
+end
+
+local function AdviceConversionLine(line)
+    if line.kind == "bronze" then
+        return "  Smelt " .. tostring(line.pairs) .. "x " .. line.inputAName
+            .. " + " .. tostring(line.pairs) .. "x " .. line.inputBName
+            .. " (avgs " .. AdviceMoney(line.avgA) .. " / " .. AdviceMoney(line.avgB) .. ")"
+            .. " into " .. tostring(line.pairs * (line.barsMade or 2)) .. "x " .. line.barName
+            .. " (bar avg " .. AdviceMoney(line.barAvg) .. ")"
+            .. ": sell bars as-is nets " .. AdviceMoney(line.sellAsIs)
+            .. ", sell bronze nets " .. AdviceMoney(line.sellConverted)
+            .. ", gain " .. AdviceMoney(line.gain)
+            .. (line.needsMiner and " (needs a miner)" or "")
+    end
+
+    return "  Smelt " .. tostring(line.qty) .. "x " .. line.oreName
+        .. " (ore avg " .. AdviceMoney(line.oreAvg) .. ")"
+        .. " into " .. tostring((line.qty or 0) * (line.barsMade or 1)) .. "x " .. line.barName
+        .. " (bar avg " .. AdviceMoney(line.barAvg) .. ")"
+        .. ": sell as-is nets " .. AdviceMoney(line.sellAsIs)
+        .. ", sell converted nets " .. AdviceMoney(line.sellConverted)
+        .. ", gain " .. AdviceMoney(line.gain)
+        .. (line.needsMiner and " (needs a miner)" or "")
+end
+
+local function AdviceMaterialList(parts)
+    local names = {}
+
+    for _, part in ipairs(parts or {}) do
+        local pct = (U.ToSafeNumber(part.chance) or 0) * 100
+        local pctText = nil
+
+        if pct >= 100 then
+            pctText = "100%"
+        elseif pct >= 10 or pct == math.floor(pct) then
+            pctText = "~" .. tostring(math.floor(pct + 0.5)) .. "%"
+        elseif pct >= 1 then
+            pctText = "~" .. string.format("%.1f", math.floor(pct * 10 + 0.5) / 10) .. "%"
+        else
+            pctText = "~" .. string.format("%.2f", math.floor(pct * 100 + 0.5) / 100) .. "%"
+        end
+
+        if part.mat.low ~= nil and part.mat.high ~= nil then
+            table.insert(names, pctText .. " " .. part.mat.name
+                .. " x" .. tostring(part.mat.low) .. "-" .. tostring(part.mat.high))
+        else
+            table.insert(names, pctText .. " " .. part.mat.name .. " x1")
+        end
+    end
+
+    return table.concat(names, ", ")
+end
+
+local function AdviceThinFlag(parts)
+    local fewest = nil
+
+    for _, part in ipairs(parts or {}) do
+        local days = U.ToSafeNumber(part.days)
+
+        if days ~= nil and (fewest == nil or days < fewest) then
+            fewest = days
+        end
+    end
+
+    if fewest ~= nil and fewest < (U.ToSafeNumber(C.AUCTION_ADVICE_MIN_HISTORY_DAYS) or 3) then
+        return "material average on only " .. tostring(fewest) .. " day" .. (fewest == 1 and "" or "s") .. " of history"
+    end
+
+    return nil
+end
+
+local function AdviceCap(word)
+    if type(word) ~= "string" or word == "" then
+        return word
+    end
+
+    return string.upper(string.sub(word, 1, 1)) .. string.sub(word, 2)
+end
+
+local function AdviceDeLine(entry, heldLine)
+    local row = entry.row or {}
+    local detail = row.minLevel and ("req " .. tostring(row.minLevel) .. " " .. AdviceCap(entry.qualityName) .. " " .. (entry.isWeapon and "Weapon" or "Armor")) or nil
+    local head = "  " .. (row.name or ("Item " .. tostring(row.itemID or "?")))
+
+    if detail then
+        head = head .. " (" .. detail .. ")"
+    end
+
+    local tail = "expected ~" .. AdviceMoney(entry.expected)
+        .. " from disenchanting (" .. AdviceMaterialList(entry.parts) .. ")"
+
+    if heldLine then
+        local versus = {}
+
+        if entry.net ~= nil then
+            table.insert(versus, "net listed " .. AdviceMoney(entry.net))
+        end
+
+        if row.vendor ~= nil then
+            table.insert(versus, "vendor " .. AdviceMoney(row.vendor))
+        end
+
+        if #versus > 0 then
+            tail = tail .. " vs " .. table.concat(versus, " and ")
+        end
+
+        tail = tail .. ", gain " .. AdviceMoney(entry.gain)
+
+        if entry.needsEnchanter then
+            tail = tail .. " (needs an enchanter)"
+        end
+    else
+        tail = tail .. ": listed " .. AdviceMoney(entry.listed) .. ", expected gain " .. AdviceMoney(entry.gain)
+    end
+
+    local thin = AdviceThinFlag(entry.parts)
+
+    if thin then
+        tail = tail .. " (" .. thin .. ")"
+    end
+
+    return head .. ": " .. tail
+end
+
+function TextFormatter:AddAuctionAdvice(lines, data)
+    if type(data) ~= "table" or data.companionActive ~= true then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.AUCTION_ADVICE])
+
+    AddLine(lines, "Based on prices items were listed at over the last 7 days -- listings, not confirmed sales.")
+    AddLine(lines, "Estimated sold/day is inferred from day-to-day changes in listed quantity, not a record of actual sales.")
+
+    local buckets = data.buckets or {}
+    local bucketDefs = {
+        { key = "sell", label = "Sell on the Auction House" },
+        { key = "vendor", label = "Sell to a Vendor" },
+        { key = "keep", label = "Keep / Hold" },
+    }
+
+    for _, def in ipairs(bucketDefs) do
+        local list = buckets[def.key] or {}
+
+        if #list > 0 then
+            AddSubHeader(lines, def.label)
+
+            for _, entry in ipairs(list) do
+                AddLine(lines, AdviceItemLine(entry))
+            end
+
+            if U.ToSafeNumber(list.omitted) and U.ToSafeNumber(list.omitted) > 0 then
+                AddLine(lines, string.format("  ...and %d more", U.ToSafeNumber(list.omitted)))
+            end
+        end
+    end
+
+    local conversions = data.conversions or {}
+
+    if #conversions > 0 then
+        AddSubHeader(lines, "Convert before selling")
+
+        for _, line in ipairs(conversions) do
+            AddLine(lines, AdviceConversionLine(line))
+        end
+    end
+
+    local deHeld = data.deHeld or {}
+
+    if #deHeld > 0 then
+        AddSubHeader(lines, "Disenchant instead")
+
+        for _, entry in ipairs(deHeld) do
+            AddLine(lines, AdviceDeLine(entry, true))
+        end
+    end
+
+    local deals = data.deals or {}
+
+    if #deals > 0 then
+        AddSubHeader(lines, "Buy to disenchant")
+
+        for _, entry in ipairs(deals) do
+            AddLine(lines, AdviceDeLine(entry, false))
+        end
+
+        AddLine(lines, "  Deals only cover items PriceTracker has seen prices for.")
+    end
+
+    AddBlankLine(lines)
+end
+
+local function FormatSignedMoney(copper)
+    local amount = U.ToSafeNumber(copper) or 0
+
+    if amount < 0 then
+        return "-" .. FormatMoneyCopper(-amount)
+    end
+
+    return "+" .. FormatMoneyCopper(amount)
+end
+
+function TextFormatter:AddGoldTracker(lines, data)
+    local order = data.characterOrder or {}
+    local otherBalances = data.otherBalances or {}
+
+    if #order == 0 and #otherBalances == 0 then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.GOLD_TRACKER])
+
+    local characters = data.characters or {}
+
+    for _, name in ipairs(order) do
+        local row = characters[name] or {}
+        local text = string.format(
+            "  %s: %s",
+            tostring(name),
+            FormatMoneyCopper(row.balance)
+        )
+
+        if U.ToSafeNumber(row.net) ~= nil then
+            text = text .. string.format(" (net %s)", FormatSignedMoney(row.net))
+        end
+
+        AddLine(lines, text)
+    end
+
+    for _, row in ipairs(otherBalances) do
+        if type(row) == "table" then
+            AddLine(
+                lines,
+                string.format(
+                    "  %s (currency %s): %s",
+                    tostring(row.character),
+                    tostring(row.currency),
+                    tostring(row.balance)
+                )
+            )
+        end
+    end
+
+    if U.ToSafeNumber(data.accountGold) ~= nil then
+        AddLine(
+            lines,
+            string.format("Account total: %s", FormatMoneyCopper(data.accountGold))
+        )
+    end
+
+    local categories = data.categories or {}
+    local categoryOrder = data.categoryOrder or {}
+
+    if #categoryOrder > 0 then
+        AddSubHeader(lines, "By category")
+
+        for _, category in ipairs(categoryOrder) do
+            local row = categories[category] or {}
+
+            AddLine(
+                lines,
+                string.format(
+                    "  %s: %s (%s %s)",
+                    tostring(category),
+                    FormatMoneyCopper(row.total),
+                    U.FormatInteger(row.count, "0"),
+                    U.ToSafeNumber(row.count) == 1 and "entry" or "entries"
+                )
+            )
+        end
+    end
+
+    if U.ToSafeNumber(data.entries) ~= nil or U.IsIntegerShaped(data.entries) then
+        AddLine(
+            lines,
+            string.format("Ledger entries: %s", U.FormatInteger(data.entries, "0"))
+        )
+    end
+
+    AddBlankLine(lines)
+end
+
+function TextFormatter:AddRoleplayProfile(lines, data)
+    local fields = data.fields or {}
+
+    if #fields == 0 then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.ROLEPLAY_PROFILE])
+
+    for _, field in ipairs(fields) do
+        if type(field) == "table" and U.IsNonEmptyString(field.text) then
+            AddLine(
+                lines,
+                string.format("  %s: %s", tostring(field.label or "Note"), field.text)
+            )
+        end
+    end
+
+    if data.truncated then
+        AddLine(lines, "  ...profile text cut to fit.")
+    end
+
+    AddBlankLine(lines)
+end
+
+function TextFormatter:AddCollectionSummary(lines, data)
+    local categories = data.categories or {}
+
+    if #categories == 0 then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.COLLECTION_SUMMARY])
+
+    local parts = {}
+
+    for _, row in ipairs(categories) do
+        if type(row) == "table" then
+            table.insert(
+                parts,
+                string.format("%s %s", tostring(row.label), U.FormatInteger(row.count, "0"))
+            )
+        end
+    end
+
+    AddLine(lines, "  " .. table.concat(parts, ", "))
+
+    if U.ToSafeNumber(data.accountSources) ~= nil or U.IsIntegerShaped(data.accountSources) then
+        AddLine(
+            lines,
+            string.format("Account-wide sources seen: %s", U.FormatInteger(data.accountSources, "0"))
+        )
+    end
+
+    AddBlankLine(lines)
+end
+
+function TextFormatter:AddFishingLog(lines, data)
+    local spots = U.ToSafeNumber(data.spots) or 0
+
+    if not U.IsPositiveCount(data.spots) and not U.IsPositiveCount(data.catches) then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.FISHING_LOG])
+
+    AddLine(
+        lines,
+        string.format("Fished %s %s", U.FormatInteger(data.spots, "0"), spots == 1 and "spot" or "spots")
+    )
+
+    local zones = data.zones or {}
+    local zoneOrder = data.zoneOrder or {}
+
+    for _, zone in ipairs(zoneOrder) do
+        AddLine(
+            lines,
+            string.format(
+                "  %s: %s %s",
+                tostring(zone),
+                U.FormatInteger(zones[zone], "0"),
+                U.ToSafeNumber(zones[zone]) == 1 and "spot" or "spots"
+            )
+        )
+    end
+
+    local zoneTotal = U.ToSafeNumber(data.zoneTotal) or #zoneOrder
+    local zoneLimit = U.ToSafeNumber(data.zoneLimit) or #zoneOrder
+
+    if zoneTotal > zoneLimit then
+        AddLine(
+            lines,
+            string.format("  ...and %d more waters", zoneTotal - zoneLimit)
+        )
+    end
+
+    if U.IsPositiveCount(data.catches) then
+        AddLine(lines, string.format("Recorded catches: %s", U.FormatInteger(data.catches, "0")))
+    end
+
+    AddBlankLine(lines)
+end
+
+function TextFormatter:AddDungeonJournal(lines, data)
+    local dungeons = data.dungeons or {}
+    local maps = data.maps or {}
+    local doors = data.doors or {}
+
+    if #dungeons == 0 and #maps == 0 and #doors == 0 and not U.IsPositiveCount(data.runs) then
+        return
+    end
+
+    AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.DUNGEON_JOURNAL])
+
+    local dungeonTotal = U.ToSafeNumber(data.dungeonTotal) or #dungeons
+    local dungeonLimit = U.ToSafeNumber(data.dungeonLimit) or #dungeons
+
+    AddLine(
+        lines,
+        string.format(
+            "%s %s defeated across %s %s",
+            U.FormatInteger(data.bosses, "0"),
+            U.ToSafeNumber(data.bosses) == 1 and "boss" or "bosses",
+            U.FormatInteger(data.dungeonTotal, tostring(#dungeons)),
+            dungeonTotal == 1 and "dungeon" or "dungeons"
+        )
+    )
+
+    for _, row in ipairs(dungeons) do
+        if type(row) == "table" then
+            AddLine(
+                lines,
+                string.format(
+                    "  %s: %s %s",
+                    tostring(row.name),
+                    U.FormatInteger(row.killed, "0"),
+                    U.ToSafeNumber(row.killed) == 1 and "boss" or "bosses"
+                )
+            )
+        end
+    end
+
+    if dungeonTotal > dungeonLimit then
+        AddLine(
+            lines,
+            string.format("  ...and %d more dungeons", dungeonTotal - dungeonLimit)
+        )
+    end
+
+    if #maps > 0 then
+        AddSubHeader(lines, "Maps unlocked")
+        AddLine(lines, "  " .. table.concat(maps, ", "))
+    end
+
+    if #doors > 0 then
+        AddSubHeader(lines, "Scarlet Monastery doors")
+        AddLine(lines, "  " .. table.concat(doors, ", "))
+    end
+
+    if U.IsPositiveCount(data.runs) then
+        AddLine(lines, string.format("Runs logged: %s", U.FormatInteger(data.runs, "0")))
     end
 
     AddBlankLine(lines)
@@ -9303,6 +10184,34 @@ function TextFormatter:AddCollectedAppearances(lines, data)
     AddBlankLine(lines)
 end
 
+-- WP5 addons trim. The default export keeps one counts line plus the Loaded
+-- subsection: addons Dossier integrates with (the companion "Other addons"
+-- set) keep their versions on one line each, and every other loaded addon is
+-- a bare name in a wrapped comma list. Not-loaded addons are named nowhere
+-- (installed count only). The detailed export keeps the full lists.
+local function IntegratedAddonFolders()
+    local folders = {}
+    local companions = ns.Companions
+
+    if companions and type(companions.GetAll) == "function" then
+        local ok, list = pcall(companions.GetAll, companions)
+
+        if ok and type(list) == "table" then
+            for _, definition in ipairs(list) do
+                if type(definition) == "table" and type(definition.addons) == "table" then
+                    for _, folder in ipairs(definition.addons) do
+                        if type(folder) == "string" and folder ~= "" then
+                            folders[string.lower(folder)] = true
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    return folders
+end
+
 function TextFormatter:AddAddons(lines, data)
     if IsDetailedExport() then
         return self:AddAddonsDetailed(lines, data)
@@ -9311,25 +10220,26 @@ function TextFormatter:AddAddons(lines, data)
     AddSectionHeader(lines, data.title or C.SECTION_LABELS[C.SECTIONS.ADDONS])
 
     local entries = data.entries or {}
-    local loaded = {}
-    local notLoaded = {}
+    local integrated = IntegratedAddonFolders()
+    local integratedLines = {}
+    local otherNames = {}
+    local loadedCount = 0
 
     for _, entry in ipairs(entries) do
-        if type(entry) == "table" then
-            local text = entry.name or entry.internalName or "Unknown Addon"
+        if type(entry) == "table" and entry.loaded == true then
+            loadedCount = loadedCount + 1
 
-            if U.IsNonEmptyString(entry.version) then
-                text = text .. " [" .. entry.version .. "]"
-            end
+            local name = entry.name or entry.internalName or "Unknown Addon"
+            local folder = entry.internalName or entry.name or ""
 
-            if entry.loaded == true then
-                table.insert(loaded, text)
+            if integrated[string.lower(tostring(folder))] then
+                if U.IsNonEmptyString(entry.version) then
+                    name = name .. " [" .. entry.version .. "]"
+                end
+
+                U.SafeInsert(integratedLines, name)
             else
-                local reason = U.IsNonEmptyString(entry.reason) and string.lower(entry.reason)
-                    or (entry.enabled == false and "disabled")
-                    or "not loaded"
-
-                table.insert(notLoaded, text .. " - " .. reason)
+                U.SafeInsert(otherNames, name)
             end
         end
     end
@@ -9337,26 +10247,20 @@ function TextFormatter:AddAddons(lines, data)
     AddLine(
         lines,
         string.format(
-            "AddOns Count: %s (%d loaded)",
-            SafeNumberText(data.count, tostring(#entries)),
-            #loaded
+            "AddOns: %d installed, %d loaded",
+            U.ToSafeNumber(data.count) or #entries,
+            loadedCount
         )
     )
 
-    if #loaded > 0 then
-        AddSubHeader(lines, "Loaded")
+    AddSubHeader(lines, "Loaded")
 
-        for _, text in ipairs(loaded) do
-            AddLine(lines, text)
-        end
+    for _, text in ipairs(integratedLines) do
+        AddLine(lines, text)
     end
 
-    if #notLoaded > 0 then
-        AddSubHeader(lines, "Not loaded")
-
-        for _, text in ipairs(notLoaded) do
-            AddLine(lines, text)
-        end
+    if #otherNames > 0 then
+        AddJoinedList(lines, nil, otherNames)
     end
 
     AddBlankLine(lines)
@@ -9944,7 +10848,7 @@ function TextFormatter:AddPet(lines, data)
         end
 
         if tonumber(active.health) and tonumber(active.healthMax) then
-            AddLine(lines, string.format("Health: %d/%d", active.health, active.healthMax))
+            AddLine(lines, string.format("Health: %s/%s", U.FormatInteger(active.health, "0"), U.FormatInteger(active.healthMax, "0")))
         end
 
         if U.IsNonEmptyString(active.diet) then
@@ -10025,6 +10929,15 @@ function TextFormatter:Build(
                 )
             end,
 
+        [C.SECTIONS.GOLD_TRACKER] =
+            function()
+                self:AddGoldTracker(
+                    lines,
+                    exportData.gold_tracker
+                    or {}
+                )
+            end,
+
         [C.SECTIONS.COLLECTIONS] =
             function()
                 self:AddCollections(
@@ -10048,6 +10961,24 @@ function TextFormatter:Build(
                 self:AddBank(
                     lines,
                     exportData.bank
+                    or {}
+                )
+            end,
+
+        [C.SECTIONS.AUCTION_PRICES] =
+            function()
+                self:AddAuctionPrices(
+                    lines,
+                    exportData.auction_prices
+                    or {}
+                )
+            end,
+
+        [C.SECTIONS.AUCTION_ADVICE] =
+            function()
+                self:AddAuctionAdvice(
+                    lines,
+                    exportData.auction_advice
                     or {}
                 )
             end,
@@ -10195,6 +11126,33 @@ function TextFormatter:Build(
                 )
             end,
 
+        [C.SECTIONS.COLLECTION_SUMMARY] =
+            function()
+                self:AddCollectionSummary(
+                    lines,
+                    exportData.collection_summary
+                    or {}
+                )
+            end,
+
+        [C.SECTIONS.FISHING_LOG] =
+            function()
+                self:AddFishingLog(
+                    lines,
+                    exportData.fishing_log
+                    or {}
+                )
+            end,
+
+        [C.SECTIONS.DUNGEON_JOURNAL] =
+            function()
+                self:AddDungeonJournal(
+                    lines,
+                    exportData.dungeon_journal
+                    or {}
+                )
+            end,
+
         [C.SECTIONS.SKILLS] =
             function()
                 self:AddSkills(
@@ -10236,6 +11194,15 @@ function TextFormatter:Build(
                 self:AddBiography(
                     lines,
                     exportData.biography
+                    or {}
+                )
+            end,
+
+        [C.SECTIONS.ROLEPLAY_PROFILE] =
+            function()
+                self:AddRoleplayProfile(
+                    lines,
+                    exportData.roleplay_profile
                     or {}
                 )
             end,
@@ -10303,6 +11270,28 @@ function TextFormatter:Build(
         1,
         ""
     )
+
+    local activeIntegrations = {}
+
+    for _, sectionKey in ipairs(C.SECTION_ORDER) do
+        local section = exportData[sectionKey]
+
+        if type(section) == "table"
+            and section.companionActive
+            and U.IsNonEmptyString(section.companionTitle)
+        then
+            table.insert(activeIntegrations, section.companionTitle)
+        end
+    end
+
+    if #activeIntegrations > 0 then
+        table.insert(
+            lines,
+            1,
+            "Other addons in this export: "
+                .. table.concat(activeIntegrations, ", ")
+        )
+    end
 
     table.insert(
         lines,

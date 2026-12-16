@@ -1,5 +1,7 @@
 local _, ns = ...
 
+local U = ns.utils
+
 local Ledger = {}
 
 local GOLD_CAP = 400
@@ -608,7 +610,7 @@ function Ledger:SessionLine()
         end
 
         if line.delta ~= 0 then
-            table.insert(parts, string.format("%s %+d", line.name, line.delta))
+            table.insert(parts, string.format("%s %s%s", line.name, line.delta >= 0 and "+" or "", U.FormatInteger(line.delta, "0")))
         end
     end
 
@@ -625,13 +627,13 @@ function Ledger:ExportLines()
 
     for _, line in ipairs(self:CurrencyLines(key, "session")) do
         if line.delta ~= 0 then
-            table.insert(lines.currencies, string.format("Session currency: %s %+d (now %d)", line.name, line.delta, line.quantity))
+            table.insert(lines.currencies, string.format("Session currency: %s %s%s (now %s)", line.name, line.delta >= 0 and "+" or "", U.FormatInteger(line.delta, "0"), U.FormatInteger(line.quantity, "0")))
         end
     end
 
     for _, line in ipairs(self:ReputationLines(key, "session")) do
         if line.delta ~= 0 then
-            table.insert(lines.reputations, string.format("Session reputation: %s %+d (%s)", line.name, line.delta, line.standing))
+            table.insert(lines.reputations, string.format("Session reputation: %s %s%s (%s)", line.name, line.delta >= 0 and "+" or "", U.FormatInteger(line.delta, "0"), line.standing))
         end
     end
 

@@ -1,5 +1,7 @@
 local _, ns = ...
 
+local U = ns.utils
+
 local FACTION_CAP = 40
 local CHARACTER_CAP = 12
 
@@ -37,7 +39,7 @@ local function StandingText(standing, earned, nextLevel)
     nextLevel = tonumber(nextLevel)
 
     if earned and nextLevel and nextLevel > 0 then
-        text = string.format("%s %d/%d", text, math.floor(earned), math.floor(nextLevel))
+        text = string.format("%s %s/%s", text, U.FormatInteger(earned, "0"), U.FormatInteger(nextLevel, "0"))
     end
 
     return text

@@ -1,5 +1,52 @@
 # Changelog
 
+## 4.0.0
+
+- Auction House Advice (new Other-addons switch, default OFF): 7-day
+  rolling averages of PriceTracker's listed prices for items in bags and
+  bank; one bucket per item (Sell on the Auction House, Sell to a Vendor,
+  Keep / Hold) with the 10% vendor margin, fresh-data, and movement gates;
+  est. sold/day as a labelled net-movement estimate (day-to-day changes in
+  listed quantity, never confirmed sales); convert-before-selling for
+  smeltable ore (Mining plus the smelt known, otherwise "needs a miner");
+  expected disenchant value for held greens/blues/purples plus
+  buy-to-disenchant deals (Enchanting required, otherwise "needs an
+  enchanter"); the listings-not-sales caveat on every line. The feature
+  needs several days of PriceTracker data before its advice is
+  well-founded. With the switch off it leaves the export byte-for-byte
+  unchanged.
+- Price-history plumbing behind it: suffixed-gear ("gr:") price keys now
+  join for the 2.3.x auction-price annotation too (previously only plain
+  item IDs matched, so suffixed gear never priced); per-item daily series
+  with the median/upstreamMin/minSeen daily-price rule; Dossier-owned
+  30-day price snapshots (internal only, never exported).
+- Export size reductions, same facts in less bulk: Biography keeps the
+  most recent 7 days or 500 events verbatim and rolls older days up per
+  day; Quest history caps at the 100 most recent (counts stay full
+  totals); AddOns trims to one counts line plus loaded names (integrated
+  addons keep versions). Timestamp-based biography consumers only see the
+  recent tier now.
+- Integrations since 2.2.18: PriceTracker annotations, Kerzo's Gold
+  Tracker gold section, Total RP 3 profiles (read from TRP3_Profiles),
+  AllTheThings counts, TheFishingLog (exact counter keys),
+  ForeverDungeonJournal counts, and Questie Journey; formatter integer
+  hardening for large values; the TRP3 profile-reader fix.
+
+## 2.3.2
+
+- Fixed the Total RP 3 reader looking in the wrong place: it read TRP3_Register.profiles (the client's runtime aggregation) instead of the TRP3_Profiles saved variables, so a linked profile could be missed and the Roleplay profile section silently stayed out of the export. The reader now goes TRP3_Characters to the profile ID to TRP3_Profiles, with the runtime table as fallback, and also picks up the profileName field sparse profiles carry.
+
+## 2.3.1
+
+- Fixed the whole export failing with "integer overflow attempting to store 716641504673" (nothing exported at all). The Fishing log reader added up every number in TheFishingLog's data whose name sounded counter-like, including first/last-catch timestamps and a microsecond fishing-time total, and the formatter then fed that 12-digit sum to a 32-bit integer slot. Catch totals now come only from fields that unambiguously mean fish caught, and every export number that can outgrow 32 bits prints as an exact decimal string, so this class of failure cannot abort an export again.
+- This changes one Fishing log line on affected characters: "Recorded catches" is the true catch count now, not the absorbed timestamp/duration sum.
+
+## 2.3.0
+
+- New export sections from other addons, each with its own switch under Other addons and each left out of the report unless that switch is on and the addon is loaded. Requested on CurseForge by Kincayd: Auction prices from Auctionator's PriceTracker (what your held items are worth, most valuable first, plus a total), Kerzo's Gold Tracker (latest known gold per character, the account total, and a summary by category), and Total RP 3 (this character's linked roleplay profile, capped; no linked profile means no section).
+- Also new: Collection summary from AllTheThings (per-category counts for this character and the account-wide source count; no percentages, since the saved data holds no totals), Fishing log from TheFishingLog (spots fished per zone and recorded catches, never a coordinate dump), and Dungeon journal from ForeverDungeonJournal (bosses killed per dungeon, maps unlocked, Scarlet Monastery doors found, and runs logged; boss entries are NPC IDs the journal's own tables would name, so the export reports dungeons and kill counts instead).
+- The export header now lists which Other addons integrations were active for that export, so a reader (human or AI) knows what the report includes.
+
 ## 2.2.19
 
 - The export can include Quest history from Questie's journey: when each quest was accepted, completed, or abandoned and at what level, plus level-ups. It needs Questie installed, and it stays out of the report unless Other addons and its Questie switch are both on.

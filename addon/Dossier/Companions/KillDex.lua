@@ -76,7 +76,7 @@ ns.Companions:Register({
         end
 
         local lines = {
-            string.format("Total kills: %d across %d creatures", totalKills, #rows),
+            string.format("Total kills: %s across %d creatures", U.FormatInteger(totalKills, "0"), #rows),
             "Gold looted from kills: " .. H.FormatMoney(totalGold),
         }
 
@@ -91,7 +91,7 @@ ns.Companions:Register({
         local typeText = {}
 
         for _, entry in ipairs(types) do
-            table.insert(typeText, string.format("%s %d", entry.name, entry.kills))
+            table.insert(typeText, string.format("%s %s", entry.name, U.FormatInteger(entry.kills, "0")))
         end
 
         table.insert(lines, "By creature type: " .. table.concat(typeText, ", "))
@@ -107,7 +107,7 @@ ns.Companions:Register({
         table.insert(lines, "Top creatures:")
 
         for index = 1, math.min(TOP_MOBS, #rows) do
-            table.insert(lines, string.format("  %s x%d", rows[index].name, rows[index].kills))
+            table.insert(lines, string.format("  %s x%s", rows[index].name, U.FormatInteger(rows[index].kills, "0")))
         end
 
         local dropNames = {}

@@ -77,17 +77,17 @@ ns.Companions:Register({
             for index, ranks in ipairs(plan.ranks) do
                 local points = SumRanks(ranks)
                 total = total + points
-                table.insert(trees, string.format("%s %d", TreeName(H, index), points))
+                table.insert(trees, string.format("%s %s", TreeName(H, index), U.FormatInteger(points, "0")))
             end
 
             if total > 0 then
                 table.insert(
                     lines,
                     string.format(
-                        "Planned build%s: %s (%d points)",
+                        "Planned build%s: %s (%s points)",
                         plan.level and (" for level " .. tostring(plan.level)) or "",
                         table.concat(trees, " / "),
-                        total
+                        U.FormatInteger(total, "0")
                     )
                 )
 

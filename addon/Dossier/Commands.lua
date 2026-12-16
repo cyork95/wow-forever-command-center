@@ -772,6 +772,27 @@ local function GetCollector(
         [C.SECTIONS.QUEST_HISTORY] =
             data.QuestJourney,
 
+        [C.SECTIONS.AUCTION_PRICES] =
+            data.AuctionPrices,
+
+        [C.SECTIONS.AUCTION_ADVICE] =
+            data.AuctionAdvice,
+
+        [C.SECTIONS.GOLD_TRACKER] =
+            data.GoldTracker,
+
+        [C.SECTIONS.ROLEPLAY_PROFILE] =
+            data.RoleplayProfile,
+
+        [C.SECTIONS.COLLECTION_SUMMARY] =
+            data.CollectionSummary,
+
+        [C.SECTIONS.FISHING_LOG] =
+            data.FishingLog,
+
+        [C.SECTIONS.DUNGEON_JOURNAL] =
+            data.DungeonJournal,
+
         [C.SECTIONS.SKILLS] =
             data.Skills,
 

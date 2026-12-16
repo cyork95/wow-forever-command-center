@@ -70,6 +70,140 @@ function U.SafeNumber(value, fallback)
     return fallback or 0
 end
 
+local INTEGER_MIN = -2147483648
+local INTEGER_MAX = 2147483647
+
+-- Renders an integer for the export without hitting WoW's 32-bit %d limit
+-- (2.3.1: "integer overflow attempting to store <value>" aborted the whole
+-- export when a field exceeded 2^31-1). In-range numbers print exactly the
+-- digits %d would print, so existing exports do not change by a byte.
+-- Out-of-range numbers print in decimal fixed notation: exact up to 2^53,
+-- best effort beyond it (a Lua double cannot hold more precision, so pass
+-- huge values as digit strings to keep them exact). Integer-shaped strings
+-- pass through verbatim once normalized, so values above 2^53 stay exact.
+-- Anything else yields the fallback (default "0").
+function U.FormatInteger(value, fallback)
+    local function fallbackText()
+        if fallback == nil then
+            return "0"
+        end
+
+        return tostring(fallback)
+    end
+
+    local function fromNumber(numberValue)
+        local truncated = numberValue >= 0 and math.floor(numberValue) or math.ceil(numberValue)
+
+        if truncated == 0 then
+            truncated = 0
+        end
+
+        if truncated >= INTEGER_MIN and truncated <= INTEGER_MAX then
+            return tostring(truncated)
+        end
+
+        local ok, text = pcall(string.format, "%.0f", truncated)
+
+        if ok and type(text) == "string" then
+            return text
+        end
+
+        return tostring(truncated)
+    end
+
+    if type(value) == "number" then
+        if value ~= value then
+            return fallbackText()
+        end
+
+        return fromNumber(value)
+    end
+
+    if type(value) == "string" then
+        local text = value:match("^%s*(.-)%s*$") or ""
+
+        if string.sub(text, 1, 1) == "+" then
+            text = string.sub(text, 2)
+        end
+
+        if U.IsIntegerShaped(text) then
+            if string.match(text, "^%-?0+$") then
+                return "0"
+            end
+
+            -- Exactly representable integers render through the number path
+            -- (so "842" and 842 print identically); anything the double
+            -- cannot hold exactly passes through verbatim, keeping values
+            -- above 2^53 exact at any magnitude.
+            local asNumber = tonumber(text)
+
+            if asNumber ~= nil then
+                local ok, canon = pcall(string.format, "%.0f", asNumber)
+
+                if ok and canon == text then
+                    return text
+                end
+            end
+
+            return text
+        end
+
+        return fallbackText()
+    end
+
+    return fallbackText()
+end
+
+-- True for numbers (except NaN) and for strings holding an optional sign
+-- and digits, whitespace tolerated. Used where a huge digit string must
+-- count as a value rather than fall back to a default.
+function U.IsIntegerShaped(value)
+    if type(value) == "number" then
+        return value == value
+    end
+
+    if type(value) ~= "string" then
+        return false
+    end
+
+    local text = value:match("^%s*(.-)%s*$") or ""
+
+    if string.sub(text, 1, 1) == "+" then
+        text = string.sub(text, 2)
+    end
+
+    if text == "" then
+        return false
+    end
+
+    return string.match(text, "^%-?%d+$") ~= nil
+end
+
+-- Visibility check for counts that may arrive as huge digit strings: true
+-- for positive numbers and positive integer-shaped strings, false otherwise.
+-- Used for section gates so a large count never hides (or crashes) a section.
+function U.IsPositiveCount(value)
+    local numberValue = U.ToSafeNumber(value)
+
+    if numberValue ~= nil then
+        return numberValue > 0
+    end
+
+    if type(value) ~= "string" then
+        return false
+    end
+
+    local text = value:match("^%s*(.-)%s*$") or ""
+
+    if string.sub(text, 1, 1) == "-" then
+        return false
+    end
+
+    text = text:gsub("^%+", "")
+
+    return string.find(text, "[1-9]") ~= nil
+end
+
 function U.TableCount(tbl)
     if type(tbl) ~= "table" then
         return 0
@@ -207,6 +341,65 @@ function U.RequestItemDataLoad(itemInfo)
     local success = SafeCall(C_Item.RequestLoadItemDataByID, itemInfo)
 
     return success == true
+end
+
+-- Splits a "|Hitem:...|" string into its colon fields. Field 1 is the item
+-- ID and field 7 is the random-suffix ID Auctionator uses for its "gr:"
+-- price keys on suffixed gear.
+local function SplitItemString(link)
+    local body = string.match(link or "", "item:([^|]+)")
+
+    if not body then
+        return nil
+    end
+
+    local fields = {}
+
+    for part in string.gmatch(body .. ":", "([^:]*):") do
+        table.insert(fields, part)
+    end
+
+    return fields
+end
+
+-- Coerces small whole-number IDs from strings or numbers. Unlike
+-- U.ToSafeNumber (number-only by the 2.3.1 hardening), this accepts digit
+-- strings such as item-link fields and PriceTracker key fragments.
+function U.ToSafeInteger(value)
+    if type(value) == "number" then
+        return value
+    end
+
+    if type(value) ~= "string" or value == "" then
+        return nil
+    end
+
+    local number = tonumber(value)
+
+    if number == nil or number ~= math.floor(number) then
+        return nil
+    end
+
+    return number
+end
+
+function U.GetItemSuffixFromLink(link)
+    local fields = SplitItemString(link)
+    local suffix = fields and U.ToSafeInteger(fields[7])
+
+    if suffix ~= nil and suffix ~= 0 then
+        return suffix
+    end
+
+    return nil
+end
+
+function U.GetBattlePetSpeciesFromLink(link)
+    if type(link) ~= "string" or link == "" then
+        return nil
+    end
+
+    return U.ToSafeInteger(string.match(link, "battlepet:(%d+)"))
 end
 
 function U.GetItemIDFromLink(link)
@@ -700,6 +893,8 @@ function U.GetItemMetadata(linkOrID)
         itemType = itemType,
         itemSubType = itemSubType,
         equipLoc = equipLoc,
+        sellPrice = info and info.sellPrice or nil,
+        minLevel = info and info.minLevel or nil,
     }
 end
 

@@ -3,7 +3,7 @@ local _, ns = ...
 ns.constants = ns.constants or {}
 local C = ns.constants
 
-C.VERSION = "2.2.19"
+C.VERSION = "4.0.0"
 C.SLASH_COMMAND = "/dossier"
 C.SLASH_ALIAS = "/aixport"
 C.ADDON_TITLE = "Dossier"
@@ -30,6 +30,13 @@ C.SECTIONS = {
     QUESTS = "quests",
     COMPLETED_QUESTS = "completed_quests",
     QUEST_HISTORY = "quest_history",
+    AUCTION_PRICES = "auction_prices",
+    AUCTION_ADVICE = "auction_advice",
+    GOLD_TRACKER = "gold_tracker",
+    ROLEPLAY_PROFILE = "roleplay_profile",
+    COLLECTION_SUMMARY = "collection_summary",
+    FISHING_LOG = "fishing_log",
+    DUNGEON_JOURNAL = "dungeon_journal",
     SKILLS = "skills",
     PROFESSION_DETAILS = "profession_details",
     TALENTS = "talents",
@@ -48,9 +55,12 @@ C.SECTION_ORDER = {
     C.SECTIONS.LOCATION,
     C.SECTIONS.CHARACTER_STATS,
     C.SECTIONS.CURRENCIES,
+    C.SECTIONS.GOLD_TRACKER,
     C.SECTIONS.COLLECTIONS,
     C.SECTIONS.BAGS,
     C.SECTIONS.BANK,
+    C.SECTIONS.AUCTION_PRICES,
+    C.SECTIONS.AUCTION_ADVICE,
     C.SECTIONS.SHOPPING,
     C.SECTIONS.EQUIPMENT,
     C.SECTIONS.PET,
@@ -67,11 +77,15 @@ C.SECTION_ORDER = {
     C.SECTIONS.QUESTS,
     C.SECTIONS.COMPLETED_QUESTS,
     C.SECTIONS.QUEST_HISTORY,
+    C.SECTIONS.COLLECTION_SUMMARY,
+    C.SECTIONS.FISHING_LOG,
+    C.SECTIONS.DUNGEON_JOURNAL,
     C.SECTIONS.SKILLS,
     C.SECTIONS.PROFESSION_DETAILS,
     C.SECTIONS.TALENTS,
     C.SECTIONS.SPELLBOOK,
     C.SECTIONS.BIOGRAPHY,
+    C.SECTIONS.ROLEPLAY_PROFILE,
     C.SECTIONS.ADDONS,
 }
 
@@ -94,6 +108,13 @@ C.SECTION_LABELS = {
     [C.SECTIONS.QUESTS] = "Quests",
     [C.SECTIONS.COMPLETED_QUESTS] = "Quest (completed)",
     [C.SECTIONS.QUEST_HISTORY] = "Quest history",
+    [C.SECTIONS.AUCTION_PRICES] = "Auction prices",
+    [C.SECTIONS.AUCTION_ADVICE] = "Auction House Advice",
+    [C.SECTIONS.GOLD_TRACKER] = "Gold tracker",
+    [C.SECTIONS.ROLEPLAY_PROFILE] = "Roleplay profile",
+    [C.SECTIONS.COLLECTION_SUMMARY] = "Collection summary",
+    [C.SECTIONS.FISHING_LOG] = "Fishing log",
+    [C.SECTIONS.DUNGEON_JOURNAL] = "Dungeon journal",
     [C.SECTIONS.SKILLS] = "Skills",
     [C.SECTIONS.PROFESSION_DETAILS] = "Profession Details",
     [C.SECTIONS.TALENTS] = "Talents",
@@ -117,6 +138,7 @@ C.SECTION_GROUPS = {
             C.SECTIONS.PET,
             C.SECTIONS.REPUTATIONS,
             C.SECTIONS.CURRENCIES,
+            C.SECTIONS.GOLD_TRACKER,
         },
     },
     {
@@ -124,6 +146,8 @@ C.SECTION_GROUPS = {
         sections = {
             C.SECTIONS.BAGS,
             C.SECTIONS.BANK,
+            C.SECTIONS.AUCTION_PRICES,
+            C.SECTIONS.AUCTION_ADVICE,
             C.SECTIONS.SHOPPING,
             C.SECTIONS.COLLECTIONS,
             C.SECTIONS.APPEARANCES,
@@ -137,6 +161,9 @@ C.SECTION_GROUPS = {
             C.SECTIONS.QUESTS,
             C.SECTIONS.COMPLETED_QUESTS,
             C.SECTIONS.QUEST_HISTORY,
+            C.SECTIONS.COLLECTION_SUMMARY,
+            C.SECTIONS.FISHING_LOG,
+            C.SECTIONS.DUNGEON_JOURNAL,
             C.SECTIONS.ACHIEVEMENTS,
             C.SECTIONS.COMPLETED_ACHIEVEMENTS,
             C.SECTIONS.LOCKOUTS,
@@ -157,6 +184,7 @@ C.SECTION_GROUPS = {
         title = "Story",
         sections = {
             C.SECTIONS.BIOGRAPHY,
+            C.SECTIONS.ROLEPLAY_PROFILE,
             C.SECTIONS.SESSIONS,
         },
     },
@@ -189,6 +217,13 @@ C.DEFAULT_SELECTIONS = {
     [C.SECTIONS.QUESTS] = true,
     [C.SECTIONS.COMPLETED_QUESTS] = true,
     [C.SECTIONS.QUEST_HISTORY] = true,
+    [C.SECTIONS.AUCTION_PRICES] = true,
+    [C.SECTIONS.AUCTION_ADVICE] = false,
+    [C.SECTIONS.GOLD_TRACKER] = true,
+    [C.SECTIONS.ROLEPLAY_PROFILE] = true,
+    [C.SECTIONS.COLLECTION_SUMMARY] = true,
+    [C.SECTIONS.FISHING_LOG] = true,
+    [C.SECTIONS.DUNGEON_JOURNAL] = true,
     [C.SECTIONS.SKILLS] = true,
     [C.SECTIONS.PROFESSION_DETAILS] = true,
     [C.SECTIONS.TALENTS] = true,
@@ -201,7 +236,17 @@ C.DEFAULT_SELECTIONS = {
     [C.SECTIONS.ADDONS] = true,
 }
 
-C.QUEST_HISTORY_EXPORT_LIMIT = 300
+C.QUEST_HISTORY_EXPORT_LIMIT = 100
+C.AUCTION_PRICES_EXPORT_TOP = 25
+C.AUCTION_ADVICE_WINDOW_DAYS = 7
+C.AUCTION_ADVICE_SNAPSHOT_DAYS = 30
+C.AUCTION_ADVICE_PRICE_MARGIN = 0.10
+C.AUCTION_ADVICE_TREND_PCT = 0.05
+C.AUCTION_ADVICE_MIN_HISTORY_DAYS = 3
+C.AUCTION_ADVICE_BUCKET_LIMIT = 15
+C.AUCTION_ADVICE_DEAL_LIMIT = 10
+C.AUCTION_ADVICE_AH_CUT = 0.05
+C.GOLD_TRACKER_EXPORT_CATEGORIES = 10
  C.KILLS_EXPORT_TOP = 25
 C.KILLS_EXPORT_DROPS = 60
 C.KILLS_PANEL_DEFAULT_OPACITY = 96
@@ -309,7 +354,7 @@ C.TEXT = {
     LABEL_BANK_HINT = "Bank and profession details use the last copy saved while those windows were open.",
     LABEL_COMPANIONS_DESCRIPTION = "Dossier works on its own. When one of these addons is loaded, Dossier can add its data to the Companions section of the export. Switch any of them off here.",
     LABEL_COMPANIONS_SECTION_OFF = "The Companions section is off in the Export tab, so none of these are exported.",
-    LABEL_BIOGRAPHY_DESCRIPTION = "Everything Dossier has seen happen to this character. The export always includes the full timeline.",
+    LABEL_BIOGRAPHY_DESCRIPTION = "Everything Dossier has seen happen to this character. The export keeps the most recent days in full and rolls older days up into one compact block per day.",
     TAB_EXPORT = "Export",
     TAB_COMPANIONS = "Companions",
     TAB_BIOGRAPHY = "Biography",
