@@ -5,16 +5,27 @@ local C = ns.constants
 -- The general options and feature switches. The Options tab and the game's
 -- Settings > AddOns page each build their own set, and every set refreshes
 -- when any of them changes.
+--
+-- WP8 groups the switches with plain labelled cards: Display; Core
+-- sections (Dossier's own recording features); Other addons (the
+-- Companions master switch plus every per-addon integration switch);
+-- Auction House (the Auction House Advice switch). Grouping is
+-- presentation only: no settings key was renamed, no default changed, and
+-- a 4.0.0 settings table loads with every switch in the same state.
 local OptionsView = {}
 
 OptionsView.sets = {}
 
-local GENERAL_HEIGHT = 84
-local ROW_HEIGHT = 36
 local ROW_GAP = 3
+local FEATURE_ROW_HEIGHT = 36
+local COMPANION_ROW_HEIGHT = 44
 
 local function GetCommands()
     return ns:GetModule("Commands")
+end
+
+local function GetCompanions()
+    return ns.Companions
 end
 
 local function SetMinimapVisible(visible)
@@ -41,24 +52,123 @@ function OptionsView.RefreshAll()
     end
 end
 
+local function CompanionStatusText(status)
+    if status == "loaded" then
+        return C.TEXT.STATUS_LOADED
+    elseif status == "installed" then
+        return C.TEXT.STATUS_INSTALLED
+    end
+
+    return C.TEXT.STATUS_MISSING
+end
+
+local function CompanionStatusColor(status)
+    if status == "loaded" then
+        return "accent"
+    elseif status == "installed" then
+        return "warning"
+    end
+
+    return "disabled"
+end
+
 local function Refresh(set)
-    set.minimapCheckbox:SetChecked(IsOn("IsMinimapIconVisible", true))
-    set.verboseCheckbox:SetChecked(IsOn("IsVerboseItemTypesEnabled", false))
-    set.detailedCheckbox:SetChecked(IsOn("IsDetailedExport", false))
+    set.minimapToggle:SetChecked(IsOn("IsMinimapIconVisible", true))
+    set.verboseToggle:SetChecked(IsOn("IsVerboseItemTypesEnabled", false))
+    set.detailedToggle:SetChecked(IsOn("IsDetailedExport", false))
 
     for id, row in pairs(set.rows) do
-        row.checkbox:SetChecked(ns:IsFeatureOn(id))
+        row.toggle:SetChecked(ns:IsFeatureOn(id))
+    end
+
+    local companions = GetCompanions()
+
+    for _, row in ipairs(set.companionRows) do
+        if companions then
+            local status = companions:GetStatus(row.definition)
+            local loaded = status == "loaded"
+
+            row.status:SetText(CompanionStatusText(status))
+            row.status:SetTextColor(ns.Theme.Color(CompanionStatusColor(status)))
+            row.toggle:SetChecked(companions:IsEnabled(row.definition.id))
+
+            if loaded then
+                row.toggle:Enable()
+            else
+                row.toggle:Disable()
+            end
+        end
     end
 end
 
-local function OptionCheckbox(parent, label, y, apply)
-    local checkbox = ns.Theme.CreateCheckbox(parent, label, function(self)
-        apply(self:GetChecked() == true)
+local function FeatureRow(container, feature, width, y)
+    -- Lua 5.1 reuses the loop variable, so the handler must close over its own id.
+    local featureID = feature.id
+    local row = ns.Theme.CreateCard(container)
+    row:SetSize(width, FEATURE_ROW_HEIGHT)
+    row:SetPoint("TOPLEFT", 0, y)
+
+    local toggle = ns.Theme.CreateToggle(row, feature.label, function(self)
+        ns:SetFeatureOn(featureID, self:GetChecked() == true)
+    end)
+    toggle:SetPoint("TOPLEFT", 10, -9)
+    toggle.label:SetFontObject("GameFontHighlight")
+
+    local text = ns.Theme.CreateText(row, "GameFontHighlightSmall", "muted")
+    text:SetPoint("TOPLEFT", 58, -21)
+    text:SetWidth(width - 68)
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(false)
+    text:SetText(feature.description)
+
+    return { toggle = toggle, text = text }, y - FEATURE_ROW_HEIGHT - ROW_GAP
+end
+
+local function CompanionRow(container, definition, width, y)
+    local definitionID = definition.id
+    local row = ns.Theme.CreateCard(container)
+    row:SetSize(width, COMPANION_ROW_HEIGHT)
+    row:SetPoint("TOPLEFT", 0, y)
+
+    local toggle = ns.Theme.CreateToggle(row, definition.title, function(self)
+        local companions = GetCompanions()
+
+        if companions
+            and type(companions.SetEnabled) == "function"
+        then
+            companions:SetEnabled(definitionID, self:GetChecked() == true)
+        end
+
         OptionsView.RefreshAll()
     end)
-    checkbox:SetPoint("TOPLEFT", 10, y)
+    toggle:SetPoint("TOPLEFT", 10, -8)
 
-    return checkbox
+    local status = ns.Theme.CreateText(row, "GameFontHighlightSmall", "muted")
+    status:SetPoint("TOPLEFT", 58, -22)
+    status:SetWidth(width - 68)
+    status:SetJustifyH("LEFT")
+    status:SetText("")
+
+    local hint = ns.Theme.CreateText(row, "GameFontHighlightSmall", "muted")
+    hint:SetPoint("TOPLEFT", 140, -22)
+    hint:SetWidth(width - 150)
+    hint:SetJustifyH("LEFT")
+    hint:SetWordWrap(false)
+    hint:SetText(definition.adds or "")
+
+    return {
+        toggle = toggle,
+        status = status,
+        definition = definition,
+    }, y - COMPANION_ROW_HEIGHT - ROW_GAP
+end
+
+local function GroupCard(container, title, width, y)
+    local card = ns.Theme.CreateCard(container, title)
+    card:SetPoint("TOPLEFT", 0, y)
+    card:SetWidth(width)
+
+    return card, y - 30
 end
 
 -- extras.top and extras.left offset the set inside its parent.
@@ -67,7 +177,7 @@ function OptionsView.New(parent, width, extras)
 
     local Theme = ns.Theme
     local left = extras.left or 0
-    local set = { rows = {}, Refresh = Refresh }
+    local set = { rows = {}, companionRows = {}, Refresh = Refresh }
 
     if not width or width < 100 then
         width = 548
@@ -82,79 +192,157 @@ function OptionsView.New(parent, width, extras)
     container:SetWidth(width)
     scroll:SetScrollChild(container)
 
-    local general = Theme.CreateCard(container, C.TEXT.LABEL_GENERAL)
-    general:SetSize(width, GENERAL_HEIGHT)
-    general:SetPoint("TOPLEFT", 0, 0)
+    local y = 0
 
-    set.minimapCheckbox = OptionCheckbox(general, C.TEXT.LABEL_SHOW_MINIMAP_ICON, -28, SetMinimapVisible)
-    set.verboseCheckbox = OptionCheckbox(general, C.TEXT.LABEL_VERBOSE_ITEM_TYPES, -46, function(on)
+    -- Display: the minimap icon, item stats, detailed export.
+    local displayCard, nextY = GroupCard(container, C.TEXT.LABEL_DISPLAY, width, y)
+    y = nextY
+
+    set.minimapToggle = Theme.CreateToggle(displayCard, C.TEXT.LABEL_SHOW_MINIMAP_ICON, function(self)
+        SetMinimapVisible(self:GetChecked() == true)
+        OptionsView.RefreshAll()
+    end)
+    set.minimapToggle:SetPoint("TOPLEFT", 10, -30)
+    y = y - 26
+
+    set.verboseToggle = Theme.CreateToggle(displayCard, C.TEXT.LABEL_VERBOSE_ITEM_TYPES, function(self)
         if type(ns.SetVerboseItemTypesEnabled) == "function" then
-            ns:SetVerboseItemTypesEnabled(on)
+            ns:SetVerboseItemTypesEnabled(self:GetChecked() == true)
         end
     end)
-    set.detailedCheckbox = OptionCheckbox(general, C.TEXT.LABEL_DETAILED_EXPORT, -64, function(on)
-        if type(ns.SetDetailedExport) == "function" then
-            ns:SetDetailedExport(on)
-        end
-    end)
+    set.verboseToggle:SetPoint("TOPLEFT", 10, -52)
+    y = y - 26
 
-    set.reloadButton = Theme.CreateButton(general, C.TEXT.BUTTON_RELOAD_UI, 110, 22, "default", function()
+    set.detailedToggle = Theme.CreateToggle(displayCard, C.TEXT.LABEL_DETAILED_EXPORT, function(self)
+        if type(ns.SetDetailedExport) == "function" then
+            ns:SetDetailedExport(self:GetChecked() == true)
+        end
+    end)
+    set.detailedToggle:SetPoint("TOPLEFT", 10, -74)
+    y = y - 24
+
+    set.reloadButton = Theme.CreateButton(displayCard, C.TEXT.BUTTON_RELOAD_UI, 110, 22, "default", function()
         if type(ReloadUI) == "function" then
             ReloadUI()
         end
     end)
-    set.reloadButton:SetPoint("TOPRIGHT", -10, -24)
+    set.reloadButton:SetPoint("TOPRIGHT", -10, -28)
 
-    local featuresTitle = Theme.CreateText(container, "GameFontNormalSmall", "accent")
-    featuresTitle:SetPoint("TOPLEFT", 0, -GENERAL_HEIGHT - 10)
-    featuresTitle:SetText(string.upper(C.TEXT.LABEL_FEATURES))
+    -- Core sections: Dossier's own recording features.
+    displayCard:SetHeight(math.abs(nextY - y) + 12)
 
-    local description = Theme.CreateText(container, "GameFontHighlightSmall", "muted")
-    description:SetPoint("TOPLEFT", 0, -GENERAL_HEIGHT - 26)
-    description:SetWidth(width)
-    description:SetJustifyH("LEFT")
-    description:SetText(C.TEXT.FEATURES_DESCRIPTION)
-
-    local y = -GENERAL_HEIGHT - 58
+    local coreCard, coreY = GroupCard(container, C.TEXT.LABEL_CORE_SECTIONS, width, y - 8)
+    y = coreY
 
     for _, feature in ipairs(C.FEATURES) do
-        local row = Theme.CreateCard(container)
-        row:SetSize(width, ROW_HEIGHT)
-        row:SetPoint("TOPLEFT", 0, y)
+        if feature.id ~= "companions" then
+            local row
 
-        -- Lua 5.1 reuses the loop variable, so the handler must close over its own id.
-        local featureID = feature.id
-        local checkbox = Theme.CreateCheckbox(row, feature.label, function(self)
-            ns:SetFeatureOn(featureID, self:GetChecked() == true)
-        end)
-        checkbox:SetPoint("TOPLEFT", 10, -6)
-        checkbox.label:SetFontObject("GameFontHighlight")
-
-        local text = Theme.CreateText(row, "GameFontHighlightSmall", "muted")
-        text:SetPoint("TOPLEFT", 31, -21)
-        text:SetWidth(width - 42)
-        text:SetJustifyH("LEFT")
-        text:SetWordWrap(false)
-        text:SetText(feature.description)
-
-        set.rows[feature.id] = { checkbox = checkbox, text = text }
-        y = y - ROW_HEIGHT - ROW_GAP
+            row, y = FeatureRow(coreCard, feature, width, y - coreY)
+            set.rows[feature.id] = row
+        end
     end
+
+    coreCard:SetHeight(math.abs(coreY - y) + 10)
+    y = y - 8
+
+    -- Auction House: the Advice switch with its own status line.
+    local auctionCard, auctionY = GroupCard(container, C.TEXT.LABEL_AUCTION_HOUSE, width, y)
+    y = auctionY
+
+    local companions = GetCompanions()
+    local adviceDefinition = nil
+
+    if companions
+        and type(companions.GetAll) == "function"
+    then
+        local ok, definitions = pcall(companions.GetAll, companions)
+
+        if ok and type(definitions) == "table" then
+            for _, definition in ipairs(definitions) do
+                if type(definition) == "table"
+                    and definition.id == "auctionadvice"
+                then
+                    adviceDefinition = definition
+                    break
+                end
+            end
+        end
+    end
+
+    if adviceDefinition then
+        local row
+
+        row, y = CompanionRow(auctionCard, adviceDefinition, width, y - auctionY)
+
+        table.insert(set.companionRows, row)
+    end
+
+    local auctionNote = Theme.CreateText(auctionCard, "GameFontHighlightSmall", "muted")
+    auctionNote:SetPoint("TOPLEFT", 10, y - auctionY - 4)
+    auctionNote:SetWidth(width - 20)
+    auctionNote:SetJustifyH("LEFT")
+    auctionNote:SetWordWrap(true)
+    auctionNote:SetText(C.TEXT.AH_NO_DATA)
+    y = y - 32
+
+    auctionCard:SetHeight(math.abs(auctionY - y) + 10)
+    y = y - 8
+
+    -- Other addons: the master switch plus every per-addon integration
+    -- switch together.
+    local otherCard, otherY = GroupCard(container, C.TEXT.LABEL_OTHER_ADDONS, width, y)
+    y = otherY
+
+    for _, feature in ipairs(C.FEATURES) do
+        if feature.id == "companions" then
+            local row
+
+            row, y = FeatureRow(otherCard, feature, width, y - otherY)
+            set.rows[feature.id] = row
+        end
+    end
+
+    if companions
+        and type(companions.GetAll) == "function"
+    then
+        local ok, definitions = pcall(companions.GetAll, companions)
+
+        if ok and type(definitions) == "table" then
+            for _, definition in ipairs(definitions) do
+                if type(definition) == "table"
+                    and definition.id ~= "auctionadvice"
+                then
+                    local row
+
+                    row, y = CompanionRow(otherCard, definition, width, y - otherY)
+
+                    table.insert(set.companionRows, row)
+                end
+            end
+        end
+    end
+
+    otherCard:SetHeight(math.abs(otherY - y) + 10)
+    y = y - 8
 
     local alwaysOn = Theme.CreateText(container, "GameFontHighlightSmall", "muted")
     alwaysOn:SetPoint("TOPLEFT", 0, y - 4)
     alwaysOn:SetWidth(width)
     alwaysOn:SetJustifyH("LEFT")
+    alwaysOn:SetWordWrap(true)
     alwaysOn:SetText(C.TEXT.FEATURES_ALWAYS_ON)
-    container:SetHeight(math.abs(y) + 36)
+    container:SetHeight(math.abs(y) + 60)
+
+    set.container = container
+    set.displayCard = displayCard
+    set.coreCard = coreCard
+    set.auctionCard = auctionCard
+    set.otherCard = otherCard
 
     container:SetScript("OnShow", function()
         set:Refresh()
     end)
-
-    set.container = container
-    set.description = description
-    set.general = general
 
     table.insert(OptionsView.sets, set)
     set:Refresh()

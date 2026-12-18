@@ -446,6 +446,10 @@ local function ResolveMinimapShape()
     return shape
 end
 
+-- Forward declaration: defined with the LibDBIcon block below, called here
+-- so programmatic angle changes reposition the bag-managed button too.
+local RefreshLibDBIconButton
+
 local function SetMinimapButtonAngle(
     button,
     angle,
@@ -592,6 +596,8 @@ local function SetMinimapButtonAngle(
                 normalizedAngle
         end
     end
+
+    RefreshLibDBIconButton()
 end
 
 local function CalculateFallbackAngle(
@@ -830,6 +836,44 @@ local function GetCollector(
         ]
 end
 
+-- The export header always carries the character identity (WP1), even when
+-- the Character Stats section itself is switched off or deselected.
+local function CollectExportIdentity()
+    local data =
+        ns.Data
+        or {}
+
+    local stats =
+        data.CharacterStats
+
+    if not stats
+        or type(
+            stats.Identity
+        ) ~= "function"
+    then
+        return nil
+    end
+
+    local success,
+        identity =
+        RunProtected(
+            "Collect export identity",
+            function()
+                return
+                    stats:Identity()
+            end
+        )
+
+    if success
+        and type(identity) == "table"
+    then
+        return
+            identity
+    end
+
+    return nil
+end
+
 local function BuildExportData(
     selectedSections
 )
@@ -909,6 +953,9 @@ local function BuildExportData(
             end
         end
     end
+
+    exportData.identity =
+        CollectExportIdentity()
 
     return
         exportData,
@@ -1218,7 +1265,391 @@ local function EnsureMinimapButton()
     Commands.minimapButton =
         button
 
+    if type(
+        Commands.RegisterMinimapWithLibDBIcon
+    ) == "function"
+    then
+        pcall(
+            Commands.RegisterMinimapWithLibDBIcon,
+            Commands
+        )
+    end
+
     return button
+end
+
+-- Minimap button-bag registration (WP9). The button already exists; this
+-- is registration only. When LibDBIcon-1.0 is present in the client
+-- (standalone or embedded by another addon), the button registers through
+-- it so button-bag addons can collect it; otherwise the hand-rolled
+-- button stands alone. Click behavior never changes (left opens the
+-- panel, right toggles the kill panel), no menus or new functions are
+-- added, and both the visibility toggle and the per-character angle reuse
+-- the existing keys through the proxy database below.
+local LIBDBICON_NAME = "Dossier"
+
+local libDBIconLocal = {}
+
+local libDBIconDB = {}
+
+setmetatable(
+    libDBIconDB,
+    {
+        __index =
+            function(_, key)
+                if key == "minimapPos" then
+                    if type(
+                            ns.GetMinimapButtonAngle
+                        ) == "function"
+                    then
+                        return
+                            ns:GetMinimapButtonAngle()
+                    end
+
+                    return nil
+                end
+
+                if key == "hide" then
+                    if type(
+                            ns.IsMinimapIconVisible
+                        ) == "function"
+                    then
+                        return
+                            not ns:IsMinimapIconVisible()
+                    end
+
+                    return nil
+                end
+
+                return
+                    libDBIconLocal[
+                        key
+                    ]
+            end,
+
+        __newindex =
+            function(_, key, value)
+                if key == "minimapPos" then
+                    if type(
+                            ns.SetMinimapButtonAngle
+                        ) == "function"
+                    then
+                        ns:SetMinimapButtonAngle(
+                            value
+                        )
+                    end
+
+                    return
+                end
+
+                if key == "hide" then
+                    if type(
+                            ns.SetMinimapIconVisible
+                        ) == "function"
+                    then
+                        ns:SetMinimapIconVisible(
+                            value ~= true
+                        )
+                    end
+
+                    return
+                end
+
+                libDBIconLocal[
+                    key
+                ] =
+                    value
+            end,
+    }
+)
+
+local function GetLibDBIcon()
+    local libStub = nil
+
+    if type(_G) == "table"
+        and type(_G.LibStub) == "function"
+    then
+        libStub = _G.LibStub
+    elseif type(LibStub) == "function" then
+        libStub = LibStub
+    end
+
+    if not libStub then
+        return nil
+    end
+
+    local ok,
+        lib =
+        pcall(
+            libStub,
+            "LibDBIcon-1.0",
+            true
+        )
+
+    if not ok
+        or type(lib) ~= "table"
+    then
+        return nil
+    end
+
+    return lib
+end
+
+local function BuildLibDataObject()
+    local iconPath =
+        GetMinimapIconTexturePath()
+
+    if type(iconPath) ~= "string"
+        or iconPath == ""
+    then
+        return nil
+    end
+
+    return {
+        type =
+            "launcher",
+
+        label =
+            C.ADDON_TITLE
+            or "Dossier",
+
+        icon =
+            iconPath,
+
+        OnClick =
+            function(_, mouseButton)
+                if mouseButton == "RightButton" then
+                    Commands:ToggleKillPanel()
+                else
+                    Commands:OpenMainUI()
+                end
+            end,
+
+        OnTooltipShow =
+            function(tooltip)
+                if not tooltip
+                    or type(
+                        tooltip.AddLine
+                    ) ~= "function"
+                then
+                    return
+                end
+
+                tooltip:AddLine(
+                    C.ADDON_TITLE
+                        or "Dossier"
+                )
+
+                tooltip:AddLine(
+                    C.TEXT.MINIMAP_LEFT_CLICK,
+                    1,
+                    1,
+                    1
+                )
+
+                tooltip:AddLine(
+                    C.TEXT.MINIMAP_RIGHT_CLICK,
+                    1,
+                    1,
+                    1
+                )
+
+                if type(
+                    tooltip.Show
+                ) == "function"
+                then
+                    tooltip:Show()
+                end
+            end,
+    }
+end
+
+local function SyncLibDBIconVisibility(
+    visible
+)
+    if Commands.libDBIconRegistered
+        ~= true
+    then
+        return
+    end
+
+    local lib =
+        GetLibDBIcon()
+
+    if not lib then
+        return
+    end
+
+    if visible then
+        if type(lib.Show) == "function" then
+            pcall(
+                lib.Show,
+                lib,
+                LIBDBICON_NAME
+            )
+        end
+    else
+        if type(lib.Hide) == "function" then
+            pcall(
+                lib.Hide,
+                lib,
+                LIBDBICON_NAME
+            )
+        end
+    end
+end
+
+RefreshLibDBIconButton = function()
+    if Commands.libDBIconRegistered
+        ~= true
+    then
+        return
+    end
+
+    local lib =
+        GetLibDBIcon()
+
+    if not lib
+        or type(lib.Refresh)
+            ~= "function"
+    then
+        return
+    end
+
+    pcall(
+        lib.Refresh,
+        lib,
+        LIBDBICON_NAME
+    )
+end
+
+function Commands:IsMinimapRegisteredWithLibDBIcon()
+    if Commands.libDBIconRegistered
+        ~= true
+    then
+        return false
+    end
+
+    local lib =
+        GetLibDBIcon()
+
+    if not lib
+        or type(lib.IsRegistered)
+            ~= "function"
+    then
+        return false
+    end
+
+    local ok,
+        registered =
+        pcall(
+            lib.IsRegistered,
+            lib,
+            LIBDBICON_NAME
+        )
+
+    return ok
+        and registered == true
+end
+
+function Commands:RegisterMinimapWithLibDBIcon()
+    if Commands.libDBIconRegistered
+        == true
+    then
+        return true
+    end
+
+    local button =
+        Commands.minimapButton
+
+    if not button then
+        return false
+    end
+
+    local lib =
+        GetLibDBIcon()
+
+    if not lib then
+        return false
+    end
+
+    if type(lib.IsRegistered)
+        == "function"
+    then
+        local ok,
+            registered =
+            pcall(
+                lib.IsRegistered,
+                lib,
+                LIBDBICON_NAME
+            )
+
+        if ok
+            and registered == true
+        then
+            Commands.libDBIconRegistered =
+                true
+
+            button:Hide()
+
+            return true
+        end
+    end
+
+    if type(lib.Register)
+        ~= "function"
+    then
+        return false
+    end
+
+    local object =
+        BuildLibDataObject()
+
+    if not object then
+        return false
+    end
+
+    local ok =
+        pcall(
+            lib.Register,
+            lib,
+            LIBDBICON_NAME,
+            object,
+            libDBIconDB
+        )
+
+    if not ok then
+        if type(lib.IsRegistered)
+            == "function"
+        then
+            local checkOk,
+                registered =
+                pcall(
+                    lib.IsRegistered,
+                    lib,
+                    LIBDBICON_NAME
+                )
+
+            if not checkOk
+                or registered ~= true
+            then
+                return false
+            end
+        else
+            return false
+        end
+    end
+
+    Commands.libDBIconRegistered =
+        true
+
+    button:Hide()
+
+    SyncLibDBIconVisibility(
+        Commands:IsMinimapButtonVisible()
+    )
+
+    return true
 end
 
 local function RestoreMinimapButtonAngleDeferred(
@@ -1724,12 +2155,80 @@ function Commands:RunExportFromSelection(
         return
     end
 
+    Commands:RecordCompletedExport(
+        output
+    )
+
     EmitDiagnostic(
         string.format(
             "Export finished with %d error(s).",
             #errors
         )
     )
+end
+
+-- Last-export recall + first-run memory (WP10). Runs after an export is
+-- shown; storage failures never fail the export itself.
+function Commands:RecordCompletedExport(
+    output
+)
+    if type(output) ~= "string"
+        or output == ""
+    then
+        return false
+    end
+
+    if type(ns.SetLastExport)
+        == "function"
+    then
+        pcall(
+            ns.SetLastExport,
+            ns,
+            output
+        )
+    end
+
+    if type(ns.MarkExportCreated)
+        == "function"
+    then
+        pcall(
+            ns.MarkExportCreated,
+            ns
+        )
+    end
+
+    return true
+end
+
+-- Re-opens the current character's most recent export text (WP10) without
+-- regenerating it. Viewing does not disturb the recorded token stats.
+function Commands:ShowLastExport()
+    local text =
+        type(ns.GetLastExport)
+                == "function"
+            and ns:GetLastExport()
+        or nil
+
+    local exportFrame =
+        ns.UI
+        and ns.UI.ExportFrame
+
+    if type(text) ~= "string"
+        or text == ""
+        or not exportFrame
+        or type(exportFrame.ShowText)
+            ~= "function"
+    then
+        return false
+    end
+
+    exportFrame:ShowText(
+        text,
+        C.TEXT.EXPORT_LAST_TITLE,
+        false
+    )
+
+    return true
 end
 
 function Commands:OpenMainUI()
@@ -1860,6 +2359,16 @@ function Commands:SetMinimapButtonVisible(
     end
 
     if not button then
+        return
+    end
+
+    if Commands:IsMinimapRegisteredWithLibDBIcon() then
+        button:Hide()
+
+        SyncLibDBIconVisibility(
+            visible
+        )
+
         return
     end
 
@@ -2049,6 +2558,19 @@ function Commands:OpenHelp()
     )
 end
 
+-- Discoverability (WP10): /dossier help prints the slash commands to
+-- chat, next to opening the full guide on the Help tab.
+function Commands:PrintHelp()
+    PrintLine("|cff5cc8a8Dossier:|r /dossier - open the Dossier window")
+    PrintLine("  /dossier export - open the Export tab")
+    PrintLine("  /dossier auction - open the Auction House tab")
+    PrintLine("  /dossier bio, kills, session, mail, lockouts, tasks, notes, shop, shots - open that tab")
+    PrintLine("  /dossier panel - show or hide the live session panel")
+    PrintLine("  /dossier options - open the Options tab (/dossier settings for the game's Settings page)")
+    PrintLine("  /dossier off <feature> - turn a feature off (/dossier on <feature> turns it back on)")
+    PrintLine("  /dossier help - this list, plus the full guide on the Help tab")
+end
+
 function Commands:OpenTracker()
     local tracker = ns.UI and ns.UI.TrackerWindow
 
@@ -2145,7 +2667,14 @@ SlashCmdList[
         elseif argument == "help"
             or argument == "guide"
         then
+            Commands:PrintHelp()
             Commands:OpenHelp()
+        elseif argument == "export"
+        then
+            Commands:OpenTab("export")
+        elseif argument == "auction"
+        then
+            Commands:OpenTab("auction")
         elseif argument == "bio"
             or argument == "biography"
         then

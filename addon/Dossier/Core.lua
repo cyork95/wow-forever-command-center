@@ -442,3 +442,186 @@ end
 function ns:GetSelectedSections()
     return self.state.selectedSections or {}
 end
+
+-- Preset Export groups (WP3). Presets are ACCOUNT-WIDE (DossierDB.presets:
+-- name -> selection table); applying one writes the current character's
+-- selection (DossierDBChar.selectedSections), which is the per-character
+-- last-used memory. A 4.0.0 settings table has no presets key and loads
+-- identically: every accessor below is additive and never rewrites
+-- existing features{} / selectedSections{} values.
+local function PresetStore()
+    if type(DossierDB) ~= "table" then
+        return nil
+    end
+
+    if type(DossierDB.presets) ~= "table" then
+        DossierDB.presets = {}
+    end
+
+    return DossierDB.presets
+end
+
+local function CopySelectionTable(selectedSections)
+    local copy = {}
+
+    for key, value in pairs(selectedSections) do
+        if type(key) == "string" then
+            copy[key] = value == true
+        end
+    end
+
+    return copy
+end
+
+function ns:GetPresets()
+    local store = PresetStore()
+
+    if not store then
+        return {}
+    end
+
+    local result = {}
+
+    for name, selections in pairs(store) do
+        if type(selections) == "table" then
+            result[name] = CopySelectionTable(selections)
+        end
+    end
+
+    return result
+end
+
+function ns:GetPresetNames()
+    local store = PresetStore()
+
+    if not store then
+        return {}
+    end
+
+    local names = {}
+
+    for name, selections in pairs(store) do
+        if type(name) == "string"
+            and type(selections) == "table"
+        then
+            table.insert(names, name)
+        end
+    end
+
+    table.sort(names)
+
+    return names
+end
+
+function ns:SavePreset(name, selections)
+    local store = PresetStore()
+
+    if not store then
+        return false
+    end
+
+    if type(name) == "string" then
+        name = string.gsub(name, "^%s*(.-)%s*$", "%1")
+    end
+
+    if type(name) ~= "string"
+        or name == ""
+        or type(selections) ~= "table"
+    then
+        return false
+    end
+
+    if string.len(name) > 48 then
+        name = string.sub(name, 1, 48)
+    end
+
+    store[name] = CopySelectionTable(selections)
+
+    return true
+end
+
+function ns:DeletePreset(name)
+    local store = PresetStore()
+
+    if not store
+        or type(name) ~= "string"
+        or store[name] == nil
+    then
+        return false
+    end
+
+    store[name] = nil
+
+    return true
+end
+
+function ns:ApplyPreset(name)
+    local store = PresetStore()
+
+    if not store
+        or type(name) ~= "string"
+        or type(store[name]) ~= "table"
+    then
+        return false
+    end
+
+    self:SetSelectedSections(CopySelectionTable(store[name]))
+
+    return true
+end
+
+-- Last-export recall (WP10): the most recent export text for the current
+-- character. Creating a new export replaces it.
+function ns:SetLastExport(text)
+    if type(text) ~= "string"
+        or text == ""
+    then
+        return false
+    end
+
+    if self.state.db then
+        self.state.db.lastExport = text
+    end
+
+    self.state.lastExport = text
+
+    return true
+end
+
+function ns:GetLastExport()
+    if self.state.lastExport ~= nil then
+        return self.state.lastExport
+    end
+
+    if self.state.db
+        and type(self.state.db.lastExport) == "string"
+    then
+        self.state.lastExport = self.state.db.lastExport
+
+        return self.state.lastExport
+    end
+
+    return nil
+end
+
+-- First-run hint memory (WP10): per character, set once an export exists.
+function ns:HasCreatedExport()
+    if self.state.hasCreatedExport ~= nil then
+        return self.state.hasCreatedExport == true
+    end
+
+    if self.state.db then
+        self.state.hasCreatedExport =
+            self.state.db.hasCreatedExport == true
+    end
+
+    return self.state.hasCreatedExport == true
+end
+
+function ns:MarkExportCreated()
+    self.state.hasCreatedExport = true
+
+    if self.state.db then
+        self.state.db.hasCreatedExport = true
+    end
+end
