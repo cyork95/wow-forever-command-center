@@ -537,6 +537,464 @@ local function CollectWeaponSkills(
         #weaponGroup.entries
 end
 
+local function IsCoveredGroupName(name)
+    return name
+            == C.SKILL_CATEGORY_LABELS.PROFESSIONS
+        or name
+            == C.SKILL_CATEGORY_LABELS.SECONDARY
+        or name
+            == C.SKILL_CATEGORY_LABELS.WEAPON
+end
+
+local function MarkCoveredNames(
+    groups,
+    covered
+)
+    for _, group
+        in ipairs(groups)
+    do
+        for _, entry
+            in ipairs(
+                type(group) == "table"
+                    and group.entries
+                    or {}
+            )
+        do
+            if type(entry) == "table" then
+                if U.IsNonEmptyString(
+                    entry.name
+                ) then
+                    covered[entry.name] =
+                        true
+                end
+
+                local skillID =
+                    U.ToSafeNumber(
+                        entry.skillLineID
+                    )
+
+                if skillID ~= nil then
+                    covered[
+                        "id:"
+                            .. tostring(
+                                skillID
+                            )
+                    ] =
+                        true
+                end
+            end
+        end
+    end
+end
+
+-- Reads every skill line under its own panel header (classic skill API),
+-- expanding collapsed headers first like ProfessionBoard does.
+local function ReadClassicPanelLines(
+    out
+)
+    if type(GetNumSkillLines)
+            ~= "function"
+        or type(GetSkillLineInfo)
+            ~= "function"
+    then
+        return
+    end
+
+    if type(ExpandSkillHeader)
+        == "function"
+    then
+        for _ = 1, 8 do
+            local ok,
+                count =
+                pcall(
+                    GetNumSkillLines
+                )
+
+            if not ok
+                or type(count)
+                    ~= "number"
+            then
+                break
+            end
+
+            local expanded =
+                false
+
+            for index = 1,
+                count
+            do
+                local success,
+                    _,
+                    isHeader,
+                    isExpanded =
+                    pcall(
+                        GetSkillLineInfo,
+                        index
+                    )
+
+                if success
+                    and isHeader
+                    and not isExpanded
+                then
+                    pcall(
+                        ExpandSkillHeader,
+                        index
+                    )
+
+                    expanded =
+                        true
+
+                    break
+                end
+            end
+
+            if not expanded then
+                break
+            end
+        end
+    end
+
+    local ok,
+        count =
+        pcall(GetNumSkillLines)
+
+    if not ok
+        or type(count)
+            ~= "number"
+    then
+        return
+    end
+
+    local header = nil
+
+    for index = 1,
+        count
+    do
+        local success,
+            name,
+            isHeader,
+            _,
+            rank,
+            _,
+            modifier,
+            maxRank =
+            pcall(
+                GetSkillLineInfo,
+                index
+            )
+
+        if success then
+            if isHeader then
+                header =
+                    U.IsNonEmptyString(
+                        name
+                    )
+                    and name
+                    or nil
+            elseif U.IsNonEmptyString(
+                name
+            ) then
+                U.SafeInsert(
+                    out,
+                    {
+                        header =
+                            header
+                            or C.SKILL_CATEGORY_LABELS.OTHER,
+
+                        name =
+                            name,
+
+                        rank =
+                            U.ToSafeNumber(
+                                rank
+                            ),
+
+                        modifier =
+                            U.ToSafeNumber(
+                                modifier
+                            ),
+
+                        maxRank =
+                            U.ToSafeNumber(
+                                maxRank
+                            ),
+                    }
+                )
+            end
+        end
+    end
+end
+
+-- Reads every skill line under its own panel header (modern C_SkillInfo).
+local function ReadModernPanelLines(
+    out
+)
+    if type(C_SkillInfo)
+            ~= "table"
+        or type(
+            C_SkillInfo.GetNumSkillLines
+        ) ~= "function"
+        or type(
+            C_SkillInfo.GetSkillLineInfo
+        ) ~= "function"
+    then
+        return
+    end
+
+    local success,
+        rawCount =
+        SafeCall(
+            C_SkillInfo.GetNumSkillLines
+        )
+
+    local count =
+        success
+        and U.ToSafeNumber(
+            rawCount
+        )
+        or nil
+
+    if count == nil then
+        return
+    end
+
+    local header = nil
+
+    for index = 1,
+        count
+    do
+        local infoSuccess,
+            info =
+            SafeCall(
+                C_SkillInfo.GetSkillLineInfo,
+                index
+            )
+
+        if infoSuccess
+            and type(info)
+                == "table"
+        then
+            if info.isHeader then
+                header =
+                    U.IsNonEmptyString(
+                        info.name
+                    )
+                    and info.name
+                    or nil
+            elseif U.IsNonEmptyString(
+                info.name
+            ) then
+                U.SafeInsert(
+                    out,
+                    {
+                        header =
+                            header
+                            or C.SKILL_CATEGORY_LABELS.OTHER,
+
+                        name =
+                            info.name,
+
+                        rank =
+                            U.ToSafeNumber(
+                                info.rank
+                            ),
+
+                        modifier =
+                            U.ToSafeNumber(
+                                info.modifier
+                            ),
+
+                        maxRank =
+                            U.ToSafeNumber(
+                                info.maxRank
+                            ),
+
+                        skillLineID =
+                            U.ToSafeNumber(
+                                info.skillID
+                            ),
+
+                        skillLineCategoryID =
+                            U.ToSafeNumber(
+                                info.skillLineCategoryID
+                            ),
+
+                        parentSkillLineID =
+                            U.ToSafeNumber(
+                                info.parentSkillLineID
+                            ),
+                    }
+                )
+            end
+        end
+    end
+end
+
+-- Emits every remaining panel category (Class Skills, Languages, and any
+-- other header the client exposes) under its own panel heading, in client
+-- order. Entries already emitted as professions or weapon skills are
+-- skipped by name and skill id, and the Professions / Secondary Skills /
+-- Weapon Skills groups are never duplicated.
+local function CollectPanelGroups(
+    groups,
+    diagnostics
+)
+    if type(groups) ~= "table" then
+        return 0
+    end
+
+    local lines = {}
+
+    ReadClassicPanelLines(
+        lines
+    )
+
+    ReadModernPanelLines(
+        lines
+    )
+
+    if #lines == 0 then
+        return 0
+    end
+
+    local covered = {}
+
+    MarkCoveredNames(
+        groups,
+        covered
+    )
+
+    local groupsByName = {}
+    local orderedGroups = {}
+    local seen = {}
+    local added = 0
+
+    for _, line
+        in ipairs(lines)
+    do
+        local idKey =
+            line.skillLineID ~= nil
+            and "id:"
+                .. tostring(
+                    line.skillLineID
+                )
+            or nil
+
+        if not covered[line.name]
+            and not (
+                idKey
+                and covered[idKey]
+            )
+            and not IsCoveredGroupName(
+                line.header
+            )
+        then
+            local seenKey =
+                line.header
+                .. "\n"
+                .. line.name
+
+            local existing =
+                seen[seenKey]
+
+            if existing then
+                if existing.rank == nil
+                    and line.rank ~= nil
+                then
+                    existing.rank =
+                        line.rank
+
+                    existing.maxRank =
+                        line.maxRank
+
+                    existing.modifier =
+                        line.modifier
+                end
+            else
+                local group =
+                    groupsByName[
+                        line.header
+                    ]
+
+                if not group then
+                    group = {
+                        name =
+                            line.header,
+                        entries =
+                            {},
+                    }
+
+                    groupsByName[
+                        line.header
+                    ] =
+                        group
+
+                    U.SafeInsert(
+                        orderedGroups,
+                        group
+                    )
+                end
+
+                local entry = {
+                    name =
+                        line.name,
+
+                    rank =
+                        line.rank,
+
+                    modifier =
+                        line.modifier,
+
+                    maxRank =
+                        line.maxRank,
+
+                    skillLineID =
+                        line.skillLineID,
+
+                    skillLineCategoryID =
+                        line.skillLineCategoryID,
+
+                    parentSkillLineID =
+                        line.parentSkillLineID,
+                }
+
+                U.SafeInsert(
+                    group.entries,
+                    entry
+                )
+
+                seen[seenKey] =
+                    entry
+
+                added =
+                    added + 1
+            end
+        end
+    end
+
+    for _, group
+        in ipairs(orderedGroups)
+    do
+        if #group.entries > 0 then
+            U.SafeInsert(
+                groups,
+                group
+            )
+        end
+    end
+
+    if added == 0
+        and #lines > 0
+    then
+        AddDiagnostic(
+            diagnostics,
+            "Panel skill lines carried no new categories."
+        )
+    end
+
+    return added
+end
+
 function Skills:Collect()
     local diagnostics = {}
 
@@ -565,6 +1023,12 @@ function Skills:Collect()
             diagnostics
         )
 
+    local panelSkillCount =
+        CollectPanelGroups(
+            groups,
+            diagnostics
+        )
+
     U.SafeInsert(
         diagnostics,
         string.format(
@@ -589,12 +1053,21 @@ function Skills:Collect()
         )
     )
 
+    U.SafeInsert(
+        diagnostics,
+        string.format(
+            "Panel skill entries: %d",
+            panelSkillCount
+        )
+    )
+
     if professionEntryCount == 0
         and weaponSkillCount == 0
+        and panelSkillCount == 0
     then
         AddDiagnostic(
             diagnostics,
-            "No profession, secondary, or weapon skill entries returned."
+            "No profession, secondary, weapon, or panel skill entries returned."
         )
     end
 

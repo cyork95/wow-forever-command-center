@@ -10885,6 +10885,43 @@ function TextFormatter:AddPet(lines, data)
     AddBlankLine(lines)
 end
 
+-- The header always names the character (WP1): name, level, class, and
+-- realm ride here, never gated on the Character Stats section.
+local function FormatIdentityLine(identity)
+    if type(identity) ~= "table" then
+        identity = {}
+    end
+
+    local fullName =
+        U.IsNonEmptyString(
+            identity.fullName
+        )
+        and identity.fullName
+        or "Unknown"
+
+    local level =
+        U.ToSafeNumber(
+            identity.level
+        )
+
+    local class =
+        U.IsNonEmptyString(
+            identity.class
+        )
+        and identity.class
+        or "Unknown"
+
+    return
+        string.format(
+            "Character: %s (Level %s %s)",
+            fullName,
+            level ~= nil
+                and tostring(level)
+                or "?",
+            class
+        )
+end
+
 function TextFormatter:Build(
     selectedSections,
     exportData
@@ -11260,9 +11297,24 @@ function TextFormatter:Build(
         end
     end
 
+    local identityLine =
+        FormatIdentityLine(
+            exportData
+                and exportData.identity
+        )
+
     if not addedAny then
         return
-            C.TEXT.NOTHING_SELECTED
+            U.JoinLines({
+                string.format(
+                    "Exported By: %s %s",
+                    C.ADDON_TITLE,
+                    C.VERSION
+                ),
+                identityLine,
+                "",
+                C.TEXT.NOTHING_SELECTED,
+            })
     end
 
     table.insert(
@@ -11301,6 +11353,12 @@ function TextFormatter:Build(
             C.ADDON_TITLE,
             C.VERSION
         )
+    )
+
+    table.insert(
+        lines,
+        2,
+        identityLine
     )
 
     while #lines > 0

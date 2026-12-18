@@ -357,6 +357,66 @@ local function CollectIdentity()
     }
 end
 
+-- Lightweight identity snapshot for the export header (WP1). It carries
+-- only name, level, class, and realm, and never depends on section
+-- selection, so the header always says whose dossier an export is.
+function CharacterStats:Identity()
+    local identity =
+        CollectIdentity()
+
+    local level = nil
+
+    if type(UnitLevel) == "function" then
+        local success,
+            rawLevel =
+            SafeCall(
+                UnitLevel,
+                "player"
+            )
+
+        if success then
+            level =
+                ToSafeNumber(rawLevel)
+        end
+    end
+
+    local class = nil
+
+    if type(UnitClass) == "function" then
+        local success,
+            localizedClass =
+            SafeCall(
+                UnitClass,
+                "player"
+            )
+
+        if success then
+            class =
+                SafeText(
+                    localizedClass,
+                    nil
+                )
+        end
+    end
+
+    return {
+        name =
+            identity.name,
+
+        realm =
+            identity.realm,
+
+        fullName =
+            identity.fullName,
+
+        level =
+            level,
+
+        class =
+            class,
+    }
+end
+
 local function CollectItemLevel()
     if type(GetAverageItemLevel) ~= "function" then
         return nil
