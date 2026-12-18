@@ -402,9 +402,51 @@ function Theme.CreateSlider(parent, width, minValue, maxValue, step, onChange)
     return slider
 end
 
--- Sidebar tab with an icon chip plus label. The glyph is a plain character
--- drawn in a stock font, so tabs need no art files to stay native.
-function Theme.CreateTab(parent, label, onClick, glyph)
+-- Sidebar tab with an icon plus label. A stock game texture is used when
+-- iconPath resolves (Fix 1, F2); otherwise the tab keeps its letter chip
+-- (glyph drawn in a stock font), so a tab never shows a missing-texture
+-- box. Returns true when the icon texture resolved.
+function Theme.ApplyTabIcon(chip, chipText, iconPath)
+    if type(iconPath) ~= "string"
+        or iconPath == ""
+        or chip == nil
+        or type(chip.SetTexture) ~= "function"
+    then
+        return false
+    end
+
+    local ok = pcall(chip.SetTexture, chip, iconPath)
+
+    if not ok then
+        return false
+    end
+
+    local resolved = nil
+
+    if type(chip.GetTexture) == "function" then
+        local gotOk, value = pcall(chip.GetTexture, chip)
+
+        if gotOk then
+            resolved = value
+        end
+    end
+
+    if resolved == nil
+        or (type(resolved) == "string" and resolved == "")
+    then
+        return false
+    end
+
+    if chipText ~= nil
+        and type(chipText.Hide) == "function"
+    then
+        chipText:Hide()
+    end
+
+    return true
+end
+
+function Theme.CreateTab(parent, label, onClick, glyph, iconPath)
     local tab = CreateFrame("Button", nil, parent)
     tab:SetHeight(32)
 
@@ -443,6 +485,7 @@ function Theme.CreateTab(parent, label, onClick, glyph)
     text:SetText(label or "")
 
     tab.selected = false
+    tab.iconLoaded = Theme.ApplyTabIcon(chip, chipText, iconPath)
 
     function tab:SetSelected(selected)
         self.selected = selected == true
@@ -450,13 +493,25 @@ function Theme.CreateTab(parent, label, onClick, glyph)
         if self.selected then
             background:Show()
             bar:Show()
-            chip:SetVertexColor(Theme.Color("accent"))
+
+            if self.iconLoaded then
+                chip:SetVertexColor(Theme.Color("text"))
+            else
+                chip:SetVertexColor(Theme.Color("accent"))
+            end
+
             chipText:SetTextColor(Theme.Color("dark"))
             text:SetTextColor(Theme.Color("text"))
         else
             background:Hide()
             bar:Hide()
-            chip:SetVertexColor(Theme.Color("header"))
+
+            if self.iconLoaded then
+                chip:SetVertexColor(Theme.Color("muted"))
+            else
+                chip:SetVertexColor(Theme.Color("header"))
+            end
+
             chipText:SetTextColor(Theme.Color("muted"))
             text:SetTextColor(Theme.Color("muted"))
         end

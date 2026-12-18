@@ -17,8 +17,43 @@ local OptionsView = {}
 OptionsView.sets = {}
 
 local ROW_GAP = 3
-local FEATURE_ROW_HEIGHT = 36
-local COMPANION_ROW_HEIGHT = 44
+local FEATURE_ROW_HEIGHT = 40
+local COMPANION_ROW_HEIGHT = 52
+local CARD_TITLE_DEPTH = 30
+
+-- Wrapped text reports its drawn height once sized; unshown or stubbed
+-- text falls back to one line. Used to size rows and cards to content.
+local function MeasureTextHeight(text, fallback)
+    if text ~= nil
+        and type(text.GetStringHeight) == "function"
+    then
+        local ok, height = pcall(text.GetStringHeight, text)
+
+        if ok
+            and type(height) == "number"
+            and height > 0
+        then
+            return height
+        end
+    end
+
+    return fallback or 12
+end
+
+-- Layout discipline (F1 fix): every group card owns a CARD-LOCAL cursor
+-- (0 or negative from the card top). Row builders take it and return the
+-- next card-local offset. The CONTAINER cursor only ever advances by
+-- finished card heights. Mixing the two spaces was the collapse: rows
+-- landed on titles and on each other, card heights and the container
+-- height came out wrong, descriptions clipped, and piled toggles read
+-- as stretched amber bars.
+local function FinishCard(containerY, card, localY, bottomPad, gap)
+    local height = math.abs(localY) + (bottomPad or 10)
+
+    card:SetHeight(height)
+
+    return containerY - height - (gap or 8)
+end
 
 local function GetCommands()
     return ns:GetModule("Commands")
@@ -101,12 +136,12 @@ local function Refresh(set)
     end
 end
 
-local function FeatureRow(container, feature, width, y)
+local function FeatureRow(card, feature, width, localY)
     -- Lua 5.1 reuses the loop variable, so the handler must close over its own id.
     local featureID = feature.id
-    local row = ns.Theme.CreateCard(container)
-    row:SetSize(width, FEATURE_ROW_HEIGHT)
-    row:SetPoint("TOPLEFT", 0, y)
+    local row = ns.Theme.CreateCard(card)
+    row:SetPoint("TOPLEFT", 0, localY)
+    row:SetWidth(width)
 
     local toggle = ns.Theme.CreateToggle(row, feature.label, function(self)
         ns:SetFeatureOn(featureID, self:GetChecked() == true)
@@ -118,17 +153,24 @@ local function FeatureRow(container, feature, width, y)
     text:SetPoint("TOPLEFT", 58, -21)
     text:SetWidth(width - 68)
     text:SetJustifyH("LEFT")
-    text:SetWordWrap(false)
+    text:SetWordWrap(true)
     text:SetText(feature.description)
 
-    return { toggle = toggle, text = text }, y - FEATURE_ROW_HEIGHT - ROW_GAP
+    local height = math.max(
+        FEATURE_ROW_HEIGHT,
+        21 + MeasureTextHeight(text) + 8
+    )
+
+    row:SetHeight(height)
+
+    return { toggle = toggle, text = text }, localY - height - ROW_GAP
 end
 
-local function CompanionRow(container, definition, width, y)
+local function CompanionRow(card, definition, width, localY)
     local definitionID = definition.id
-    local row = ns.Theme.CreateCard(container)
-    row:SetSize(width, COMPANION_ROW_HEIGHT)
-    row:SetPoint("TOPLEFT", 0, y)
+    local row = ns.Theme.CreateCard(card)
+    row:SetPoint("TOPLEFT", 0, localY)
+    row:SetWidth(width)
 
     local toggle = ns.Theme.CreateToggle(row, definition.title, function(self)
         local companions = GetCompanions()
@@ -144,31 +186,39 @@ local function CompanionRow(container, definition, width, y)
     toggle:SetPoint("TOPLEFT", 10, -8)
 
     local status = ns.Theme.CreateText(row, "GameFontHighlightSmall", "muted")
-    status:SetPoint("TOPLEFT", 58, -22)
-    status:SetWidth(width - 68)
+    status:SetPoint("TOPLEFT", 58, -24)
+    status:SetWidth(76)
     status:SetJustifyH("LEFT")
     status:SetText("")
 
     local hint = ns.Theme.CreateText(row, "GameFontHighlightSmall", "muted")
-    hint:SetPoint("TOPLEFT", 140, -22)
+    hint:SetPoint("TOPLEFT", 140, -24)
     hint:SetWidth(width - 150)
     hint:SetJustifyH("LEFT")
-    hint:SetWordWrap(false)
+    hint:SetWordWrap(true)
     hint:SetText(definition.adds or "")
+
+    local height = math.max(
+        COMPANION_ROW_HEIGHT,
+        24 + MeasureTextHeight(hint) + 8
+    )
+
+    row:SetHeight(height)
 
     return {
         toggle = toggle,
         status = status,
         definition = definition,
-    }, y - COMPANION_ROW_HEIGHT - ROW_GAP
+    }, localY - height - ROW_GAP
 end
 
+-- Returns the card plus its card-local cursor below the title.
 local function GroupCard(container, title, width, y)
     local card = ns.Theme.CreateCard(container, title)
     card:SetPoint("TOPLEFT", 0, y)
     card:SetWidth(width)
 
-    return card, y - 30
+    return card, -CARD_TITLE_DEPTH
 end
 
 -- extras.top and extras.left offset the set inside its parent.
@@ -193,33 +243,34 @@ function OptionsView.New(parent, width, extras)
     scroll:SetScrollChild(container)
 
     local y = 0
+    local ly = 0
 
     -- Display: the minimap icon, item stats, detailed export.
-    local displayCard, nextY = GroupCard(container, C.TEXT.LABEL_DISPLAY, width, y)
-    y = nextY
+    local displayCard
+    displayCard, ly = GroupCard(container, C.TEXT.LABEL_DISPLAY, width, y)
 
     set.minimapToggle = Theme.CreateToggle(displayCard, C.TEXT.LABEL_SHOW_MINIMAP_ICON, function(self)
         SetMinimapVisible(self:GetChecked() == true)
         OptionsView.RefreshAll()
     end)
-    set.minimapToggle:SetPoint("TOPLEFT", 10, -30)
-    y = y - 26
+    set.minimapToggle:SetPoint("TOPLEFT", 10, ly)
+    ly = ly - 26
 
     set.verboseToggle = Theme.CreateToggle(displayCard, C.TEXT.LABEL_VERBOSE_ITEM_TYPES, function(self)
         if type(ns.SetVerboseItemTypesEnabled) == "function" then
             ns:SetVerboseItemTypesEnabled(self:GetChecked() == true)
         end
     end)
-    set.verboseToggle:SetPoint("TOPLEFT", 10, -52)
-    y = y - 26
+    set.verboseToggle:SetPoint("TOPLEFT", 10, ly)
+    ly = ly - 26
 
     set.detailedToggle = Theme.CreateToggle(displayCard, C.TEXT.LABEL_DETAILED_EXPORT, function(self)
         if type(ns.SetDetailedExport) == "function" then
             ns:SetDetailedExport(self:GetChecked() == true)
         end
     end)
-    set.detailedToggle:SetPoint("TOPLEFT", 10, -74)
-    y = y - 24
+    set.detailedToggle:SetPoint("TOPLEFT", 10, ly)
+    ly = ly - 26
 
     set.reloadButton = Theme.CreateButton(displayCard, C.TEXT.BUTTON_RELOAD_UI, 110, 22, "default", function()
         if type(ReloadUI) == "function" then
@@ -229,26 +280,25 @@ function OptionsView.New(parent, width, extras)
     set.reloadButton:SetPoint("TOPRIGHT", -10, -28)
 
     -- Core sections: Dossier's own recording features.
-    displayCard:SetHeight(math.abs(nextY - y) + 12)
+    y = FinishCard(y, displayCard, ly, 12, 8)
 
-    local coreCard, coreY = GroupCard(container, C.TEXT.LABEL_CORE_SECTIONS, width, y - 8)
-    y = coreY
+    local coreCard
+    coreCard, ly = GroupCard(container, C.TEXT.LABEL_CORE_SECTIONS, width, y)
 
     for _, feature in ipairs(C.FEATURES) do
         if feature.id ~= "companions" then
             local row
 
-            row, y = FeatureRow(coreCard, feature, width, y - coreY)
+            row, ly = FeatureRow(coreCard, feature, width, ly)
             set.rows[feature.id] = row
         end
     end
 
-    coreCard:SetHeight(math.abs(coreY - y) + 10)
-    y = y - 8
+    y = FinishCard(y, coreCard, ly, 10, 8)
 
     -- Auction House: the Advice switch with its own status line.
-    local auctionCard, auctionY = GroupCard(container, C.TEXT.LABEL_AUCTION_HOUSE, width, y)
-    y = auctionY
+    local auctionCard
+    auctionCard, ly = GroupCard(container, C.TEXT.LABEL_AUCTION_HOUSE, width, y)
 
     local companions = GetCompanions()
     local adviceDefinition = nil
@@ -273,32 +323,31 @@ function OptionsView.New(parent, width, extras)
     if adviceDefinition then
         local row
 
-        row, y = CompanionRow(auctionCard, adviceDefinition, width, y - auctionY)
+        row, ly = CompanionRow(auctionCard, adviceDefinition, width, ly)
 
         table.insert(set.companionRows, row)
     end
 
     local auctionNote = Theme.CreateText(auctionCard, "GameFontHighlightSmall", "muted")
-    auctionNote:SetPoint("TOPLEFT", 10, y - auctionY - 4)
+    auctionNote:SetPoint("TOPLEFT", 10, ly - 4)
     auctionNote:SetWidth(width - 20)
     auctionNote:SetJustifyH("LEFT")
     auctionNote:SetWordWrap(true)
     auctionNote:SetText(C.TEXT.AH_NO_DATA)
-    y = y - 32
+    ly = ly - 4 - MeasureTextHeight(auctionNote) - 8
 
-    auctionCard:SetHeight(math.abs(auctionY - y) + 10)
-    y = y - 8
+    y = FinishCard(y, auctionCard, ly, 10, 8)
 
     -- Other addons: the master switch plus every per-addon integration
     -- switch together.
-    local otherCard, otherY = GroupCard(container, C.TEXT.LABEL_OTHER_ADDONS, width, y)
-    y = otherY
+    local otherCard
+    otherCard, ly = GroupCard(container, C.TEXT.LABEL_OTHER_ADDONS, width, y)
 
     for _, feature in ipairs(C.FEATURES) do
         if feature.id == "companions" then
             local row
 
-            row, y = FeatureRow(otherCard, feature, width, y - otherY)
+            row, ly = FeatureRow(otherCard, feature, width, ly)
             set.rows[feature.id] = row
         end
     end
@@ -315,7 +364,7 @@ function OptionsView.New(parent, width, extras)
                 then
                     local row
 
-                    row, y = CompanionRow(otherCard, definition, width, y - otherY)
+                    row, ly = CompanionRow(otherCard, definition, width, ly)
 
                     table.insert(set.companionRows, row)
                 end
@@ -323,8 +372,7 @@ function OptionsView.New(parent, width, extras)
         end
     end
 
-    otherCard:SetHeight(math.abs(otherY - y) + 10)
-    y = y - 8
+    y = FinishCard(y, otherCard, ly, 10, 8)
 
     local alwaysOn = Theme.CreateText(container, "GameFontHighlightSmall", "muted")
     alwaysOn:SetPoint("TOPLEFT", 0, y - 4)
@@ -332,7 +380,7 @@ function OptionsView.New(parent, width, extras)
     alwaysOn:SetJustifyH("LEFT")
     alwaysOn:SetWordWrap(true)
     alwaysOn:SetText(C.TEXT.FEATURES_ALWAYS_ON)
-    container:SetHeight(math.abs(y) + 60)
+    container:SetHeight(math.abs(y) + 4 + MeasureTextHeight(alwaysOn) + 24)
 
     set.container = container
     set.displayCard = displayCard

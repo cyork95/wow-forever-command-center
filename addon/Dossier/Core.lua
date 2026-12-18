@@ -97,6 +97,8 @@ local function InitializeDatabase()
 
     ns.state.selectedSections =
         ns.state.db.selectedSections or {}
+
+    ns:SeedDefaultPresets()
 end
 
 local function InitializeCommands()
@@ -511,6 +513,100 @@ function ns:GetPresetNames()
     table.sort(names)
 
     return names
+end
+
+local function FullSelection(order)
+    local selections = {}
+
+    for _, key in ipairs(order) do
+        selections[key] = true
+    end
+
+    return selections
+end
+
+local function NamedSelection(order, wanted)
+    local selections = FullSelection(order)
+
+    for key in pairs(selections) do
+        selections[key] = false
+    end
+
+    for _, key in ipairs(wanted) do
+        if selections[key] ~= nil then
+            selections[key] = true
+        end
+    end
+
+    return selections
+end
+
+-- Default presets (Fix 1, F3): seeded ONCE, on the very first 4.1 load.
+-- When the account-wide presets table is empty and the seeded flag is
+-- unset, three presets are stored and the flag is set. A table the user
+-- has emptied on purpose (flag set) is never re-seeded; a non-empty
+-- table only gains the flag. Seeded presets are ordinary presets after
+-- that: apply and delete them like any other.
+function ns:SeedDefaultPresets()
+    if type(DossierDB) ~= "table" then
+        return false
+    end
+
+    if DossierDB.presetsSeeded41 == true then
+        return false
+    end
+
+    local store = PresetStore()
+
+    if not store then
+        return false
+    end
+
+    local hasAny = false
+
+    for _ in pairs(store) do
+        hasAny = true
+        break
+    end
+
+    DossierDB.presetsSeeded41 = true
+
+    if hasAny then
+        return false
+    end
+
+    local constants = ns.constants or {}
+    local order = constants.SECTION_ORDER or {}
+
+    if #order == 0 then
+        return false
+    end
+
+    store["Full Report"] = FullSelection(order)
+
+    store["Character"] = NamedSelection(order, {
+        "location",
+        "character_stats",
+        "equipment",
+        "pet",
+        "reputations",
+        "currencies",
+        "skills",
+        "profession_details",
+        "talents",
+    })
+
+    store["Inventory"] = NamedSelection(order, {
+        "bags",
+        "bank",
+        "auction_prices",
+        "collections",
+        "collected_appearances",
+        "appearance",
+        "shopping_list",
+    })
+
+    return true
 end
 
 function ns:SavePreset(name, selections)

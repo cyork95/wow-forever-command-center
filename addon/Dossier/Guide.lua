@@ -25,7 +25,10 @@ copy it.
 
 The first time, one hint line says what to tick. It never shows again
 once an export exists. View last export re-opens the current
-character's most recent export text without making it again.
+character's most recent export text without making it again. Three
+default presets ship with the addon (Full Report, Character,
+Inventory); save your own beside them, and delete any preset,
+shipped or saved, when done.
 
 Open your bank and each profession window at least once per session. The game
 only lets addons read those while they are open, so Dossier keeps the last

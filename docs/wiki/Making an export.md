@@ -6,6 +6,8 @@ The report starts with `Exported By: Dossier` and a `Character: Name-Realm (Leve
 
 Name the current selection and press **Save preset** to reuse it in one click. Presets live on the account; applying one sets the current character's selection. **Delete** removes a preset.
 
+Three default presets ship with the addon, seeded once on the first 4.1 load: **Full Report** (every section on), **Character** (Location, Character Stats, Equipment, Combat pet, Reputations, Currencies, Skills, Profession Details, Talents), and **Inventory** (Bags, Bank, Auction prices, Collections, Appearances, Appearance (collected), Shopping list). They are ordinary presets afterwards: apply and delete them like any other. A preset list the user has emptied on purpose is never re-seeded.
+
 Paste one character per message. Each report has one character. Paste a new export when you want the assistant caught up. How to ask for a plan, a gear check, or a recap is on [[Using it with an AI]].
 
 The report includes your character name, realm, and gold. Paste it only where you are comfortable sharing that.

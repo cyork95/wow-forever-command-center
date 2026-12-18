@@ -380,7 +380,7 @@ C.TEXT = {
     BUTTON_PRESET_SAVE = "Save preset",
     BUTTON_PRESET_APPLY = "Apply",
     BUTTON_PRESET_DELETE = "Delete",
-    PRESET_EMPTY = "No presets yet. Tick a selection above, name it, and press Save preset to reuse it in one click.",
+    PRESET_EMPTY = "No presets yet. Tick a selection below, name it, and press Save preset to reuse it in one click.",
     PRESET_SAVED = "Preset saved: %s",
     PRESET_DELETED = "Preset deleted: %s",
     PRESET_APPLIED = "Preset applied: %s",
@@ -539,6 +539,27 @@ C.TOKENS_MEDIUM = 32000
 -- separately. Each slot renders only when its file loads.
 C.TEXTURE_EMBLEM = "Interface\\AddOns\\Dossier\\Textures\\emblem.tga"
 C.TEXTURE_WATERMARK = "Interface\\AddOns\\Dossier\\Textures\\watermark.tga"
+
+-- Sidebar tab icons (Fix 1, F2): the game's OWN icon textures, no shipped
+-- art files. Every path below was cross-checked against
+-- Interface\Icons references in addons installed in this client
+-- (Questie, Altoholic, OPie, Rarity, Spoken, ForeverStats). A tab whose
+-- texture fails to load falls back to its letter chip at runtime.
+C.TAB_ICONS = {
+    export = "Interface\\Icons\\INV_Misc_Note_01",
+    auction = "Interface\\Icons\\INV_Misc_Coin_01",
+    biography = "Interface\\Icons\\INV_Misc_Book_09",
+    kills = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
+    session = "Interface\\Icons\\INV_Misc_Coin_17",
+    mail = "Interface\\Icons\\INV_Letter_15",
+    lockouts = "Interface\\Icons\\INV_Misc_Key_03",
+    shopping = "Interface\\Icons\\INV_Misc_Bag_08",
+    tasks = "Interface\\Icons\\INV_Scroll_03",
+    notes = "Interface\\Icons\\INV_Misc_Note_03",
+    screenshots = "Interface\\Icons\\INV_Misc_Map02",
+    options = "Interface\\Icons\\INV_Misc_Gear_01",
+    help = "Interface\\ICONS\\INV_MISC_QUESTIONMARK",
+}
 
 C.EQUIPMENT_SLOTS = {
     { slotId = INVSLOT_HEAD, slotToken = "HeadSlot", label = "Head" },

@@ -1353,6 +1353,73 @@ do
     say(Theme.TryLoadTexture(stubMissing, "Interface\\AddOns\\Dossier\\Textures\\nope.tga", 36, 36) == nil, "missing art file resolves to nil")
     say(missingTexture.hidden == true, "missing art file stays hidden")
     say(Theme.TryLoadTexture({}, C.TEXTURE_EMBLEM, 36, 36) == nil, "slot without a texture factory resolves to nil")
+
+    -- Fix 1, F2: stock tab icon resolves, or the letter chip stays.
+    local function StubChipText()
+        return {
+            hidden = false,
+            Hide = function(self) self.hidden = true end,
+            Show = function(self) self.hidden = false end,
+        }
+    end
+    local function StubChip(failSet, noResolve)
+        return {
+            SetTexture = function(self, path)
+                if failSet then
+                    error("missing file")
+                end
+                self.path = path
+            end,
+            GetTexture = function(self)
+                if noResolve then
+                    return nil
+                end
+                return self.path
+            end,
+        }
+    end
+    local glyphA = StubChipText()
+    say(Theme.ApplyTabIcon(StubChip(false, false), glyphA, "Interface\\Icons\\INV_Misc_Note_01") == true, "resolving icon selected")
+    say(glyphA.hidden == true, "resolving icon hides the letter chip")
+    local glyphB = StubChipText()
+    say(Theme.ApplyTabIcon(StubChip(true, false), glyphB, "Interface\\Icons\\INV_Misc_Note_01") == false, "erroring texture falls back")
+    say(glyphB.hidden == false, "fallback keeps the letter chip")
+    local glyphC = StubChipText()
+    say(Theme.ApplyTabIcon(StubChip(false, true), glyphC, "Interface\\Icons\\INV_Misc_Note_01") == false, "unresolved texture falls back")
+    say(glyphC.hidden == false, "unresolved keeps the letter chip")
+    say(Theme.ApplyTabIcon(StubChip(false, false), StubChipText(), "") == false, "empty icon path falls back")
+    say(Theme.ApplyTabIcon(StubChip(false, false), nil, "Interface\\Icons\\INV_Misc_Note_01") == true, "icon works without a glyph")
+
+    -- Fix 1, F3: default presets seed once and never re-seed.
+    DossierDB = {}
+    say(NS:SeedDefaultPresets() == true, "first 4.1 load seeds defaults")
+    say(DossierDB.presetsSeeded41 == true, "seeding sets the stored flag")
+    local seededNames = NS:GetPresetNames()
+    say(#seededNames == 3, "three default presets seeded")
+    say(seededNames[1] == "Character" and seededNames[2] == "Full Report" and seededNames[3] == "Inventory", "default presets named")
+    local fullCount, fullTotal = 0, 0
+    for _, on in pairs(DossierDB.presets["Full Report"]) do
+        fullTotal = fullTotal + 1
+        if on then
+            fullCount = fullCount + 1
+        end
+    end
+    say(fullCount == #C.SECTION_ORDER and fullTotal == #C.SECTION_ORDER, "Full Report switches every section on")
+    say(DossierDB.presets["Character"].location == true, "Character preset keeps Location")
+    say(DossierDB.presets["Character"].bags == false, "Character preset leaves Bags off")
+    say(DossierDB.presets["Inventory"].bags == true, "Inventory preset keeps Bags")
+    say(DossierDB.presets["Inventory"].location == false, "Inventory preset leaves Location off")
+    say(NS:ApplyPreset("Character") == true, "seeded preset applies like any other")
+    say(NS:DeletePreset("Inventory") == true, "seeded preset deletes like any other")
+    say(NS:SeedDefaultPresets() == false, "second call never re-seeds")
+    say(NS:GetPresetNames()[1] == "Character", "no duplicate seeding")
+    DossierDB.presets = {}
+    say(NS:SeedDefaultPresets() == false, "user-emptied table never re-seeded")
+    say(#NS:GetPresetNames() == 0, "emptied table stays empty")
+    DossierDB = { presets = { Mine = { bags = true } } }
+    say(NS:SeedDefaultPresets() == false, "non-empty table not reseeded")
+    say(DossierDB.presetsSeeded41 == true, "flag set on non-empty table too")
+    say(DossierDB.presets["Mine"].bags == true, "user preset untouched")
 end
 
 print("HARNESS-RESULT passed=" .. checks.passed .. " failed=" .. checks.failed)

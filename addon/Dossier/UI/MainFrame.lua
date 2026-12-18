@@ -1044,9 +1044,11 @@ local function EnsureFrame()
             glyph = string.sub(label, 1, 1)
         end
 
+        local iconPath = C.TAB_ICONS and C.TAB_ICONS[tabId] or nil
+
         local tab = Theme.CreateTab(nav, label, function()
             MainFrame:SelectTab(tabId)
-        end, glyph)
+        end, glyph, iconPath)
         tab:SetHeight(28)
         MainFrame.tabs[tabId] = tab
 

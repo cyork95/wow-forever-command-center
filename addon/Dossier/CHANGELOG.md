@@ -44,6 +44,18 @@
   and an Export-tab watermark): each renders only when its file exists,
   and stays hidden without error when absent.
 
+- Fix pass 1 (Cody's in-game test): the Options page layout collapsed
+  because one cursor tracked both container and card coordinates — rows
+  landed on titles and on each other, cards and the scroll area sized
+  wrong, descriptions clipped, and piled toggles read as amber bars. The
+  layout now keeps strictly separate coordinate spaces with wrapped
+  descriptions and content-sized cards; keys, defaults, and behavior
+  unchanged. Sidebar tabs use the game's own icon textures with letter
+  chips as fallback. The export ships three default presets (Full
+  Report, Character, Inventory), seeded once on the first 4.1 load and
+  ordinary presets afterwards, and the preset empty-state copy points
+  below the bar where the cards are.
+
 ## 4.0.0
 
 - Auction House Advice (new Other-addons switch, default OFF): 7-day
