@@ -190,7 +190,7 @@ do
         if ok then
             say(string.find(output, "Recorded catches: 842", 1, true) ~= nil, "post-fix catches reads 842")
             say(string.find(output, "716641504673", 1, true) == nil, "post-fix export carries no absorbed timestamp")
-            say(string.find(output, "Exported By: Dossier 4.0.0", 1, true) ~= nil, "export header reads 4.0.0")
+            say(string.find(output, "Exported By: Dossier 4.1.0", 1, true) ~= nil, "export header reads 4.1.0")
         end
     end
 end
@@ -1164,10 +1164,44 @@ do
     -- Full-build integration: header lists the integration, version reads.
     NS.Companions:SetEnabled("auctionadvice", true)
     local dataOn = adviceNS:Collect()
-    local built = T:Build({ auction_advice = true }, { auction_advice = dataOn })
-    say(has(built, "Exported By: Dossier 4.0.0"), "built export carries version 4.0.0")
+    local built = T:Build({ auction_advice = true }, {
+        auction_advice = dataOn,
+        identity = NS.Data.CharacterStats:Identity(),
+    })
+    say(has(built, "Exported By: Dossier 4.1.0"), "built export carries version 4.1.0")
     say(has(built, "Other addons in this export: Auction House Advice"), "header lists the advice integration")
-    say(C.VERSION == "4.0.0", "C.VERSION reads 4.0.0")
+    say(has(built, "Character: Orinis Starhollow-Forever (Level 24 Hunter)"), "identity header rides along even with stats off")
+    say(C.VERSION == "4.1.0", "C.VERSION reads 4.1.0")
+
+    -- 4.1 WP7: the Auction House tab renders through the same renderer,
+    -- so its body golden-matches the export section on identical inputs.
+    local AV = NS.UI and NS.UI.AuctionView
+    say(AV ~= nil, "auction view loaded")
+    local noteA, bodyA = AV:BuildDisplayLines(T, dataA)
+    say(table.concat(bodyA, "\n") == outA, "tab body golden-matches the export section (full advice)")
+    say(type(noteA) == "string" and has(noteA, "Based on PriceTracker listed prices through 20"), "tab carries the data-through honesty note")
+    say(has(noteA, "listings, not confirmed sales"), "tab note keeps the listings caveat")
+    local noteC, bodyC = AV:BuildDisplayLines(T, dataC)
+    say(table.concat(bodyC, "\n") == outC, "tab body golden-matches the export section (thin advice)")
+
+    -- 4.1 WP7: the four explicit tab states.
+    local stateOn = AV:ResolveState()
+    say(stateOn == "data", "tab state is data with switch on and prices present")
+    NS.Companions:SetEnabled("auctionadvice", false)
+    say(AV:ResolveState() == "off", "tab state is off with the switch off")
+    NS.Companions:SetEnabled("auctionadvice", true)
+    local emptyDB = { version = 2, schema = 2, items = {} }
+    AUCTIONATOR_PRICETRACKER_DB = emptyDB
+    say(AV:ResolveState() == "nodata", "tab state is nodata with the switch on but no usable prices")
+    AUCTIONATOR_PRICETRACKER_DB = DB
+    local trackerLoaded = WOW_LOADED["Auctionator_PriceTracker"]
+    local auctioneerLoaded = WOW_LOADED["Auctionator"]
+    WOW_LOADED["Auctionator_PriceTracker"] = nil
+    WOW_LOADED["Auctionator"] = nil
+    say(AV:ResolveState() == "notracker", "tab state is no-tracker with PriceTracker absent")
+    WOW_LOADED["Auctionator_PriceTracker"] = trackerLoaded
+    WOW_LOADED["Auctionator"] = auctioneerLoaded
+    say(AV:ResolveState() == "data", "tab state returns to data with prices back")
 
     AUCTIONATOR_PRICETRACKER_DB = oldDB
     WOW_BAGS = oldBags
@@ -1176,6 +1210,149 @@ do
     NS.Data.ProfessionDetails = oldDetails
     NS.Data.Bank = oldBank
     NS.state.db = oldStateDB
+end
+
+print("== Phase F: 4.1 identity, skills, presets, recall, art ==")
+do
+    -- WP1: identity always in the header.
+    local ident = NS.Data.CharacterStats:Identity()
+    say(ident.fullName == "Orinis Starhollow-Forever", "identity carries the realm-qualified name")
+    say(ident.level == 24, "identity carries the level")
+    say(ident.class == "Hunter", "identity carries the class")
+    say(ident.realm == "Forever", "identity carries the realm")
+
+    local allOff = T:Build({}, { identity = NS.Data.CharacterStats:Identity() })
+    local headerLines = {}
+    for line in string.gmatch(allOff, "([^\n]*)\n?") do
+        table.insert(headerLines, line)
+    end
+    say(headerLines[1] == "Exported By: Dossier 4.1.0", "all-off export keeps the version header")
+    say(headerLines[2] == "Character: Orinis Starhollow-Forever (Level 24 Hunter)", "all-off export keeps the identity line")
+    say(string.find(allOff, "No export sections selected", 1, true) ~= nil, "all-off export keeps the nothing-selected note")
+
+    -- WP2: every skill category renders under its panel heading.
+    local function groupNames(data)
+        local names = {}
+        for _, group in ipairs(data.groups or {}) do
+            names[group.name] = group.entries or {}
+        end
+        return names
+    end
+
+    DOSSIER_SKILL_SCENARIO = "rogue"
+    local rogueData = NS.Data.Skills:Collect()
+    local rogueGroups = groupNames(rogueData)
+    say(rogueGroups["Professions"] ~= nil and #rogueGroups["Professions"] == 2, "rogue keeps both professions")
+    say(rogueGroups["Class Skills"] ~= nil, "rogue gains a Class Skills group")
+    local lockCount = 0
+    local lockLine = nil
+    for name, entries in pairs(rogueGroups) do
+        for _, entry in ipairs(entries or {}) do
+            if entry.name == "Lockpicking" then
+                lockCount = lockCount + 1
+                lockLine = name
+            end
+        end
+    end
+    say(lockCount == 1 and lockLine == "Class Skills", "lockpicking renders exactly once, under Class Skills")
+    say(rogueGroups["Languages"] == nil, "rogue with no languages emits no Languages group")
+    say(rogueGroups["Weapon Skills"] ~= nil, "rogue keeps Weapon Skills")
+    say(rogueGroups["Professions"] ~= nil and rogueGroups["Secondary Skills"] == nil, "covered groups are never duplicated")
+    local rogueFmt = {}
+    T:AddSkills(rogueFmt, rogueData)
+    local rogueOut = table.concat(rogueFmt, "\n")
+    say(string.find(rogueOut, "== Class Skills ==", 1, true) ~= nil, "class-skills subheading renders")
+    say(string.find(rogueOut, "Lockpicking 150/150", 1, true) ~= nil, "lockpicking line keeps the rank format")
+
+    DOSSIER_SKILL_SCENARIO = "linguist"
+    local lingData = NS.Data.Skills:Collect()
+    local lingGroups = groupNames(lingData)
+    say(lingGroups["Secondary Skills"] ~= nil, "linguist keeps Secondary Skills")
+    say(lingGroups["Languages"] ~= nil, "linguist gains a Languages group")
+    local compLine = nil
+    for _, entry in ipairs(lingGroups["Languages"] or {}) do
+        if entry.name == "Comprehension" then
+            compLine = entry
+        end
+    end
+    say(compLine ~= nil and compLine.rank == 5, "comprehension renders under Languages")
+    say(lingGroups["Class Skills"] == nil, "linguist with no class skills emits no Class Skills group")
+    local lingFmt = {}
+    T:AddSkills(lingFmt, lingData)
+    local lingOut = table.concat(lingFmt, "\n")
+    say(string.find(lingOut, "== Languages ==", 1, true) ~= nil, "languages subheading renders")
+    say(string.find(lingOut, "Comprehension 5/5", 1, true) ~= nil, "comprehension line keeps the rank format")
+    DOSSIER_SKILL_SCENARIO = nil
+
+    -- WP3 + WP8: presets round-trip; a 4.0.0 settings table loads identically.
+    DossierDB = { features = { kills = false } }
+    DossierDBChar = { selectedSections = { kills = false, bags = true } }
+    NS.state.db = DossierDBChar
+    NS.state.accountDb = DossierDB
+    local emptyPresets = NS:GetPresets()
+    local emptyCount = 0
+    for _ in pairs(emptyPresets) do
+        emptyCount = emptyCount + 1
+    end
+    say(emptyCount == 0, "4.0 table carries no presets")
+    say(NS:SavePreset("Raid", { bags = true, kills = false }) == true, "preset saves")
+    say(NS:SavePreset("", { bags = true }) == false, "blank preset name rejected")
+    say(NS:SavePreset("Bad", "nope") == false, "non-table preset rejected")
+    local presetNames = NS:GetPresetNames()
+    say(#presetNames == 1 and presetNames[1] == "Raid", "preset listed by name")
+    say(NS:ApplyPreset("Raid") == true, "preset applies")
+    local applied = NS:GetSelectedSections()
+    say(applied.bags == true and applied.kills == false, "applying sets the current selection")
+    say(NS:ApplyPreset("Missing") == false, "missing preset not applied")
+    say(NS:DeletePreset("Missing") == false, "missing preset not deleted")
+    say(NS:DeletePreset("Raid") == true, "preset deletes")
+    say(#NS:GetPresetNames() == 0, "preset list empty after delete")
+    say(DossierDB.features.kills == false, "settings carry over: features untouched")
+    say(DossierDB.presets ~= nil, "presets live on the account table")
+
+    -- WP10: last-export recall and first-run memory.
+    NS.state.lastExport = nil
+    NS.state.db.lastExport = nil
+    say(NS:GetLastExport() == nil, "no last export on a fresh character")
+    say(NS:SetLastExport("") == false, "blank text not stored as last export")
+    say(NS:SetLastExport("Exported By: Dossier 4.1.0") == true, "last export stores")
+    say(NS:GetLastExport() == "Exported By: Dossier 4.1.0", "last export re-opens exactly")
+    NS.state.hasCreatedExport = nil
+    NS.state.db.hasCreatedExport = nil
+    say(NS:HasCreatedExport() == false, "fresh character has not created an export")
+    NS:MarkExportCreated()
+    say(NS:HasCreatedExport() == true, "first export clears the hint forever")
+
+    -- WP11: art slots hide without error when the file is absent.
+    local Theme = NS.Theme
+    say(Theme ~= nil, "theme module loaded")
+    local shownTexture = {
+        hidden = true,
+        SetSize = function() end,
+        Hide = function(self) self.hidden = true end,
+        Show = function(self) self.hidden = false end,
+        SetTexture = function(self, path) self.path = path end,
+        GetTexture = function(self) return self.path end,
+    }
+    local stubParent = {
+        CreateTexture = function() return shownTexture end,
+    }
+    local emblem = Theme.TryLoadTexture(stubParent, C.TEXTURE_EMBLEM, 36, 36)
+    say(emblem ~= nil and shownTexture.hidden == false, "present art file loads into the slot")
+    local missingTexture = {
+        hidden = true,
+        SetSize = function() end,
+        Hide = function(self) self.hidden = true end,
+        Show = function(self) self.hidden = false end,
+        SetTexture = function() error("missing file") end,
+        GetTexture = function() return nil end,
+    }
+    local stubMissing = {
+        CreateTexture = function() return missingTexture end,
+    }
+    say(Theme.TryLoadTexture(stubMissing, "Interface\\AddOns\\Dossier\\Textures\\nope.tga", 36, 36) == nil, "missing art file resolves to nil")
+    say(missingTexture.hidden == true, "missing art file stays hidden")
+    say(Theme.TryLoadTexture({}, C.TEXTURE_EMBLEM, 36, 36) == nil, "slot without a texture factory resolves to nil")
 end
 
 print("HARNESS-RESULT passed=" .. checks.passed .. " failed=" .. checks.failed)

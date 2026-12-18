@@ -19,8 +19,13 @@ copy it.
 -----------------
 1. Type /dossier, or left-click the Dossier minimap button.
 2. On the Export tab, tick the sections you want. Select All is a good start.
+   Name the selection and press Save preset to reuse it in one click.
 3. Press Create Export. The text is already selected.
 4. Press Ctrl+C, then paste it into your AI chat with Ctrl+V.
+
+The first time, one hint line says what to tick. It never shows again
+once an export exists. View last export re-opens the current
+character's most recent export text without making it again.
 
 Open your bank and each profession window at least once per session. The game
 only lets addons read those while they are open, so Dossier keeps the last
@@ -31,7 +36,12 @@ those addons are loaded.
 
 The window lists a tab for each part that is switched on:
 
-- Export: the sections, grouped into cards, and the Create Export button
+- Export: the sections, grouped into cards with each section's token
+  size, a preset bar to save and reuse selections, the amber Create
+  Export button, and View last export
+- Auction House: the same Auction House Advice the export computes, with
+  a Refresh button; it says plainly when the Advice switch is off,
+  PriceTracker is missing, or there is not enough data yet
 - Biography: your timeline, 40 lines per page
 - Kills: creatures you have killed. Rare names are gold, with their drops when you select one
 - Session: the live timer, with previous sessions below
@@ -41,8 +51,8 @@ The window lists a tab for each part that is switched on:
 - Tasks: things to finish each day, week, month, or year, or just once, plus a window for this zone
 - Notes: a pad of boxes you can write, edit, and delete
 - Screenshotter: automatic screenshots at big moments
-- Options: the minimap icon, item stats, detailed export, and a switch for
-  each part of Dossier
+- Options: Display, Core sections, Other addons, and Auction House switch
+  groups, with styled on/off toggles
 - Help: this guide
 
 A feature you turn off on the Options tab also hides its tab. The same
@@ -52,6 +62,8 @@ options are in the game's Settings, under AddOns > Dossier.
 2. Commands
 -----------
 /dossier             Open the Dossier window
+/dossier export      Open the Export tab
+/dossier auction     Open the Auction House tab
 /dossier bio         Open the Biography tab
 /dossier kills       Open the Kills tab
 /dossier session     Open the Session tab
@@ -70,14 +82,16 @@ options are in the game's Settings, under AddOns > Dossier.
 /dossier off kills   Turn a feature off (bio, kills, session, mail,
                      lockouts, tasks, notes, shop, shots)
 /dossier on kills    Turn it back on
-/dossier help        Open this guide
+/dossier help        Print these commands, and open this guide
 
 Right-click the minimap button to show or hide the live session panel.
 
 
 3. What the report contains
 ---------------------------
-The report starts with "Exported By: Dossier" and then one block per section:
+The report starts with "Exported By: Dossier" and a "Character:
+Name-Realm (Level N Class)" identity line that is always there, even
+with every section switched off, and then one block per section:
 
 - Location: zone, subzone, map, coordinates, hearthstone
 - Character Stats: name-realm, level, race, class, XP, health, stats, ratings
@@ -96,7 +110,9 @@ The report starts with "Exported By: Dossier" and then one block per section:
   window, such as deaths, gold acquired, and quests completed. Only
   statistics with a value are listed, grouped by category.
 - Quests in your log and completed quests
-- Skills, Profession Details (saved copy), Talents, Spellbook
+- Skills (every skill category the panel shows: Professions, Secondary
+  Skills, Class Skills, Languages, and the rest), Profession Details
+  (saved copy), Talents, Spellbook
 - Biography: the timeline described below
 - Gold for the last 7 days, saved reputation standings, profession ranks, and rares, when Journalator, Altoholic, or those switches are on
 - AddOns: every installed addon and whether it loaded
@@ -295,15 +311,16 @@ character data another addon has already saved, such as a bank copy, a
 recipe list, Journalator's gold log, or Altoholic's reputation, and fold
 that into the normal report. Profession ranks from Altoholic show on the
 site. Questie's journey for this character can join the report as Quest
-history, with its own switch on the same tab. PriceTracker can add Auction
+history, with its own switch under Other addons. PriceTracker can add Auction
 prices for what you hold, Kerzo's Gold Tracker can add a Gold tracker,
 Total RP 3 can add your linked Roleplay profile, AllTheThings can add a
 Collection summary, TheFishingLog can add a Fishing log, and
 ForeverDungeonJournal can add a Dungeon journal, each with its own switch
-on the same tab. PriceTracker's data can also feed Auction House Advice
-(default off, its own switch): item by item, what to sell on the auction
-house this week, what to sell to a vendor, and what to keep, plus
-convert-before-selling and expected disenchant value. It is advisory text
+under Other addons. PriceTracker's data can also feed Auction House Advice
+(default off, its own switch under Auction House): item by item, what to
+sell on the auction house this week, what to sell to a vendor, and what
+to keep, plus convert-before-selling and expected disenchant value, also
+shown on the Auction House tab. It is advisory text
 only: it never posts auctions, moves items, or touches the auction house
 UI, and it needs several days of PriceTracker data before its advice is
 well-founded. Turning it off stops those reads. Saved data stays.
@@ -311,16 +328,25 @@ well-founded. Turning it off stops those reads. Saved data stays.
 
 11. Options
 -----------
-The Options tab has two parts. The same options are in the game's Settings,
+The Options tab has four groups. The same options are in the game's Settings,
 under AddOns > Dossier (/dossier settings), with an Open Dossier button.
 
-General, saved for each character: show the minimap icon, item stats in
+Display, saved for each character: show the minimap icon, item stats in
 bags and bank, detailed export (item, spell, and quest IDs, much larger),
 and a Reload UI button.
 
-Features, for every character on your account: every part of Dossier can be
+Core sections, for every character on your account: every part of Dossier can be
 turned off here, or with /dossier off and /dossier on. The switches are
-Biography, Kills, Session, Mail, Lockouts, Tasks, Notes, Shopping list, Combat pet, Screenshotter, and Other addons.
+Biography, Kills, Session, Mail, Lockouts, Tasks, Notes, Shopping list, Combat pet, and Screenshotter.
+
+Other addons: the Other addons master switch (every character on the
+account) plus one switch per companion addon that is loaded
+(Auctionator, PriceTracker, Questie, and the rest), saved for each
+character. Auction House is its own group:
+the Auction House Advice switch, default off.
+
+Grouping is presentation only: no switch was renamed and no default
+changed, so an older setup loads exactly as it was.
 
 A feature that is off stops recording and running completely. Its tab is
 hidden, its section on the Export tab is greyed out with "(off)" and left
@@ -365,7 +391,8 @@ The user pastes a text report made in game with /dossier.
 
 ## Check the paste
 
-- It must contain a "Character: Name-Realm" line. If it does not, ask the
+- It must start with "Exported By: Dossier" and a "Character: Name-Realm
+  (Level N Class)" identity line. If it does not, ask the
   user to run /dossier, press Create Export, and paste the whole text.
 - One report is one character. If there are two "Exported By:" lines,
   treat each block as its own character.
@@ -383,9 +410,10 @@ file exists. Keep older files; they are the history.
 - Level, zone, gold, and XP come from "Character Stats:" and "Location:".
 - Gear is under "Equipment:", one line per slot with item level, quality,
   and stats.
-- Professions are under "Skills:" and "Profession Details:". Learned
-  recipes are grouped by difficulty color: Orange and Yellow still give
-  skill-ups, Green rarely, Grey never.
+- Professions are under "Skills:" (with Class Skills, Languages, and the
+  other panel categories as their own subsections) and "Profession
+  Details:". Learned recipes are grouped by difficulty color: Orange and
+  Yellow still give skill-ups, Green rarely, Grey never.
 - The "Biography:" section is a dated timeline. Each line is
   "HH:MM event". Use it to see what happened since the last report:
   levels gained, deaths, new zones, quests turned in, profession gains.
@@ -419,8 +447,8 @@ file exists. Keep older files; they are the history.
   summary:", "Fishing log:", "Dungeon journal:". A section that is
   missing means its switch is off, its addon is not loaded, or it has
   nothing recorded.
-- "Auction House Advice:" appears only when its switch (Other addons tab,
-  default off) is on and PriceTracker has data: per-item sell/vendor/keep
+- "Auction House Advice:" appears only when its switch (Options, under
+  Auction House, default off) is on and PriceTracker has data: per-item sell/vendor/keep
   advice from 7-day listed-price averages, convert-before-selling, and
   expected disenchant value. Listed prices are never confirmed sales;
   "est. sold/day" is inferred from listed-quantity changes; expected

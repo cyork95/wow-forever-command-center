@@ -1,5 +1,49 @@
 # Changelog
 
+## 4.1.0 — "The Beautify Update"
+
+- The redesign: the main window keeps the game's own look, with the
+  character's portrait, name, level, class, and realm in the header band,
+  icon sidebar tabs (including the new Auction House tab), and a status
+  footer with the addon version and the last export's token size. The
+  Export tab has a preset bar on top and section cards showing each
+  section's token size; Create Export is the amber action. Section
+  switches on the Options tab are styled toggles, grouped with plain
+  labels. Suggested by user_uiufuh50g5zpv9a6, who also reported the name
+  and Lockpicking issues below.
+- Export presets: save the current section selection as a named group,
+  apply it in one click, delete it when done. Presets live on the
+  account; applying one sets the current character's selection. No
+  pre-made presets ship with opinions attached — the list starts empty.
+- The Auction House tab shows the same Auction House Advice the export
+  computes, from the same numbers: Sell on the Auction House, Sell to a
+  Vendor, Keep/Hold, Convert before selling, Disenchant instead, and Buy
+  to disenchant, with the listings-not-sales honesty labels intact. It
+  refreshes when the tab opens and on the Refresh button, never live,
+  and says plainly when the Advice switch is off, PriceTracker is
+  missing, or there is not enough data yet.
+- Settings are grouped: Display, Core sections, Other addons (the
+  integration switches together again), and Auction House. Nothing was
+  renamed and no defaults changed — a 4.0.0 setup loads exactly as it was.
+- The minimap button registers through LibDBIcon-1.0 when it is present,
+  so button-bag addons can collect it. Clicks are unchanged (left opens
+  the panel, right toggles the kill panel), and the same toggle and
+  per-character angle are reused.
+- The export header always carries the character's name, level, class,
+  and realm now, even with every section switched off. Reported by
+  user_uiufuh50g5zpv9a6: the name used to ride only with Character Stats.
+- Skills completeness: the export lists every skill category the client
+  panel shows, under its own heading — Class Skills (Lockpicking on
+  rogues, reported by user_uiufuh50g5zpv9a6), Languages, and the rest —
+  in the same line style as Professions and Secondary Skills.
+- Usability: a first export lands on the Export tab with one hint line
+  that never shows again once an export exists; "View last export"
+  re-opens the current character's most recent export text without
+  regenerating it; /dossier help prints the slash commands.
+- Two small art slots wait for owner-approved textures (a header emblem
+  and an Export-tab watermark): each renders only when its file exists,
+  and stays hidden without error when absent.
+
 ## 4.0.0
 
 - Auction House Advice (new Other-addons switch, default OFF): 7-day

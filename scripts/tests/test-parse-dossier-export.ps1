@@ -123,6 +123,37 @@ try {
   $synPrivRaw = Get-Content -Raw (Join-Path (Join-Path $synDir "private") "characters.json")
   Assert ($synPrivRaw -notmatch "Journey events") "quest history not ingested into private canonical (Questie SV owns it)"
 
+  # 4.1 identity header: name/level/class/realm parse from the header line
+  # when the Character Stats section is switched off; new skill category
+  # lines are tolerated (export-only until the owner says otherwise).
+  $headDir = Join-Path $tmp "headnew"
+  New-Item -ItemType Directory -Force -Path $headDir | Out-Null
+  $headExport = Join-Path $headDir "headlin-export.txt"
+  $headText = @(
+    "Exported By: Dossier 4.1.0",
+    "Character: Headlin Testmend-Fixture (Level 26 Druid)",
+    "Location:",
+    "Zone: Elwynn Forest",
+    "Currencies:",
+    "Gold: 5g 0s 0c",
+    "Skills:",
+    "== Class Skills ==",
+    "Lockpicking 150/150",
+    "== Languages ==",
+    "Comprehension 5/5"
+  ) -join "`n"
+  [System.IO.File]::WriteAllText($headExport, $headText + "`n", $noBom)
+  [System.IO.File]::WriteAllText((Join-Path $headDir "roster.json"), '[{"id":"headlin-test","name":"Headlin Testmend"}]', $noBom)
+  $headOut = Join-Path $headDir "public.json"
+  & powershell -NoProfile -File $parser -ExportPath $headExport -PrivateDir (Join-Path $headDir "private") -PublicPath $headOut -RosterPath (Join-Path $headDir "roster.json") | Out-Host
+  $headPriv = Get-Content -Raw (Join-Path (Join-Path $headDir "private") "characters.json") | ConvertFrom-Json
+  $hc = $headPriv.characters[0]
+  Assert ($hc.name -eq "Headlin") "identity fallback parses the name"
+  Assert ($hc.realm -eq "Fixture") "identity fallback parses the realm"
+  Assert ($hc.level -eq 26) "identity fallback parses the level"
+  Assert ($hc.className -eq "Druid") "identity fallback parses the class"
+  Assert (@($hc.professions).Count -eq 0) "new skill categories stay export-only"
+
   # New-shape sections (4.0+): wrapped addons comma list and rolled-up
   # biography days. Timestamped lines still parse; rollup lines carry no
   # timestamp and stay out of canonical biography (flagged consequence).
