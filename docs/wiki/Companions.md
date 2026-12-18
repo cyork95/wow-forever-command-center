@@ -29,7 +29,7 @@ Until Dossier has saved the bank itself, the Bank section can use Syndicator's c
 
 ## Auction House Advice
 
-This is the opt-in section fed by PriceTracker data (its own switch under Other addons, default OFF). With the switch off, PriceTracker absent, or no usable price data, the section is omitted entirely and the rest of the export reads exactly as it would without it.
+This is the opt-in section fed by PriceTracker data (its own switch under Options, in the Auction House group, default OFF). With the switch off, PriceTracker absent, or no usable price data, the section is omitted entirely and the rest of the export reads exactly as it would without it. The same advice shows on the Auction House tab in the main window, with a Refresh button; the tab says plainly which of the three cases holds.
 
 Each held item lands in exactly one bucket: **Sell on the Auction House** (the 7-day listed-price average, net of the 5% auction cut, beats the vendor price by at least 10% with recent data and estimated sales), **Sell to a Vendor** (the net average is at or below the vendor price, or there are no recent listings), or **Keep / Hold** (with the reason: trending up, too little history, or listed but with no estimated sales). PriceTracker records listed prices, not sales, and the section says so; wording never claims sales volume or speed. "Est. sold/day" is inferred from day-to-day changes in listed quantity, not a record of actual sales.
 

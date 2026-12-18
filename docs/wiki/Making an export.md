@@ -1,8 +1,12 @@
 # Making an export
 
-The Export tab is the report. Tick the sections you want and press **Create Export**. The text is already selected, so Ctrl+C copies it.
+The Export tab is the report. Tick the sections you want and press **Create Export**. The text is already selected, so Ctrl+C copies it. The first time, one hint line says what to tick; it never shows again once an export exists. **View last export** re-opens the current character's most recent export text without making it again.
 
-The report starts with `Exported By: Dossier` and then one block per section you left ticked. Sections you leave unticked are absent. A feature that is switched off is greyed with `(off)` and left out. See [[Options]].
+The report starts with `Exported By: Dossier` and a `Character: Name-Realm (Level N Class)` identity line that is always there, even with every section switched off, and then one block per section you left ticked. Sections you leave unticked are absent. A feature that is switched off is greyed with `(off)` and left out. See [[Options]].
+
+Name the current selection and press **Save preset** to reuse it in one click. Presets live on the account; applying one sets the current character's selection. **Delete** removes a preset.
+
+Three default presets ship with the addon, seeded once on the first 4.1 load: **Full Report** (every section on), **Character** (Location, Character Stats, Equipment, Combat pet, Reputations, Currencies, Skills, Profession Details, Talents), and **Inventory** (Bags, Bank, Auction prices, Collections, Appearances, Appearance (collected), Shopping list). They are ordinary presets afterwards: apply and delete them like any other. A preset list the user has emptied on purpose is never re-seeded.
 
 Paste one character per message. Each report has one character. Paste a new export when you want the assistant caught up. How to ask for a plan, a gear check, or a recap is on [[Using it with an AI]].
 
@@ -43,7 +47,7 @@ The report includes your character name, realm, and gold. Paste it only where yo
 
 ### Abilities
 
-- **Skills.** Profession ranks.
+- **Skills.** Every skill category the panel shows: Professions, Secondary Skills, Class Skills, Languages, and the rest.
 - **Profession Details.** The saved recipe list. Learned recipes are grouped by difficulty color: Orange and Yellow still give skill-ups, Green rarely, Grey does not.
 - **Talents.**
 - **Spellbook.**

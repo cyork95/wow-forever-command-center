@@ -1,5 +1,65 @@
 # Changelog
 
+## 4.1.0 — "The Beautify Update"
+
+- The redesign: the main window keeps the game's own look, with the
+  character's portrait, name, level, class, and realm in the header band,
+  icon sidebar tabs (including the new Auction House tab), and a status
+  footer with the addon version and the last export's token size. The
+  Export tab has a preset bar on top and section cards showing each
+  section's token size; Create Export is the amber action. Section
+  switches on the Options tab are styled toggles, grouped with plain
+  labels. Suggested by user_uiufuh50g5zpv9a6, who also reported the name
+  and Lockpicking issues below.
+- Export presets: save the current section selection as a named group,
+  apply it in one click, delete it when done. Presets live on the
+  account; applying one sets the current character's selection. Three
+  defaults ship (Full Report, Character, Inventory), seeded once on the
+  first 4.1 load and ordinary presets afterwards.
+- The Auction House tab shows the same Auction House Advice the export
+  computes, from the same numbers: Sell on the Auction House, Sell to a
+  Vendor, Keep/Hold, Convert before selling, Disenchant instead, and Buy
+  to disenchant, with the listings-not-sales honesty labels intact. It
+  refreshes when the tab opens and on the Refresh button, never live,
+  and says plainly when the Advice switch is off, PriceTracker is
+  missing, or there is not enough data yet.
+- Settings are grouped: Display, Core sections, Other addons (the
+  integration switches together again), and Auction House. Nothing was
+  renamed and no defaults changed — a 4.0.0 setup loads exactly as it was.
+- The minimap button registers through LibDBIcon-1.0 when it is present,
+  so button-bag addons can collect it. Clicks are unchanged (left opens
+  the panel, right toggles the kill panel), and the same toggle and
+  per-character angle are reused.
+- The export header always carries the character's name, level, class,
+  and realm now, even with every section switched off. Reported by
+  user_uiufuh50g5zpv9a6: the name used to ride only with Character Stats.
+- Skills completeness: the export lists every skill category the client
+  panel shows, under its own heading — Class Skills (Lockpicking on
+  rogues, reported by user_uiufuh50g5zpv9a6), Languages (Comprehension),
+  and the rest — in the same line style as Professions and Secondary
+  Skills.
+- Usability: a first export lands on the Export tab with one hint line
+  that never shows again once an export exists; "View last export"
+  re-opens the current character's most recent export text without
+  regenerating it; /dossier help prints the slash commands, and
+  /dossier export and /dossier auction jump straight to their tabs.
+- Signature art, placed from Cody-approved textures: the header emblem
+  and the Export-tab watermark ship in the addon's Textures folder and
+  render through the load-safe slots (still hidden without error if the
+  files are ever absent).
+
+- Fix pass 1 (Cody's in-game test): the Options page layout collapsed
+  because one cursor tracked both container and card coordinates — rows
+  landed on titles and on each other, cards and the scroll area sized
+  wrong, descriptions clipped, and piled toggles read as amber bars. The
+  layout now keeps strictly separate coordinate spaces with wrapped
+  descriptions and content-sized cards; keys, defaults, and behavior
+  unchanged. Sidebar tabs use the game's own icon textures with letter
+  chips as fallback. The export ships three default presets (Full
+  Report, Character, Inventory), seeded once on the first 4.1 load and
+  ordinary presets afterwards, and the preset empty-state copy points
+  below the bar where the cards are.
+
 ## 4.0.0
 
 - Auction House Advice (new Other-addons switch, default OFF): 7-day

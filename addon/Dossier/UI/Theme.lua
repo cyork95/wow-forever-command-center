@@ -21,8 +21,17 @@ Theme.COLORS = {
     muted = { 0.58, 0.63, 0.67, 1 },
     disabled = { 0.36, 0.39, 0.42, 1 },
     warning = { 0.95, 0.74, 0.30, 1 },
+    amber = { 0.95, 0.74, 0.30, 1 },
     danger = { 0.95, 0.42, 0.36, 1 },
     dark = { 0.04, 0.05, 0.06, 1 },
+}
+
+-- Stock game fonts only. Nothing here loads a file.
+Theme.FONTS = {
+    display = "GameFontNormalLarge",
+    title = "GameFontNormal",
+    body = "GameFontHighlight",
+    small = "GameFontHighlightSmall",
 }
 
 Theme.HEADER_HEIGHT = 56
@@ -244,9 +253,9 @@ local BUTTON_STYLES = {
         text = "text",
     },
     primary = {
-        background = "accent",
-        hover = "accent",
-        border = "accent",
+        background = "amber",
+        hover = "amber",
+        border = "amber",
         hoverBorder = "text",
         text = "dark",
     },
@@ -393,7 +402,51 @@ function Theme.CreateSlider(parent, width, minValue, maxValue, step, onChange)
     return slider
 end
 
-function Theme.CreateTab(parent, label, onClick)
+-- Sidebar tab with an icon plus label. A stock game texture is used when
+-- iconPath resolves (Fix 1, F2); otherwise the tab keeps its letter chip
+-- (glyph drawn in a stock font), so a tab never shows a missing-texture
+-- box. Returns true when the icon texture resolved.
+function Theme.ApplyTabIcon(chip, chipText, iconPath)
+    if type(iconPath) ~= "string"
+        or iconPath == ""
+        or chip == nil
+        or type(chip.SetTexture) ~= "function"
+    then
+        return false
+    end
+
+    local ok = pcall(chip.SetTexture, chip, iconPath)
+
+    if not ok then
+        return false
+    end
+
+    local resolved = nil
+
+    if type(chip.GetTexture) == "function" then
+        local gotOk, value = pcall(chip.GetTexture, chip)
+
+        if gotOk then
+            resolved = value
+        end
+    end
+
+    if resolved == nil
+        or (type(resolved) == "string" and resolved == "")
+    then
+        return false
+    end
+
+    if chipText ~= nil
+        and type(chipText.Hide) == "function"
+    then
+        chipText:Hide()
+    end
+
+    return true
+end
+
+function Theme.CreateTab(parent, label, onClick, glyph, iconPath)
     local tab = CreateFrame("Button", nil, parent)
     tab:SetHeight(32)
 
@@ -411,14 +464,28 @@ function Theme.CreateTab(parent, label, onClick)
     bar:SetVertexColor(Theme.Color("accent"))
     bar:Hide()
 
+    local chip = tab:CreateTexture(nil, "ARTWORK")
+    chip:SetTexture(FLAT)
+    chip:SetSize(20, 20)
+    chip:SetPoint("LEFT", 8, 0)
+    chip:SetVertexColor(Theme.Color("header"))
+
+    local chipText = Theme.CreateText(tab, Theme.FONTS.title, "muted")
+    chipText:SetPoint("LEFT", 8, 0)
+    chipText:SetSize(20, 20)
+    chipText:SetJustifyH("CENTER")
+    chipText:SetJustifyV("MIDDLE")
+    chipText:SetText(glyph or "")
+
     local text = Theme.CreateText(tab, "GameFontHighlight", "muted")
-    text:SetPoint("LEFT", 14, 0)
+    text:SetPoint("LEFT", 32, 0)
     text:SetPoint("RIGHT", -10, 0)
     text:SetJustifyH("LEFT")
     text:SetJustifyV("MIDDLE")
     text:SetText(label or "")
 
     tab.selected = false
+    tab.iconLoaded = Theme.ApplyTabIcon(chip, chipText, iconPath)
 
     function tab:SetSelected(selected)
         self.selected = selected == true
@@ -426,10 +493,26 @@ function Theme.CreateTab(parent, label, onClick)
         if self.selected then
             background:Show()
             bar:Show()
+
+            if self.iconLoaded then
+                chip:SetVertexColor(Theme.Color("text"))
+            else
+                chip:SetVertexColor(Theme.Color("accent"))
+            end
+
+            chipText:SetTextColor(Theme.Color("dark"))
             text:SetTextColor(Theme.Color("text"))
         else
             background:Hide()
             bar:Hide()
+
+            if self.iconLoaded then
+                chip:SetVertexColor(Theme.Color("muted"))
+            else
+                chip:SetVertexColor(Theme.Color("header"))
+            end
+
+            chipText:SetTextColor(Theme.Color("muted"))
             text:SetTextColor(Theme.Color("muted"))
         end
     end
@@ -450,6 +533,178 @@ function Theme.CreateTab(parent, label, onClick)
     tab.label = text
 
     return tab
+end
+
+-- Styled on/off switch. Same contract as a checkbox (GetChecked,
+-- SetChecked, Enable, Disable, IsEnabled, label) so panel code can use
+-- either widget.
+function Theme.CreateToggle(parent, label, onClick)
+    local toggle = CreateFrame("Button", nil, parent, BACKDROP_TEMPLATE)
+    toggle:SetSize(40, 18)
+    Theme.ApplyBackdrop(toggle, "dark", "border")
+
+    local knob = toggle:CreateTexture(nil, "ARTWORK")
+    knob:SetTexture(FLAT)
+    knob:SetSize(12, 12)
+
+    local text = Theme.CreateText(toggle, "GameFontHighlightSmall", "text")
+    text:SetPoint("LEFT", toggle, "RIGHT", 8, 0)
+    text:SetJustifyV("MIDDLE")
+    text:SetText(label or "")
+    toggle.label = text
+
+    toggle.checked = false
+    toggle.dossierDisabled = false
+
+    local function Paint(self)
+        if self.dossierDisabled then
+            knob:SetPoint("LEFT", 3, 0)
+            knob:SetVertexColor(Theme.Color("disabled"))
+            Theme.SetBorderColor(self, "card")
+            text:SetTextColor(Theme.Color("disabled"))
+        elseif self.checked then
+            knob:SetPoint("RIGHT", -3, 0)
+            knob:SetVertexColor(Theme.Color("amber"))
+            Theme.SetBorderColor(self, "amber")
+            text:SetTextColor(Theme.Color("text"))
+        else
+            knob:SetPoint("LEFT", 3, 0)
+            knob:SetVertexColor(Theme.Color("muted"))
+            Theme.SetBorderColor(self, "border")
+            text:SetTextColor(Theme.Color("text"))
+        end
+    end
+
+    toggle:SetScript("OnClick", function(self)
+        if self.dossierDisabled then
+            return
+        end
+
+        self.checked = not self.checked
+        Paint(self)
+
+        if onClick then
+            onClick(self)
+        end
+    end)
+
+    toggle:SetScript("OnEnter", function(self)
+        if not self.dossierDisabled then
+            Theme.SetBorderColor(self, "accent")
+        end
+    end)
+
+    toggle:SetScript("OnLeave", function(self)
+        Paint(self)
+    end)
+
+    function toggle:GetChecked()
+        return self.checked == true
+    end
+
+    function toggle:SetChecked(value)
+        self.checked = value == true
+        Paint(self)
+    end
+
+    function toggle:IsEnabled()
+        return self.dossierDisabled ~= true
+    end
+
+    local nativeEnable = toggle.Enable
+    local nativeDisable = toggle.Disable
+
+    function toggle:Enable()
+        if type(nativeEnable) == "function" then
+            nativeEnable(self)
+        end
+
+        self.dossierDisabled = false
+        Paint(self)
+    end
+
+    function toggle:Disable()
+        if type(nativeDisable) == "function" then
+            nativeDisable(self)
+        end
+
+        self.dossierDisabled = true
+        Paint(self)
+    end
+
+    local labelWidth = math.max(text:GetStringWidth() or 0, 60)
+    toggle:SetHitRectInsets(0, -(labelWidth + 12), -2, -2)
+
+    Paint(toggle)
+
+    return toggle
+end
+
+-- Shows the player's portrait on a texture, or false when the client
+-- cannot (caller falls back to the addon logo).
+function Theme.SetPortrait(texture, unit)
+    if texture == nil
+        or type(SetPortraitTexture) ~= "function"
+    then
+        return false
+    end
+
+    local ok = pcall(SetPortraitTexture, texture, unit or "player")
+
+    return ok == true
+end
+
+-- Optional art slot (WP11): references a texture file only when it loads.
+-- A missing file stays hidden: no error, no placeholder, no broken image.
+-- Returns the texture, or nil when the file is absent or unloadable.
+function Theme.TryLoadTexture(parent, texturePath, width, height)
+    if type(texturePath) ~= "string"
+        or texturePath == ""
+        or type(parent) ~= "table"
+        or type(parent.CreateTexture) ~= "function"
+    then
+        return nil
+    end
+
+    local texture = parent:CreateTexture(nil, "ARTWORK")
+
+    if texture == nil
+        or type(texture.SetSize) ~= "function"
+        or type(texture.SetTexture) ~= "function"
+    then
+        return nil
+    end
+
+    texture:SetSize(width or 32, height or 32)
+    texture:Hide()
+
+    local ok = pcall(texture.SetTexture, texture, texturePath)
+
+    if not ok then
+        texture:Hide()
+        return nil
+    end
+
+    local resolved = nil
+
+    if type(texture.GetTexture) == "function" then
+        local gotOk, value = pcall(texture.GetTexture, texture)
+
+        if gotOk then
+            resolved = value
+        end
+    end
+
+    if resolved == nil
+        or (type(resolved) == "string" and resolved == "")
+    then
+        texture:Hide()
+        return nil
+    end
+
+    texture:Show()
+
+    return texture
 end
 
 function Theme.CreateCard(parent, title)

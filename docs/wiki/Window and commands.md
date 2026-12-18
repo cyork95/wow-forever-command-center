@@ -6,19 +6,22 @@ Type `/dossier` or left-click the minimap button to open the window. Right-click
 
 ## Tabs
 
-The window has nine tabs down the left side. A feature you turn off on the Options tab also hides its tab. Export, Help, and Options stay.
+The header band always says whose dossier it is: portrait, name, level, class, and realm. The tabs down the left side have icons plus labels. A feature you turn off on the Options tab also hides its tab. Export, Auction House, Help, and Options stay.
 
 | Tab | What it is |
 | --- | --- |
-| Export | The report sections, grouped into cards, and **Create Export** |
+| Export | The report sections, grouped into cards with token sizes, a preset bar, and **Create Export** |
+| Auction House | The same Auction House Advice the export computes, with **Refresh** |
 | Biography | Your timeline, 40 lines per page |
 | Kills | Every creature you have killed, with drops and gold |
 | Session | The timer, this session's rates, and the live panel options |
 | Shopping | Items and recipes you plan to gather or buy |
 | Screenshotter | Automatic screenshots at big moments |
 | Ledger, Mail, Professions, Lockouts, Tasks, Quests | Gold, letters, skills, instances, tasks, and completed quests |
-| Options | Minimap icon, item stats, detailed export, and a switch for each part |
+| Options | Display, Core sections, Other addons, and Auction House switch groups |
 | Help | The in-game guide, and **Copy guide** |
+
+A status footer shows the addon version and the last export's token size.
 
 The same options are in the game's Settings, under **AddOns > Dossier**.
 
@@ -27,6 +30,8 @@ The same options are in the game's Settings, under **AddOns > Dossier**.
 | Command | What it does |
 | --- | --- |
 | `/dossier` | Open the Dossier window |
+| `/dossier export` | Open the Export tab |
+| `/dossier auction` | Open the Auction House tab |
 | `/dossier bio` | Open the Biography tab |
 | `/dossier kills` | Open the Kills tab |
 | `/dossier session` | Open the Session tab |
@@ -38,7 +43,7 @@ The same options are in the game's Settings, under **AddOns > Dossier**.
 | `/dossier tasks` | Open Tasks and the zone window |
 | `/dossier options` | Open the Options tab |
 | `/dossier settings` | Open Dossier's page in the game's Settings |
-| `/dossier help` | Open the in-game guide |
+| `/dossier help` | Print the commands, and open the in-game guide |
 
 ## Turning a feature off
 

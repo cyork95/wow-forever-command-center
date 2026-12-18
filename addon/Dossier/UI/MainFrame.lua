@@ -17,7 +17,7 @@ MainFrame.readinessMarkers = {}
 MainFrame.activeTab = "export"
 
 MainFrame.TAB_ORDER = {
-    "export", "biography", "kills", "session",
+    "export", "auction", "biography", "kills", "session",
     "mail", "lockouts",
     "shopping", "tasks", "notes", "screenshots", "options", "help",
 }
@@ -42,6 +42,7 @@ local READINESS_SECTIONS = {
 
 local TAB_LABELS = {
     export = C.TEXT.TAB_EXPORT,
+    auction = C.TEXT.TAB_AUCTION,
     companions = C.TEXT.TAB_COMPANIONS,
     biography = C.TEXT.TAB_BIOGRAPHY,
     kills = C.TEXT.TAB_KILLS,
@@ -127,26 +128,96 @@ local function RefreshSectionFeatures()
     end
 end
 
-local function BuildExportPage(page)
-    local Theme = ns.Theme
-    local contentWidth = FRAME_WIDTH - NAV_WIDTH - (CONTENT_PADDING * 2)
-    local cardWidth = math.floor(
-        (contentWidth - (CARD_GAP * (CARD_COLUMNS - 1))) / CARD_COLUMNS
-    )
+local function AddTooltip(widget, text)
+    if widget == nil
+        or type(text) ~= "string"
+        or text == ""
+    then
+        return
+    end
 
-    local description = Theme.CreateText(page, "GameFontHighlightSmall", "muted")
-    description:SetPoint("TOPLEFT", 0, 0)
-    description:SetWidth(contentWidth)
-    description:SetText(C.TEXT.LABEL_MAIN_DESCRIPTION)
+    widget:SetScript("OnEnter", function(self)
+        if GameTooltip == nil then
+            return
+        end
+
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(text, 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+
+    widget:SetScript("OnLeave", function()
+        if GameTooltip ~= nil then
+            GameTooltip:Hide()
+        end
+    end)
+end
+
+local function FormatThousands(value)
+    local text = tostring(math.floor(value or 0))
+    local formatted = text:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+    return (formatted:gsub("^,", ""))
+end
+
+-- Per-section token counts on the section cards (WP6). The formatter
+-- already computes them for every export; the cards show the last run's
+-- numbers and stay blank until the first export.
+function MainFrame:RefreshSectionTokens()
+    local sizes = {}
+    local formatter = ns.Formatters and ns.Formatters.TextFormatter
+
+    if formatter
+        and type(formatter.GetLastStats) == "function"
+    then
+        local ok, stats = pcall(formatter.GetLastStats, formatter)
+
+        if ok and type(stats) == "table" then
+            for _, size in ipairs(stats.sections or {}) do
+                if type(size.key) == "string" then
+                    sizes[size.key] = size.tokens
+                end
+            end
+        end
+    end
+
+    for sectionKey, tokenText in pairs(self.sectionTokens or {}) do
+        local tokens = sizes[sectionKey]
+
+        if tokens ~= nil then
+            tokenText:SetText("~" .. FormatThousands(tokens))
+            tokenText:Show()
+        else
+            tokenText:SetText("")
+            tokenText:Hide()
+        end
+    end
+end
+
+local function LayoutExportContent()
+    local contentWidth = MainFrame.exportContentWidth or 500
+    local cardWidth = math.floor((contentWidth - CARD_GAP) / 2)
+    local y = 0
+
+    if MainFrame.firstRunHint and MainFrame.firstRunHint:IsShown() then
+        MainFrame.firstRunHint:SetPoint("TOPLEFT", 0, y)
+        y = y - 30
+    end
+
+    local presetCard = MainFrame.presetCard
+
+    if presetCard then
+        presetCard:SetPoint("TOPLEFT", 0, y)
+        presetCard:SetPoint("TOPRIGHT", 0, y)
+        y = y - (MainFrame.presetCardHeight or 120) - CARD_GAP
+    end
 
     local groups = C.SECTION_GROUPS
-    local y = -34
     local index = 1
 
     while index <= #groups do
         local rowHeight = 0
 
-        for column = 0, CARD_COLUMNS - 1 do
+        for column = 0, 1 do
             local group = groups[index + column]
 
             if group then
@@ -157,13 +228,238 @@ local function BuildExportPage(page)
             end
         end
 
-        for column = 0, CARD_COLUMNS - 1 do
+        for column = 0, 1 do
             local group = groups[index + column]
 
             if group then
-                local card = Theme.CreateCard(page, group.title)
-                card:SetSize(cardWidth, rowHeight)
-                card:SetPoint("TOPLEFT", column * (cardWidth + CARD_GAP), y)
+                local card = MainFrame.groupCards
+                    and MainFrame.groupCards[index + column]
+
+                if card then
+                    card:SetSize(cardWidth, rowHeight)
+                    card:SetPoint("TOPLEFT", MainFrame.exportContent, "TOPLEFT", column * (cardWidth + CARD_GAP), y)
+                end
+            end
+        end
+
+        y = y - rowHeight - CARD_GAP
+        index = index + 2
+    end
+
+    if MainFrame.readinessText then
+        MainFrame.readinessText:SetPoint("TOPLEFT", 0, y - 4)
+        y = y - 40
+    end
+
+    if MainFrame.exportContent then
+        MainFrame.exportContent:SetHeight(math.max(math.abs(y) + 8, 100))
+    end
+end
+
+function MainFrame:RefreshPresetBar()
+    if not self.presetRows then
+        return
+    end
+
+    for _, row in ipairs(self.presetRows) do
+        row:Hide()
+    end
+
+    self.presetRows = {}
+
+    local names = type(ns.GetPresetNames) == "function"
+        and ns:GetPresetNames()
+        or {}
+
+    local y = -56
+
+    for _, presetName in ipairs(names) do
+        local row = CreateFrame("Frame", nil, self.presetCard)
+        row:SetPoint("TOPLEFT", 10, y)
+        row:SetPoint("TOPRIGHT", -10, y)
+        row:SetHeight(24)
+
+        local apply = ns.Theme.CreateButton(row, presetName, 120, 20, "default", function()
+            if type(ns.ApplyPreset) == "function"
+                and ns:ApplyPreset(presetName)
+            then
+                if self.presetNote then
+                    self.presetNote:SetText(string.format(C.TEXT.PRESET_APPLIED, presetName))
+                end
+
+                self:Refresh()
+            end
+        end)
+        apply:SetPoint("LEFT", 0, 0)
+        AddTooltip(apply, string.format(C.TEXT.PRESET_APPLIED, presetName))
+
+        local delete = ns.Theme.CreateButton(row, C.TEXT.BUTTON_PRESET_DELETE, 70, 20, "default", function()
+            if type(ns.DeletePreset) == "function"
+                and ns:DeletePreset(presetName)
+            then
+                if self.presetNote then
+                    self.presetNote:SetText(string.format(C.TEXT.PRESET_DELETED, presetName))
+                end
+
+                self:RefreshPresetBar()
+                LayoutExportContent()
+            end
+        end)
+        delete:SetPoint("LEFT", apply, "RIGHT", 8, 0)
+        AddTooltip(delete, string.format(C.TEXT.PRESET_DELETED, presetName))
+
+        table.insert(self.presetRows, row)
+        table.insert(self.presetRows, apply)
+        table.insert(self.presetRows, delete)
+        y = y - 26
+    end
+
+    if self.presetEmpty then
+        if #names == 0 then
+            self.presetEmpty:Show()
+        else
+            self.presetEmpty:Hide()
+        end
+    end
+
+    self.presetCardHeight = math.max(150, -y + 30)
+    self.presetCard:SetHeight(self.presetCardHeight)
+
+    LayoutExportContent()
+end
+
+-- First-run hint + last-export button visibility (WP10).
+function MainFrame:RefreshExportPage()
+    if self.firstRunHint then
+        if type(ns.HasCreatedExport) == "function"
+            and ns:HasCreatedExport()
+        then
+            self.firstRunHint:Hide()
+        else
+            self.firstRunHint:Show()
+        end
+    end
+
+    if self.viewLastButton then
+        local hasLast = type(ns.GetLastExport) == "function"
+            and ns:GetLastExport() ~= nil
+
+        if hasLast then
+            self.viewLastButton:Show()
+        else
+            self.viewLastButton:Hide()
+        end
+    end
+
+    self:RefreshPresetBar()
+    self:RefreshSectionTokens()
+    self:RefreshReadiness()
+    LayoutExportContent()
+end
+
+local function BuildExportPage(page)
+    local Theme = ns.Theme
+    local contentWidth = FRAME_WIDTH - NAV_WIDTH - (CONTENT_PADDING * 2)
+    local scrollWidth = contentWidth - 24
+    local cardWidth = math.floor((scrollWidth - CARD_GAP) / 2)
+    MainFrame.exportContentWidth = scrollWidth
+    MainFrame.sectionTokens = MainFrame.sectionTokens or {}
+    MainFrame.groupCards = MainFrame.groupCards or {}
+
+    local description = Theme.CreateText(page, "GameFontHighlightSmall", "muted")
+    description:SetPoint("TOPLEFT", 0, 0)
+    description:SetWidth(contentWidth)
+    description:SetText(C.TEXT.LABEL_MAIN_DESCRIPTION)
+
+    local scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 0, -20)
+    scroll:SetPoint("BOTTOMRIGHT", 0, 36)
+
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetWidth(scrollWidth)
+    scroll:SetScrollChild(content)
+    MainFrame.exportContent = content
+
+    -- Signature watermark slot (WP11): renders only when the art file
+    -- loads; a missing file stays hidden with no error.
+    local watermark = Theme.TryLoadTexture(content, C.TEXTURE_WATERMARK, 200, 200)
+
+    if watermark then
+        watermark:ClearAllPoints()
+        watermark:SetPoint("CENTER", content, "CENTER", 0, -40)
+    end
+
+    MainFrame.exportWatermark = watermark
+
+    local hint = Theme.CreateText(content, "GameFontHighlightSmall", "warning")
+    hint:SetWidth(scrollWidth)
+    hint:SetJustifyH("LEFT")
+    hint:SetWordWrap(true)
+    hint:SetText(C.TEXT.LABEL_FIRST_RUN)
+    MainFrame.firstRunHint = hint
+
+    local presetCard = Theme.CreateCard(content, C.TEXT.LABEL_PRESETS)
+    presetCard:SetPoint("TOPLEFT", 0, 0)
+    presetCard:SetWidth(scrollWidth)
+    MainFrame.presetCard = presetCard
+
+    local nameLabel = Theme.CreateText(presetCard, "GameFontHighlightSmall", "muted")
+    nameLabel:SetPoint("TOPLEFT", 10, -30)
+    nameLabel:SetText(C.TEXT.PRESET_NAME_LABEL)
+
+    local nameBox = CreateFrame("EditBox", nil, presetCard, "InputBoxTemplate")
+    nameBox:SetSize(170, 22)
+    nameBox:SetPoint("LEFT", nameLabel, "RIGHT", 8, 0)
+    nameBox:SetAutoFocus(false)
+    MainFrame.presetEditBox = nameBox
+
+    local savePreset = Theme.CreateButton(presetCard, C.TEXT.BUTTON_PRESET_SAVE, 100, 22, "default", function()
+        local name = nameBox:GetText()
+
+        if type(ns.SavePreset) == "function"
+            and ns:SavePreset(name, GetSelectionState())
+        then
+            nameBox:SetText("")
+
+            if MainFrame.presetNote then
+                MainFrame.presetNote:SetText(
+                    string.format(C.TEXT.PRESET_SAVED, (name:gsub("^%s*(.-)%s*$", "%1")))
+                )
+            end
+
+            MainFrame:RefreshPresetBar()
+        end
+    end)
+    savePreset:SetPoint("LEFT", nameBox, "RIGHT", 8, 0)
+    AddTooltip(savePreset, C.TEXT.PRESET_EMPTY)
+
+    MainFrame.presetRows = {}
+
+    local empty = Theme.CreateText(presetCard, "GameFontHighlightSmall", "muted")
+    empty:SetPoint("TOPLEFT", 10, -82)
+    empty:SetWidth(scrollWidth - 20)
+    empty:SetJustifyH("LEFT")
+    empty:SetWordWrap(true)
+    empty:SetText(C.TEXT.PRESET_EMPTY)
+    MainFrame.presetEmpty = empty
+
+    local presetNote = Theme.CreateText(presetCard, "GameFontHighlightSmall", "accent")
+    presetNote:SetPoint("BOTTOMLEFT", 10, 8)
+    presetNote:SetWidth(scrollWidth - 20)
+    presetNote:SetJustifyH("LEFT")
+    presetNote:SetText("")
+    MainFrame.presetNote = presetNote
+
+    local groups = C.SECTION_GROUPS
+    local cardIndex = 1
+
+    while cardIndex <= #groups do
+        for column = 0, 1 do
+            local group = groups[cardIndex + column]
+
+            if group then
+                local card = Theme.CreateCard(content, group.title)
+                card:SetSize(cardWidth, CARD_HEADER + (#group.sections * CARD_ROW) + 6)
 
                 for row, sectionKey in ipairs(group.sections) do
                     local checkbox = Theme.CreateCheckbox(
@@ -174,20 +470,28 @@ local function BuildExportPage(page)
                     checkbox:SetPoint("TOPLEFT", 10, -CARD_HEADER - ((row - 1) * CARD_ROW))
                     checkbox:SetChecked(ResolveInitialSelection(sectionKey))
                     MainFrame.checkboxes[sectionKey] = checkbox
+
+                    local tokens = Theme.CreateText(card, "GameFontHighlightSmall", "muted")
+                    tokens:SetPoint("TOPRIGHT", -8, -CARD_HEADER - ((row - 1) * CARD_ROW) - 4)
+                    tokens:SetJustifyH("RIGHT")
+                    tokens:SetText("")
+                    tokens:Hide()
+                    MainFrame.sectionTokens[sectionKey] = tokens
                 end
+
+                MainFrame.groupCards[cardIndex + column] = card
             end
         end
 
-        y = y - rowHeight - CARD_GAP
-        index = index + CARD_COLUMNS
+        cardIndex = cardIndex + 2
     end
 
-    local hint = Theme.CreateText(page, "GameFontHighlightSmall", "muted")
-    hint:SetPoint("TOPLEFT", 0, y - 4)
-    hint:SetWidth(contentWidth)
-    hint:SetJustifyH("LEFT")
-    hint:SetText(C.TEXT.LABEL_BANK_HINT)
-    MainFrame.readinessText = hint
+    local readiness = Theme.CreateText(content, "GameFontHighlightSmall", "muted")
+    readiness:SetWidth(scrollWidth)
+    readiness:SetJustifyH("LEFT")
+    readiness:SetWordWrap(true)
+    readiness:SetText(C.TEXT.LABEL_BANK_HINT)
+    MainFrame.readinessText = readiness
 
     for _, sectionKey in ipairs(READINESS_SECTIONS) do
         local checkbox = MainFrame.checkboxes[sectionKey]
@@ -201,14 +505,19 @@ local function BuildExportPage(page)
         end
     end
 
+    MainFrame.presetCardHeight = 150
+    MainFrame.presetCard:SetHeight(MainFrame.presetCardHeight)
+    MainFrame:RefreshPresetBar()
+
     page:SetScript("OnShow", function()
-        MainFrame:RefreshReadiness()
+        MainFrame:RefreshExportPage()
     end)
 
     local selectAll = Theme.CreateButton(page, C.TEXT.BUTTON_SELECT_ALL, 90, 22, "default", function()
         ApplySelectionState(true)
     end)
     selectAll:SetPoint("BOTTOMLEFT", 0, 3)
+    AddTooltip(selectAll, C.TEXT.LABEL_MAIN_DESCRIPTION)
 
     local clearAll = Theme.CreateButton(page, C.TEXT.BUTTON_CLEAR_ALL, 90, 22, "default", function()
         ApplySelectionState(false)
@@ -225,9 +534,21 @@ local function BuildExportPage(page)
         end
     end)
     createExport:SetPoint("BOTTOMRIGHT", 0, 0)
+    AddTooltip(createExport, C.TEXT.LABEL_EXPORT_HINT)
+
+    local viewLast = Theme.CreateButton(page, C.TEXT.BUTTON_VIEW_LAST_EXPORT, 130, 22, "default", function()
+        local commands = GetCommands()
+
+        if commands and type(commands.ShowLastExport) == "function" then
+            commands:ShowLastExport()
+        end
+    end)
+    viewLast:SetPoint("RIGHT", createExport, "LEFT", -8, 3)
+    AddTooltip(viewLast, C.TEXT.BUTTON_VIEW_LAST_EXPORT)
+    MainFrame.viewLastButton = viewLast
 
     local lastExport = Theme.CreateText(page, "GameFontHighlightSmall", "muted")
-    lastExport:SetPoint("RIGHT", createExport, "LEFT", -12, 0)
+    lastExport:SetPoint("RIGHT", viewLast, "LEFT", -12, 0)
     lastExport:SetJustifyH("RIGHT")
 
     MainFrame.createExportButton = createExport
@@ -235,11 +556,20 @@ local function BuildExportPage(page)
 end
 
 function MainFrame:SetLastExportTokens(tokens)
+    local count = tonumber(tokens)
+
+    if count then
+        self.lastTokens = math.floor(count)
+    else
+        self.lastTokens = nil
+    end
+
+    self:RefreshFooter()
+    self:RefreshSectionTokens()
+
     if not self.lastExportText then
         return
     end
-
-    local count = tonumber(tokens)
 
     if not count then
         self.lastExportText:SetText("")
@@ -509,8 +839,17 @@ local function BuildHousePage(viewName)
     end
 end
 
+local function BuildAuctionPage(page)
+    local view = ns.UI and ns.UI.AuctionView
+
+    if view and type(view.Build) == "function" then
+        view:Build(page)
+    end
+end
+
 local PAGE_BUILDERS = {
     export = BuildExportPage,
+    auction = BuildAuctionPage,
     biography = BuildBiographyPage,
     kills = BuildKillsPage,
     rares = BuildHousePage("RaresView"),
@@ -552,6 +891,105 @@ function MainFrame:LayoutTabs()
     end
 end
 
+-- Header identity (WP5): the window always says whose dossier it is --
+-- portrait medallion, name in the display font, level/class/realm beneath.
+function MainFrame:RefreshIdentity()
+    if not self.frame then
+        return
+    end
+
+    local name = nil
+    local level = nil
+    local class = nil
+    local realm = nil
+
+    if type(UnitName) == "function" then
+        local ok, value = pcall(UnitName, "player")
+
+        if ok and type(value) == "string" and value ~= "" then
+            name = value
+        end
+    end
+
+    if type(UnitLevel) == "function" then
+        local ok, value = pcall(UnitLevel, "player")
+
+        if ok and tonumber(value) ~= nil then
+            level = tostring(math.floor(tonumber(value)))
+        end
+    end
+
+    if type(UnitClass) == "function" then
+        local ok, value = pcall(UnitClass, "player")
+
+        if ok and type(value) == "string" and value ~= "" then
+            class = value
+        end
+    end
+
+    if type(GetRealmName) == "function" then
+        local ok, value = pcall(GetRealmName)
+
+        if ok and type(value) == "string" and value ~= "" then
+            realm = value
+        end
+    end
+
+    if self.portraitTexture then
+        if not ns.Theme.SetPortrait(self.portraitTexture, "player") then
+            self.portraitTexture:SetTexture(ns.Theme.LogoPath())
+        end
+    end
+
+    if self.identityName then
+        self.identityName:SetText(name or C.ADDON_TITLE)
+    end
+
+    if self.identitySub then
+        if name and (level or class or realm) then
+            local bits = {}
+
+            if level then
+                table.insert(bits, "Level " .. level)
+            end
+
+            if class then
+                table.insert(bits, class)
+            end
+
+            local line = table.concat(bits, " ")
+
+            if realm then
+                if line ~= "" then
+                    line = line .. " - "
+                end
+
+                line = line .. realm
+            end
+
+            self.identitySub:SetText(line ~= "" and line or C.TEXT.LABEL_SUBTITLE)
+        else
+            self.identitySub:SetText(C.TEXT.LABEL_SUBTITLE)
+        end
+    end
+
+    self:RefreshFooter()
+end
+
+function MainFrame:RefreshFooter()
+    if not self.footerText then
+        return
+    end
+
+    local text = "v" .. tostring(C.VERSION or "?")
+
+    if self.lastTokens ~= nil then
+        text = text .. " - about " .. tostring(self.lastTokens) .. " tokens"
+    end
+
+    self.footerText:SetText(text)
+end
+
 local function EnsureFrame()
     if MainFrame.frame then
         return MainFrame.frame
@@ -560,7 +998,34 @@ local function EnsureFrame()
     local Theme = ns.Theme
     local frame = Theme.CreateWindow("DossierMainFrame", FRAME_WIDTH, FRAME_HEIGHT)
 
-    Theme.CreateHeader(frame, C.TEXT.MAIN_WINDOW_TITLE, C.TEXT.LABEL_SUBTITLE)
+    local header = Theme.CreateHeader(frame, C.TEXT.MAIN_WINDOW_TITLE, C.TEXT.LABEL_SUBTITLE)
+
+    if header.logo then
+        header.logo:Hide()
+    end
+
+    local portrait = header:CreateTexture(nil, "ARTWORK")
+    portrait:SetSize(40, 40)
+    portrait:SetPoint("LEFT", 10, 0)
+    portrait:SetTexture(Theme.LogoPath())
+    MainFrame.portraitTexture = portrait
+
+    if header.title then
+        header.title:SetFontObject(Theme.FONTS.display)
+        MainFrame.identityName = header.title
+    end
+
+    if header.subtitle then
+        MainFrame.identitySub = header.subtitle
+    end
+
+    -- Signature emblem slot (WP11): renders only when the art file loads.
+    MainFrame.emblemTexture = Theme.TryLoadTexture(header, C.TEXTURE_EMBLEM, 36, 36)
+
+    if MainFrame.emblemTexture then
+        MainFrame.emblemTexture:ClearAllPoints()
+        MainFrame.emblemTexture:SetPoint("RIGHT", -38, 0)
+    end
 
     local nav = Theme.CreatePanel(frame, "header", "border")
     nav:SetPoint("TOPLEFT", 0, -(Theme.HEADER_HEIGHT - 1))
@@ -572,9 +1037,18 @@ local function EnsureFrame()
     content:SetPoint("BOTTOMRIGHT", -CONTENT_PADDING, 14)
 
     for _, tabId in ipairs(MainFrame.TAB_ORDER) do
-        local tab = Theme.CreateTab(nav, TAB_LABELS[tabId], function()
+        local label = TAB_LABELS[tabId]
+        local glyph = nil
+
+        if type(label) == "string" and label ~= "" then
+            glyph = string.sub(label, 1, 1)
+        end
+
+        local iconPath = C.TAB_ICONS and C.TAB_ICONS[tabId] or nil
+
+        local tab = Theme.CreateTab(nav, label, function()
             MainFrame:SelectTab(tabId)
-        end)
+        end, glyph, iconPath)
         tab:SetHeight(28)
         MainFrame.tabs[tabId] = tab
 
@@ -586,7 +1060,11 @@ local function EnsureFrame()
 
     local footer = Theme.CreateText(nav, "GameFontHighlightSmall", "disabled")
     footer:SetPoint("BOTTOMLEFT", 16, 14)
-    footer:SetText(C.SLASH_COMMAND)
+    footer:SetPoint("BOTTOMRIGHT", -8, 14)
+    footer:SetJustifyH("LEFT")
+    footer:SetWordWrap(false)
+    footer:SetText("v" .. tostring(C.VERSION or "?"))
+    MainFrame.footerText = footer
 
     MainFrame.frame = frame
 
@@ -623,7 +1101,13 @@ function MainFrame:SelectTab(tabId)
         self.tabs[id]:SetSelected(id == tabId)
     end
 
-    if tabId == "biography" then
+    if tabId == "auction" then
+        local view = ns.UI and ns.UI.AuctionView
+
+        if view and type(view.Refresh) == "function" then
+            view:Refresh()
+        end
+    elseif tabId == "biography" then
         local view = ns.UI and ns.UI.BiographyView
 
         if view and type(view.ShowNewest) == "function" then
@@ -732,7 +1216,8 @@ function MainFrame:Refresh()
     end
 
     RefreshCompanionRows()
-    self:RefreshReadiness()
+    self:RefreshIdentity()
+    self:RefreshExportPage()
 end
 
 ns:OnFeatureChanged(function()

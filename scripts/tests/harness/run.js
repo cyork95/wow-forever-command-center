@@ -28,6 +28,8 @@ const ADDON_FILES = [
     "Features.lua",
     "Utils.lua",
     "Core.lua",
+    "Data/CharacterStats.lua",
+    "Data/Skills.lua",
     "Data/AuctionPrices.lua",
     "Data/AuctionAdvice.lua",
     "Data/Biography.lua",
@@ -53,6 +55,8 @@ const ADDON_FILES = [
     "Companions/FishingLog.lua",
     "Companions/DungeonJournal.lua",
     "Companions/Questie.lua",
+    "UI/Theme.lua",
+    "UI/AuctionView.lua",
     "Formatters/TextFormatter.lua",
 ];
 

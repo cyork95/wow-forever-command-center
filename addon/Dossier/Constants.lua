@@ -3,7 +3,7 @@ local _, ns = ...
 ns.constants = ns.constants or {}
 local C = ns.constants
 
-C.VERSION = "4.0.0"
+C.VERSION = "4.1.0"
 C.SLASH_COMMAND = "/dossier"
 C.SLASH_ALIAS = "/aixport"
 C.ADDON_TITLE = "Dossier"
@@ -372,6 +372,31 @@ C.TEXT = {
     LABEL_TOKEN_MEDIUM = "Fits in most AI chats.",
     LABEL_TOKEN_LARGE = "Large. Untick the biggest sections if your AI chat cuts it off.",
     LABEL_LAST_EXPORT = "Last export: about %s tokens",
+    EXPORT_LAST_TITLE = "Dossier - Last Export",
+    BUTTON_VIEW_LAST_EXPORT = "View last export",
+    LABEL_FIRST_RUN = "New here? Tick the sections you want, then press Create Export. The text is already selected, ready to paste into your AI chat.",
+    LABEL_PRESETS = "Preset groups",
+    PRESET_NAME_LABEL = "Name this selection:",
+    BUTTON_PRESET_SAVE = "Save preset",
+    BUTTON_PRESET_APPLY = "Apply",
+    BUTTON_PRESET_DELETE = "Delete",
+    PRESET_EMPTY = "No presets yet. Tick a selection below, name it, and press Save preset to reuse it in one click.",
+    PRESET_SAVED = "Preset saved: %s",
+    PRESET_DELETED = "Preset deleted: %s",
+    PRESET_APPLIED = "Preset applied: %s",
+    TAB_AUCTION = "Auction House",
+    AH_REFRESH = "Refresh",
+    AH_OFF = "Auction House Advice is off. Turn it on in Options, under Auction House.",
+    AH_NO_TRACKER = "The Auction House tab needs Auctionator PriceTracker.",
+    AH_NO_DATA = "Advice appears here once PriceTracker has recorded prices over several days.",
+    AH_THROUGH = "Based on PriceTracker listed prices through %s -- listings, not confirmed sales.",
+    AH_THROUGH_DAY = "Based on PriceTracker listed prices through day %s -- listings, not confirmed sales.",
+    LABEL_DISPLAY = "Display",
+    LABEL_CORE_SECTIONS = "Core sections",
+    LABEL_OTHER_ADDONS = "Other addons",
+    LABEL_AUCTION_HOUSE = "Auction House",
+    MINIMAP_LEFT_CLICK = "Left-click: open panel.",
+    MINIMAP_RIGHT_CLICK = "Right-click: kill panel.",
     LABEL_MISSING = "Missing: %s",
     READINESS_BANK_MISSING = "Bank not saved yet. Open your bank once.",
     READINESS_BANK_STALE = "Bank saved %s ago. Open it to refresh.",
@@ -509,6 +534,32 @@ C.TEXT = {
 C.CHARACTERS_PER_TOKEN = 4
 C.TOKENS_SMALL = 8000
 C.TOKENS_MEDIUM = 32000
+
+-- Signature art slots (WP11): owner-supplied TGA files, delivered
+-- separately. Each slot renders only when its file loads.
+C.TEXTURE_EMBLEM = "Interface\\AddOns\\Dossier\\Textures\\emblem.tga"
+C.TEXTURE_WATERMARK = "Interface\\AddOns\\Dossier\\Textures\\watermark.tga"
+
+-- Sidebar tab icons (Fix 1, F2): the game's OWN icon textures, no shipped
+-- art files. Every path below was cross-checked against
+-- Interface\Icons references in addons installed in this client
+-- (Questie, Altoholic, OPie, Rarity, Spoken, ForeverStats). A tab whose
+-- texture fails to load falls back to its letter chip at runtime.
+C.TAB_ICONS = {
+    export = "Interface\\Icons\\INV_Misc_Note_01",
+    auction = "Interface\\Icons\\INV_Misc_Coin_01",
+    biography = "Interface\\Icons\\INV_Misc_Book_09",
+    kills = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
+    session = "Interface\\Icons\\INV_Misc_Coin_17",
+    mail = "Interface\\Icons\\INV_Letter_15",
+    lockouts = "Interface\\Icons\\INV_Misc_Key_03",
+    shopping = "Interface\\Icons\\INV_Misc_Bag_08",
+    tasks = "Interface\\Icons\\INV_Scroll_03",
+    notes = "Interface\\Icons\\INV_Misc_Note_03",
+    screenshots = "Interface\\Icons\\INV_Misc_Map02",
+    options = "Interface\\Icons\\INV_Misc_Gear_01",
+    help = "Interface\\ICONS\\INV_MISC_QUESTIONMARK",
+}
 
 C.EQUIPMENT_SLOTS = {
     { slotId = INVSLOT_HEAD, slotToken = "HeadSlot", label = "Head" },

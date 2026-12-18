@@ -119,6 +119,21 @@ function Parse-DossierExport($path, $roster) {
 
   $charKv = Get-KeyValues $sections["Character Stats"]
   $rawChar = [string]$charKv["Character"]
+  # 4.1+: the export header always carries an identity line
+  # ("Character: Name-Realm (Level N Class)"), even when the Character
+  # Stats section is switched off. Fall back to it when that section
+  # did not emit a Character line.
+  $headerLevel = $null; $headerClass = $null
+  if (-not $rawChar) {
+    foreach ($line in @($sections["_header"])) {
+      if ($line -match '^\s*Character:\s*(.+?)\s*\(Level\s+(\d+)\s+(.+)\)\s*$') {
+        $rawChar = $Matches[1].Trim()
+        $headerLevel = [int]$Matches[2]
+        $headerClass = $Matches[3].Trim()
+        break
+      }
+    }
+  }
   $fullName = $rawChar; $realm = $null
   if ($rawChar -match '^(.+)-([^-]+)$' -and $rawChar -match '-') {
     # Split realm at the LAST dash segment boundary: realm names contain
@@ -378,8 +393,8 @@ function Parse-DossierExport($path, $roster) {
 
   $character = [ordered]@{
     id = $id; name = $name; displayName = $displayName; rosterId = $rosterId; realm = $realm
-    faction = $charKv["Faction"]; race = $charKv["Race"]; className = $charKv["Class"]
-    level = $(if ($charKv["Level"]) { [int]$charKv["Level"] } else { $null })
+    faction = $charKv["Faction"]; race = $charKv["Race"]; className = $(if ($charKv["Class"]) { [string]$charKv["Class"] } else { $headerClass })
+    level = $(if ($charKv["Level"]) { [int]$charKv["Level"] } else { $headerLevel })
     xp = [ordered]@{
       current = $(if ($charKv["XP"] -match '^(\d+)') { [int]$Matches[1] } else { $null })
       max = $(if ($charKv["XP"] -match '/\s*(\d+)') { [int]$Matches[1] } else { $null })

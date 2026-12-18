@@ -107,6 +107,29 @@ function GetRealmName()
     return "Forever"
 end
 
+function UnitLevel(unit)
+    if unit == "player" then
+        return 24
+    end
+    return nil
+end
+
+function UnitClass(unit)
+    if unit == "player" then
+        return "Hunter", "HUNTER", 3
+    end
+    return nil
+end
+
+-- WoW's global date(): real calendar math for the Auction House tab's
+-- "data through <date>" note.
+function date(fmt, t)
+    if type(os) == "table" and type(os.date) == "function" then
+        return os.date(fmt, t)
+    end
+    return nil
+end
+
 -- -------------------------------------------------------------------- frames
 local frameMethods = {
     RegisterEvent = function() end,
@@ -234,3 +257,131 @@ end
 -- Everything else (C_QuestLog, C_Map, C_Reputation, ...) stays nil, exactly
 -- like an API the test scenario does not provide: every collector guards
 -- with type() checks and degrades to "nothing recorded".
+
+-- ------------------------------------------------------------------ skills
+-- Scenario-driven skill panels for the 4.1 skills-completeness tests.
+-- DOSSIER_SKILL_SCENARIO = "rogue" (Mining + Lockpicking, no Languages)
+-- or "linguist" (Cooking + Comprehension, no weapons). Any other value:
+-- no skill APIs at all, like a client that exposes none.
+DOSSIER_SKILL_SCENARIO = DOSSIER_SKILL_SCENARIO or nil
+
+local SKILL_PROFESSIONS = {
+    rogue = { slots = { 1, 2, nil, nil, nil }, info = {
+        [1] = { "Mining", 150, 225 },
+        [2] = { "Skinning", 100, 225 },
+    } },
+    linguist = { slots = { nil, nil, nil, nil, 3 }, info = {
+        [3] = { "Cooking", 75, 150 },
+    } },
+}
+
+-- Classic skill lines: { name, isHeader, isExpanded, rank, temp, modifier,
+-- maxRank, isAbandonable }. Only the headers and lines the scenario's
+-- character actually has.
+local SKILL_CLASSIC_LINES = {
+    rogue = {
+        { "Professions", true, true },
+        { "Mining", false, nil, 150, 0, 0, 225, true },
+        { "Skinning", false, nil, 100, 0, 0, 225, true },
+        { "Class Skills", true, true },
+        { "Lockpicking", false, nil, 150, 0, 0, 150, true },
+        { "Weapon Skills", true, true },
+        { "Swords", false, nil, 100, 0, 0, 100, false },
+    },
+    linguist = {
+        { "Professions", true, true },
+        { "Secondary Skills", true, true },
+        { "Cooking", false, nil, 75, 0, 0, 150, true },
+        { "Languages", true, true },
+        { "Comprehension", false, nil, 5, 0, 0, 5, false },
+    },
+}
+
+-- Modern C_SkillInfo lines mirroring the same panels (headers carry
+-- isHeader; entries carry skillID/parentSkillLineID like the client).
+local SKILL_MODERN_LINES = {
+    rogue = {
+        { name = "Professions", isHeader = true },
+        { name = "Mining", rank = 150, maxRank = 225, modifier = 0, tempPoints = 0, skillID = 186, parentSkillLineID = 0 },
+        { name = "Class Skills", isHeader = true },
+        { name = "Lockpicking", rank = 150, maxRank = 150, modifier = 0, tempPoints = 0, skillID = 633, parentSkillLineID = 0 },
+        { name = "Weapon Skills", isHeader = true },
+        { name = "Swords", rank = 100, maxRank = 100, modifier = 0, tempPoints = 0, skillID = 43, parentSkillLineID = 0 },
+    },
+    linguist = {
+        { name = "Secondary Skills", isHeader = true },
+        { name = "Cooking", rank = 75, maxRank = 150, modifier = 0, tempPoints = 0, skillID = 185, parentSkillLineID = 0 },
+        { name = "Languages", isHeader = true },
+        { name = "Comprehension", rank = 5, maxRank = 5, modifier = 0, tempPoints = 0, skillID = 769, parentSkillLineID = 0 },
+    },
+}
+
+local function skillScenario()
+    local key = DOSSIER_SKILL_SCENARIO
+    if key == "rogue" or key == "linguist" then
+        return key
+    end
+    return nil
+end
+
+function GetProfessions()
+    local scenario = skillScenario()
+    if not scenario then
+        return nil
+    end
+    local slots = SKILL_PROFESSIONS[scenario].slots
+    return slots[1], slots[2], slots[3], slots[4], slots[5]
+end
+
+function GetProfessionInfo(index)
+    local scenario = skillScenario()
+    if not scenario then
+        return nil
+    end
+    local entry = SKILL_PROFESSIONS[scenario].info[index]
+    if not entry then
+        return nil
+    end
+    return entry[1], nil, entry[2], entry[3], 0, 0, 0, 0, 0, 0, entry[1]
+end
+
+function GetNumSkillLines()
+    local scenario = skillScenario()
+    if not scenario then
+        return nil
+    end
+    return #SKILL_CLASSIC_LINES[scenario]
+end
+
+function GetSkillLineInfo(index)
+    local scenario = skillScenario()
+    if not scenario then
+        return nil
+    end
+    local line = SKILL_CLASSIC_LINES[scenario][index]
+    if not line then
+        return nil
+    end
+    return line[1], line[2], line[3], line[4], line[5], line[6], line[7], line[8]
+end
+
+function ExpandSkillHeader(index)
+    return nil
+end
+
+C_SkillInfo = {
+    GetNumSkillLines = function()
+        local scenario = skillScenario()
+        if not scenario then
+            return nil
+        end
+        return #SKILL_MODERN_LINES[scenario]
+    end,
+    GetSkillLineInfo = function(index)
+        local scenario = skillScenario()
+        if not scenario then
+            return nil
+        end
+        return SKILL_MODERN_LINES[scenario][index]
+    end,
+}
