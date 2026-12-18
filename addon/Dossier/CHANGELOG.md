@@ -13,8 +13,9 @@
   and Lockpicking issues below.
 - Export presets: save the current section selection as a named group,
   apply it in one click, delete it when done. Presets live on the
-  account; applying one sets the current character's selection. No
-  pre-made presets ship with opinions attached — the list starts empty.
+  account; applying one sets the current character's selection. Three
+  defaults ship (Full Report, Character, Inventory), seeded once on the
+  first 4.1 load and ordinary presets afterwards.
 - The Auction House tab shows the same Auction House Advice the export
   computes, from the same numbers: Sell on the Auction House, Sell to a
   Vendor, Keep/Hold, Convert before selling, Disenchant instead, and Buy
@@ -34,15 +35,18 @@
   user_uiufuh50g5zpv9a6: the name used to ride only with Character Stats.
 - Skills completeness: the export lists every skill category the client
   panel shows, under its own heading — Class Skills (Lockpicking on
-  rogues, reported by user_uiufuh50g5zpv9a6), Languages, and the rest —
-  in the same line style as Professions and Secondary Skills.
+  rogues, reported by user_uiufuh50g5zpv9a6), Languages (Comprehension),
+  and the rest — in the same line style as Professions and Secondary
+  Skills.
 - Usability: a first export lands on the Export tab with one hint line
   that never shows again once an export exists; "View last export"
   re-opens the current character's most recent export text without
-  regenerating it; /dossier help prints the slash commands.
-- Two small art slots wait for owner-approved textures (a header emblem
-  and an Export-tab watermark): each renders only when its file exists,
-  and stays hidden without error when absent.
+  regenerating it; /dossier help prints the slash commands, and
+  /dossier export and /dossier auction jump straight to their tabs.
+- Signature art, placed from Cody-approved textures: the header emblem
+  and the Export-tab watermark ship in the addon's Textures folder and
+  render through the load-safe slots (still hidden without error if the
+  files are ever absent).
 
 - Fix pass 1 (Cody's in-game test): the Options page layout collapsed
   because one cursor tracked both container and card coordinates — rows
