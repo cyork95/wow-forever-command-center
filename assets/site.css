@@ -350,6 +350,10 @@ h2 {
 .shots figure { margin: 0; }
 .shots figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
 
+.product-shot { margin: 16px 0 0; max-width: 744px; }
+.product-shot img { display: block; width: 100%; height: auto; }
+.product-shot figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+
 .rules { list-style: none; padding: 0; margin: 8px 0 0; }
 .rules li { border-radius: 12px; display: block; margin-top: 8px; }
 
