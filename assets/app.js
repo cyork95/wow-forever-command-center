@@ -14,6 +14,31 @@ const STAT_KEYS = [
 
 const STORE_KEY = "wow-forever-command-center-v1";
 
+// Base path from the page to the site root, so the showcase works both at
+// the root and from a subfolder page (e.g. command-center/). The host page
+// declares it on the script tag (<script src=".../app.js" data-base="../">);
+// empty means the page sits at the site root.
+function siteBase() {
+  try {
+    if (typeof document !== "undefined" && document && document.currentScript
+      && typeof document.currentScript.getAttribute === "function") {
+      const declared = document.currentScript.getAttribute("data-base");
+      if (typeof declared === "string") return declared;
+    }
+    if (typeof window !== "undefined" && window
+      && typeof window.DOSSIER_BASE === "string") return window.DOSSIER_BASE;
+  } catch (err) { /* fall through to root-relative */ }
+  return "";
+}
+
+// Prefix a repo-relative asset path (data/..., assets/...) with the page's
+// base. Absolute URLs pass through untouched.
+function siteAsset(path) {
+  if (typeof path !== "string" || !path) return path;
+  if (/^(?:[a-z]+:)?\/\//i.test(path) || path.startsWith("/") || path.startsWith("#")) return path;
+  return siteBase() + path;
+}
+
 const TABS = ["roster", "hunts", "journey", "journal", "mail", "altoholic", "professions", "lockouts", "dungeons", "quests", "macros", "guild", "overview", "gallery", "guides", "map"];
 
 const HUNT_GROUPS = [
@@ -961,7 +986,7 @@ function renderPortrait(character, story) {
   const frame = el("div", { class: "portrait" });
   const path = story && story.portrait;
   if (typeof path === "string" && path) {
-    const img = el("img", { class: "portrait-img", src: path, alt: `${character.name} portrait` });
+    const img = el("img", { class: "portrait-img", src: siteAsset(path), alt: `${character.name} portrait` });
     img.addEventListener("error", () => { img.replaceWith(bioMonogram(character)); });
     frame.append(img);
   } else {
@@ -1331,7 +1356,7 @@ function renderSheet() {
         : when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
       const label = shot.caption || `Screenshot from ${date}`;
       const thumb = el("button", { type: "button", class: "shot", "aria-label": `Expand: ${label}`, "aria-expanded": "false" }, [
-        el("img", { src: shot.file, alt: label, loading: "lazy" })
+        el("img", { src: siteAsset(shot.file), alt: label, loading: "lazy" })
       ]);
       const figure = el("figure", {}, [
         thumb,
@@ -2149,7 +2174,7 @@ function galleryDate(takenAt) {
 function galleryFigure(shot) {
   const label = shot.caption || `Capture by ${shot.who || "unknown"}`;
   const thumb = el("button", { type: "button", class: "shot", "aria-label": `Expand: ${label}`, "aria-expanded": "false" }, [
-    el("img", { src: shot.file, alt: label, loading: "lazy" })
+    el("img", { src: siteAsset(shot.file), alt: label, loading: "lazy" })
   ]);
   const figure = el("figure", {}, [
     thumb,
@@ -3274,7 +3299,7 @@ function render() {
 }
 
 async function loadJson(path) {
-  const response = await fetch(path, { cache: "no-cache" });
+  const response = await fetch(siteBase() + path, { cache: "no-cache" });
   if (!response.ok) throw new Error(`${path} ${response.status}`);
   return response.json();
 }

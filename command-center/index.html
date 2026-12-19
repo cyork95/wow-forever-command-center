@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dossier Command Center</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0D1117">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css?v=29">
+</head>
+<body>
+  <div class="frame">
+  <header class="site">
+    <div class="wrap">
+      <p class="eyebrow">Dossier — Your Character, Ready for AI</p>
+      <h1>Dossier Command Center</h1>
+      <p class="lede" id="lede">The whole house from real Dossier exports — roster, hunts, Journey, collections, gallery, guides, and account pages.</p>
+      <nav class="site-nav" aria-label="Site"><a href="../">Dossier</a> <span aria-current="page">Command Center</span></nav>
+      <p class="character-pick"><label for="character-picker">Character</label> <select id="character-picker" aria-label="Character"></select> <button type="button" id="tasks-toggle" aria-expanded="false" aria-controls="tasks-panel">Tasks</button></p>
+    </div>
+  </header>
+  <section class="wrap" id="product">
+    <article class="card">
+      <div class="facts">
+        <div class="fact"><span>What this is</span><b>Everything here is built from real Dossier exports</b></div>
+        <div class="fact"><span>Dossier</span><b><a href="../">Your character, ready for AI</a></b></div>
+      </div>
+      <p><a class="map-open" href="../">Get Dossier for WoW Forever</a></p>
+    </article>
+  </section>
+  <div class="wrap">
+    <p id="launch-strip" hidden></p>
+  </div>
+  <section id="tasks-panel" class="wrap" hidden>
+    <section id="launch-panel">
+    <h2>Launch Day</h2>
+    <p id="launch-progress"></p>
+    <div id="launch-list"></div>
+    </section>
+    <h2>Tasks</h2>
+    <p id="tasks-note">Loading tasks…</p>
+    <div id="tasks-list"></div>
+  </section>
+  <main class="wrap">
+    <div class="section-head">
+      <h2>Showcase</h2>
+      <p class="section-sub">The whole house from real Dossier exports — roster, hunts, Journey, collections, gallery, guides, and account pages.</p>
+    </div>
+    <div id="character-of-day"></div>
+    <div id="journey-spotlight"></div>
+    <div id="guild-glance"></div>
+    <nav class="tabs" role="tablist" aria-label="Dossier Command Center showcase">
+        <button type="button" class="tab" role="tab" id="tab-roster" data-tab="roster" aria-controls="panel-roster" aria-selected="true">Bio</button>
+        <button type="button" class="tab" role="tab" id="tab-hunts" data-tab="hunts" aria-controls="panel-hunts" aria-selected="false" tabindex="-1">Hunts</button>
+        <button type="button" class="tab" role="tab" id="tab-journey" data-tab="journey" aria-controls="panel-journey" aria-selected="false" tabindex="-1">Journey</button>
+        <button type="button" class="tab" role="tab" id="tab-journal" data-tab="journal" aria-controls="panel-journal" aria-selected="false" tabindex="-1">Journal</button>
+        <button type="button" class="tab" role="tab" id="tab-mail" data-tab="mail" aria-controls="panel-mail" aria-selected="false" tabindex="-1">Mail</button>
+        <button type="button" class="tab" role="tab" id="tab-altoholic" data-tab="altoholic" aria-controls="panel-altoholic" aria-selected="false" tabindex="-1">Altoholic</button>
+        <button type="button" class="tab" role="tab" id="tab-professions" data-tab="professions" aria-controls="panel-professions" aria-selected="false" tabindex="-1">Profs</button>
+        <button type="button" class="tab" role="tab" id="tab-lockouts" data-tab="lockouts" aria-controls="panel-lockouts" aria-selected="false" tabindex="-1">Lockouts</button>
+        <button type="button" class="tab" role="tab" id="tab-dungeons" data-tab="dungeons" aria-controls="panel-dungeons" aria-selected="false" tabindex="-1">Dungeons</button>
+        <button type="button" class="tab" role="tab" id="tab-quests" data-tab="quests" aria-controls="panel-quests" aria-selected="false" tabindex="-1">Quests</button>
+        <button type="button" class="tab" role="tab" id="tab-macros" data-tab="macros" aria-controls="panel-macros" aria-selected="false" tabindex="-1">Macros</button>
+        <button type="button" class="tab" role="tab" id="tab-guild" data-tab="guild" aria-controls="panel-guild" aria-selected="false" tabindex="-1">Guild</button>
+        <button type="button" class="tab" role="tab" id="tab-overview" data-tab="overview" aria-controls="panel-overview" aria-selected="false" tabindex="-1">Overview</button>
+        <button type="button" class="tab" role="tab" id="tab-gallery" data-tab="gallery" aria-controls="panel-gallery" aria-selected="false" tabindex="-1">Gallery</button>
+        <button type="button" class="tab" role="tab" id="tab-guides" data-tab="guides" aria-controls="panel-guides" aria-selected="false" tabindex="-1">Guides</button>
+        <button type="button" class="tab" role="tab" id="tab-map" data-tab="map" aria-controls="panel-map" aria-selected="false" tabindex="-1">Map</button>
+      </nav>
+    <section class="panel" id="panel-roster" role="tabpanel" aria-labelledby="tab-roster" data-panel="roster">
+      <div class="section-head">
+        <h2>Bio</h2>
+      </div>
+      <div class="toolbar">
+        <select id="roster-class" aria-label="Filter by class">
+          <option value="">All classes</option>
+        </select>
+        <select id="roster-role" aria-label="Filter by role">
+          <option value="">All roles</option>
+        </select>
+        <input id="roster-search" type="search" placeholder="Search names" aria-label="Search names">
+        <button type="button" id="roster-clear">Clear filters</button>
+      </div>
+      <p class="meta" id="roster-count" aria-live="polite"></p>
+      <div class="bio" id="roster"></div>
+      <div class="sheet" id="sheet"></div>
+    </section>
+
+    <section class="panel" id="panel-hunts" role="tabpanel" aria-labelledby="tab-hunts" data-panel="hunts" hidden>
+      <div class="section-head">
+        <h2>Hunts</h2>
+        <p id="check-count"></p>
+      </div>
+      <div class="progress" aria-hidden="true"><div id="progress-bar"></div></div>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search hunts, zones, notes">
+        <select id="scope" aria-label="Whose list">
+          <option value="character">This character</option>
+          <option value="house">Collections (whole house)</option>
+        </select>
+        <button type="button" id="reset-checks" title="Clear checks saved on this device">Reset saved checks</button>
+        <select id="place" aria-label="Where the hunt happens">
+          <option value="">Anywhere</option>
+        </select>
+      </div>
+      <div id="checklist"></div>
+    </section>
+
+    <section class="panel" id="panel-journey" role="tabpanel" aria-labelledby="tab-journey" data-panel="journey" hidden>
+      <div class="section-head">
+        <h2>Journey</h2>
+        <p class="section-sub">Zone by zone.</p>
+      </div>
+      <div id="journey-head"></div>
+      <div class="toolbar">
+        <button type="button" id="journey-reset" title="Clear checks saved on this device">Reset saved checks</button>
+      </div>
+      <div id="journey-zones"></div>
+      <p class="empty-note">Manual checks save on this device only.</p>
+    </section>
+
+    <section class="panel" id="panel-journal" role="tabpanel" aria-labelledby="tab-journal" data-panel="journal" hidden>
+      <div class="section-head">
+        <h2>Journal</h2>
+        <p id="journal-note">Loading journal…</p>
+      </div>
+      <div class="toolbar">
+        <div id="journal-view"></div>
+      </div>
+      <div id="journal-list"></div>
+    </section>
+
+    <section class="panel" id="panel-professions" role="tabpanel" aria-labelledby="tab-professions" data-panel="professions" hidden>
+      <div class="section-head">
+        <h2>Professions</h2>
+        <p id="prof-source">Loading the craft list…</p>
+      </div>
+      <div id="prof-coverage"></div>
+      <div id="prof-skills"></div>
+      <div class="toolbar">
+        <select id="prof-view" aria-label="Which crafts">
+          <option value="known">Known crafts</option>
+          <option value="make">Can make now</option>
+          <option value="learn">Still to learn</option>
+          <option value="all">Everything</option>
+        </select>
+        <input id="prof-search" type="search" placeholder="Search crafts and reagents">
+      </div>
+      <div id="prof-list"></div>
+    </section>
+
+    <section class="panel" id="panel-dungeons" role="tabpanel" aria-labelledby="tab-dungeons" data-panel="dungeons" hidden>
+      <div class="section-head">
+        <h2>Dungeons</h2>
+        <p id="dungeon-source">Loading the dungeon journal…</p>
+      </div>
+      <div class="toolbar">
+        <input id="dungeon-search" type="search" placeholder="Where does it drop? Search items, bosses, quests">
+      </div>
+      <div id="dungeon-list"></div>
+    </section>
+
+    <section class="panel" id="panel-quests" role="tabpanel" aria-labelledby="tab-quests" data-panel="quests" hidden>
+      <div class="section-head">
+        <h2>Quests</h2>
+        <p id="quest-source">Loading finished quests…</p>
+      </div>
+      <div class="toolbar">
+        <input id="quest-search" type="search" placeholder="Search finished quests and zones">
+      </div>
+      <div id="quest-list"></div>
+    </section>
+
+    <section class="panel" id="panel-macros" role="tabpanel" aria-labelledby="tab-macros" data-panel="macros" hidden>
+      <div class="section-head">
+        <h2>Macros</h2>
+        <p id="macro-source">Loading macros…</p>
+      </div>
+      <div class="toolbar">
+      </div>
+      <div id="macro-list"></div>
+    </section>
+
+    <section class="panel" id="panel-altoholic" role="tabpanel" aria-labelledby="tab-altoholic" data-panel="altoholic" hidden>
+      <div class="section-head"><h2>Altoholic</h2><p id="alto-note">Loading Altoholic…</p></div>
+      <div class="toolbar">
+      </div>
+      <div id="alto-sheet"></div>
+    </section>
+    <section class="panel" id="panel-mail" role="tabpanel" aria-labelledby="tab-mail" data-panel="mail" hidden>
+      <div class="section-head"><h2>Mail</h2><p id="mail-note">Loading mail…</p></div>
+      <div id="mail-list"></div>
+    </section>
+    <section class="panel" id="panel-lockouts" role="tabpanel" aria-labelledby="tab-lockouts" data-panel="lockouts" hidden>
+      <div class="section-head"><h2>Lockouts</h2><p id="lockouts-note">Loading lockouts…</p></div>
+      <div id="lockouts-list"></div>
+    </section>
+    <section class="panel" id="panel-guild" role="tabpanel" aria-labelledby="tab-guild" data-panel="guild" hidden>
+      <div class="section-head"><h2>Guild</h2><p id="guild-note">Loading guild charter…</p></div>
+      <div id="guild-list"></div>
+    </section>
+
+    <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" data-panel="overview" hidden>
+      <div class="section-head">
+        <h2>Overview</h2>
+        <p class="section-sub">The whole house at a glance, counted from the data on this page.</p>
+      </div>
+      <div id="overview-cards"></div>
+    </section>
+
+    <section class="panel" id="panel-gallery" role="tabpanel" aria-labelledby="tab-gallery" data-panel="gallery" hidden>
+      <div class="section-head">
+        <h2>Gallery</h2>
+        <p id="gallery-note">Loading captures…</p>
+      </div>
+      <div class="toolbar">
+        <select id="gallery-who" aria-label="Whose captures">
+          <option value="all">All photographers</option>
+        </select>
+      </div>
+      <div id="gallery-groups"></div>
+    </section>
+
+    <section class="panel" id="panel-guides" role="tabpanel" aria-labelledby="tab-guides" data-panel="guides" hidden>
+      <div class="section-head">
+        <h2>Guides</h2>
+        <p id="guides-note">Loading guides…</p>
+      </div>
+      <div id="guides-groups"></div>
+    </section>
+
+    <section class="panel" id="panel-map" role="tabpanel" aria-labelledby="tab-map" data-panel="map" hidden>
+      <div class="section-head"><h2>Map</h2><p id="map-note">Azeroth, whole — MapGenie's interactive map. Pan and search here; your PRO progress tracking lives on MapGenie itself.</p></div>
+      <p><a class="map-open" href="https://mapgenie.io/world-of-warcraft-forever/maps/azeroth" target="_blank" rel="noopener">Open in MapGenie</a></p>
+      <iframe class="map-frame" src="https://mapgenie.io/world-of-warcraft-forever/maps/azeroth?embed=light" title="MapGenie — Azeroth interactive map" loading="lazy"></iframe>
+    </section>
+
+  </main>
+  <footer class="site">
+    <div class="wrap">
+      <p>Numbers and hunts come from addon exports committed to this repo. Checks save on this device only.</p>
+    </div>
+  </footer>
+  </div>
+  <script src="../assets/app.js?v=30" data-base="../"></script>
+</body>
+</html>
