@@ -2357,6 +2357,78 @@ function renderProfCoverage() {
   root.append(grid);
 }
 
+// Surprise S3: Journey spotlight + Guild at a glance. Both read only
+// data the site already holds and compute every number at render.
+// The journey source is journey.json via journeyZones()/journeyOverall()
+// — the same helpers the Journey tab uses. No second copy of the numbers.
+function journeyQuestTotal() {
+  return journeyZones().reduce((sum, zone) => sum + asList(zone.quests).length, 0);
+}
+
+function renderJourneySpotlight() {
+  const root = document.getElementById("journey-spotlight");
+  if (!root) return;
+  root.replaceChildren();
+  const zones = journeyZones();
+  if (!zones.length) {
+    root.append(el("article", { class: "card" }, [
+      el("h3", { text: "Journey spotlight" }),
+      el("p", { class: "meta", text: "No route data yet." })
+    ]));
+    return;
+  }
+  // The route belongs to whoever journey.json names — currently Skyrinis,
+  // never assumed. There is no Orinis journey in the repo data.
+  const walker = asList(state.characters).find((c) => c.id === journeyCharacterId());
+  const progress = journeyOverall();
+  const card = el("article", { class: "card" }, [
+    el("h3", { text: `Journey spotlight — ${walker ? walker.name : journeyCharacterId()}` })
+  ]);
+  card.append(fact("Route progress", `${progress.done} of ${progress.total} done`));
+  card.append(fact("Current zone", progress.current ? progress.current.name : "Route complete"));
+  card.append(fact("Quests on the route", String(journeyQuestTotal())));
+  root.append(card);
+}
+
+function guildSpread() {
+  const counts = new Map();
+  asList(state.characters).forEach((character) => {
+    if (!character.className) return;
+    counts.set(character.className, (counts.get(character.className) || 0) + 1);
+  });
+  return [...counts.entries()].sort().map(([name, n]) => `${name} ${n}`).join(", ");
+}
+
+function guildLevelRange() {
+  const levels = asList(state.publicChars && state.publicChars.characters)
+    .map((c) => Number(c.level))
+    .filter((n) => Number.isFinite(n));
+  if (!levels.length) return null;
+  return `${Math.min(...levels)}–${Math.max(...levels)}`;
+}
+
+function renderGuildGlance() {
+  const root = document.getElementById("guild-glance");
+  if (!root) return;
+  root.replaceChildren();
+  const facts = (state.guild && state.guild.facts) || {};
+  const roster = asList(state.characters);
+  if (!roster.length) return;
+  const card = el("article", { class: "card" }, [
+    el("h3", { text: facts.Guild || "Guild at a glance" })
+  ]);
+  // Only the already-public facts the batch allows: name, master,
+  // member count. No founding date, no charter text, no bank details —
+  // the Guild tab already carries those, one fact one place.
+  if (facts["Guild Master"]) card.append(fact("Guild Master", facts["Guild Master"]));
+  card.append(fact("Members", String(roster.length)));
+  const spread = guildSpread();
+  if (spread) card.append(fact("Classes", spread));
+  const range = guildLevelRange();
+  if (range) card.append(fact("Levels", range));
+  root.append(card);
+}
+
 function itemMatches(item, q) {
   return nameKey(`${item.name} ${item.slot || ""}`).includes(q);
 }
@@ -3196,6 +3268,8 @@ function render() {
   renderGuides();
   renderCharacterOfDay();
   renderProfCoverage();
+  renderJourneySpotlight();
+  renderGuildGlance();
   renderTasksPanel();
 }
 

@@ -100,7 +100,7 @@ const context = vm.createContext({ localStorage, document, location, history, UR
 vm.runInContext(stripped, context, { filename: "app.js" });
 
 const ux = vm.runInContext(`({
-  TABS, state, selectCharacter, selectedCharacter, showTab, render, renderAltoholic, loadStore, renderBio, launchStripText, renderLaunchStrip, renderLaunch, renderGuild, setTasksOpen, loadUi, renderTasksPanel, renderPortrait, renderOverview, renderGallery, galleryShots, renderGuides, guideWho, dayOfYear, characterOfDay, scanFor, professionCoverage, renderCharacterOfDay, renderProfCoverage, rosterFilterValues, rosterVisible, applyRosterFilter, renderRosterFilter,
+  TABS, state, selectCharacter, selectedCharacter, showTab, render, renderAltoholic, loadStore, renderBio, launchStripText, renderLaunchStrip, renderLaunch, renderGuild, setTasksOpen, loadUi, renderTasksPanel, renderPortrait, renderOverview, renderGallery, galleryShots, renderGuides, guideWho, dayOfYear, characterOfDay, scanFor, professionCoverage, renderCharacterOfDay, renderProfCoverage, rosterFilterValues, rosterVisible, applyRosterFilter, renderRosterFilter, renderJourneySpotlight, renderGuildGlance, journeyQuestTotal,
 })`, context);
 
 function seedRoster() {
@@ -252,6 +252,41 @@ assert(textOf(byId.get("roster-count")).includes("No matches"), "no-matches stat
 vm.runInContext("applyRosterFilter({ rosterClass: '', rosterRole: '', rosterQuery: '' });", context);
 assert(byId.get("character-picker").children.length === 2, "clear restores the full roster");
 assert(textOf(byId.get("roster-count")).includes("all 2"), "count announces the full roster");
+
+// Surprise S3: Journey spotlight reads the Skyrinis route data, never an assumed owner.
+ux.state.characters = [
+  { id: "sky", name: "Sky Testmend", className: "Druid", professions: [] },
+  { id: "b", name: "B Testmend", className: "Warrior", professions: [] },
+];
+ux.state.journey = { character: "sky", zones: [
+  { id: "z-one", name: "Zone One", order: 1, quests: [{ name: "Q1" }, { name: "Q2" }], exploration: [], collectibles: [] },
+  { id: "z-two", name: "Zone Two", order: 2, quests: [{ name: "Q3" }], exploration: [], collectibles: [] },
+]};
+assert(ux.journeyQuestTotal() === 3, "quest total counts the route's quest arrays");
+vm.runInContext("renderJourneySpotlight();", context);
+const spot = textOf(byId.get("journey-spotlight"));
+assert(spot.includes("Sky Testmend"), "spotlight names the walker the journey file names");
+assert(!spot.includes("Orinis"), "spotlight never claims a journey the data does not hold");
+assert(spot.includes("Zone One") && spot.includes("0 of 3") && spot.includes("Quests on the route"),
+  "spotlight shows current zone, route progress, and quest count");
+ux.state.journey = null;
+vm.runInContext("renderJourneySpotlight();", context);
+assert(textOf(byId.get("journey-spotlight")).includes("No route data yet"), "spotlight stays honest with no journey file");
+
+// Surprise S3: guild glance carries only name, master, and computed aggregates.
+ux.state.guild = { facts: { Guild: "Lament of the Fallen", Founded: "November 4, 2026", "Guild Master": "Malavus Blackwell", "Bank tabs": "x" } };
+ux.state.publicChars = { characters: [
+  { name: "Sky Testmend", level: 14 },
+  { name: "B Testmend", level: 28 },
+]};
+vm.runInContext("renderGuildGlance();", context);
+const glance = textOf(byId.get("guild-glance"));
+assert(glance.includes("Lament of the Fallen") && glance.includes("Malavus Blackwell"),
+  "guild panel traces name and master to the charter facts");
+assert(glance.includes("Members") && glance.includes("Druid 1, Warrior 1") && glance.includes("14–28"),
+  "members, class spread, and level range computed at render");
+assert(!glance.includes("Founded") && !glance.includes("November 4") && !glance.includes("Bank tabs"),
+  "founding date and bank details excluded even though the file carries them");
 
 // Surprise S2: release timeline traces to the canonical changelog source.
 assert(html.includes('aria-label="Dossier release timeline"'), "timeline strip in the product section");
