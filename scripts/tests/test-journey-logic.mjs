@@ -60,13 +60,14 @@ if (journey) {
       assert(typeof item.name === "string" && item.name.length > 0, `zone ${zone.id} exploration has a name`);
     });
   });
-  // Coverage snapshot: 142 Zephras Isle + 83 Elwynn Forest + 43 Westfall quests.
+  // Coverage snapshot: 145 Zephras Isle + 83 Elwynn Forest + 43 Westfall quests
+  // (ba2de38 restored Zephras's first three quests, 142 -> 145).
   // Westfall settles #55 UNRESOLVED #12-17 (+9: Deed, two Coast quests, four
   // Sanders steps, two Sentinel Hill flight steps) plus the same-name Harvesting
   // the Harvesters siblings (+2); the Human-only flight step, Thunderbrew,
   // and Sweet Amber stay ledgered.
   const questTotal = journey.zones.reduce((sum, zone) => sum + (zone.quests || []).length, 0);
-  assert(questTotal === 268, `route ships 268 quests (142 Zephras Isle + 83 Elwynn Forest + 43 Westfall), got ${questTotal}`);
+  assert(questTotal === 271, `route ships 271 quests (145 Zephras Isle + 83 Elwynn Forest + 43 Westfall), got ${questTotal}`);
   assert(journey.zones.length === 3, `route ships 3 zones, got ${journey.zones.length}`);
   const westfall = journey.zones.find((zone) => zone.id === `westfall`);
   assert(!!westfall, `westfall zone block exists`);

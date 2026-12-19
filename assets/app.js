@@ -1367,6 +1367,8 @@ function badgeClass(item) {
 
 function whoLabel(item) {
   const names = {
+    lucinis: "Lucinis Starhollow",
+    vesperinis: "Vesperinis Starhollow",
     all: "Whole house",
     alliance: "Any Alliance",
     horde: "Horde test",
