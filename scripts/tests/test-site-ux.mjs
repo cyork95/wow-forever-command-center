@@ -100,7 +100,7 @@ const context = vm.createContext({ localStorage, document, location, history, UR
 vm.runInContext(stripped, context, { filename: "app.js" });
 
 const ux = vm.runInContext(`({
-  TABS, state, selectCharacter, selectedCharacter, showTab, render, renderAltoholic, loadStore, renderBio, launchStripText, renderLaunchStrip, renderLaunch, renderGuild, setTasksOpen, loadUi, renderTasksPanel, renderPortrait, renderOverview, renderGallery, galleryShots, renderGuides, guideWho,
+  TABS, state, selectCharacter, selectedCharacter, showTab, render, renderAltoholic, loadStore, renderBio, launchStripText, renderLaunchStrip, renderLaunch, renderGuild, setTasksOpen, loadUi, renderTasksPanel, renderPortrait, renderOverview, renderGallery, galleryShots, renderGuides, guideWho, dayOfYear, characterOfDay, scanFor, professionCoverage, renderCharacterOfDay, renderProfCoverage,
 })`, context);
 
 function seedRoster() {
@@ -197,6 +197,34 @@ assert(guidesText.includes("Racial pass") && guidesText.includes("Unconfirmed"),
 assert(guidesText.includes("Hotfix datamine") && guidesText.includes("Wowhead"), "unconfirmed entries carry their source");
 assert(guidesText.includes("Field tool") && guidesText.includes("External link"), "field kit links labeled external");
 assert(ux.guideWho(["sorinis", "fixturin"]) === "Sorinis Testmend, Fixturin Testmend", "guide owners resolve to roster names");
+
+// Surprise S1: Character of the Day rotates by date; missing facts are omitted.
+ux.state.characters = [
+  { id: "a", name: "A Testmend", race: "Night Elf", className: "Druid", spec: "Feral", professions: ["Mining"] },
+  { id: "b", name: "B Testmend", race: "Human", className: "Warrior", professions: [] },
+];
+ux.state.publicChars = { characters: [
+  { name: "A Testmend", level: 14, professions: [{ name: "Mining", current: 60, max: 150 }] },
+] };
+assert(ux.dayOfYear(new Date(2026, 0, 1)) === 1, "day-of-year counts Jan 1 as day 1");
+assert(ux.characterOfDay(new Date(2026, 0, 1)).id === "b", "day 1 picks index 1 of 2");
+assert(ux.characterOfDay(new Date(2026, 0, 2)).id === "a", "day 2 wraps to index 0");
+assert(ux.characterOfDay(new Date(2026, 0, 1)).id === ux.characterOfDay(new Date(2026, 0, 1)).id, "same date always picks the same character");
+vm.runInContext("renderCharacterOfDay(new Date(2026, 11, 19));", context);
+const dayOne = textOf(byId.get("character-of-day"));
+assert(dayOne.includes("B Testmend") && dayOne.includes("Warrior"), "spotlight shows the picked character");
+assert(!dayOne.includes("Level") && !dayOne.includes("Spec"), "spotlight omits level and spec when the data lacks them");
+vm.runInContext("renderCharacterOfDay(new Date(2026, 11, 20));", context);
+const dayTwo = textOf(byId.get("character-of-day"));
+assert(dayTwo.includes("A Testmend") && dayTwo.includes("Level") && dayTwo.includes("14"), "spotlight shows level when the scan carries it");
+assert(dayTwo.includes("Feral") && dayTwo.includes("Mining 60/150"), "spotlight shows spec and ranked profession");
+
+// Surprise S1: coverage grid unions roster names with scan ranks.
+vm.runInContext("renderProfCoverage();", context);
+const coverage = byId.get("prof-coverage");
+assert(textOf(coverage).includes("1 profession across 2 characters. No scan saved yet for B Testmend."), "coverage note counts and names the unscanned");
+assert(coverage.children[1].children.length === 1, "one tile per profession present in the data");
+assert(textOf(coverage).includes("Mining (1)") && textOf(coverage).includes("A 60/150"), "tile names the holder with rank");
 
 // A stale #house hash falls back to roster.
 seedRoster();
