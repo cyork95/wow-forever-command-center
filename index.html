@@ -37,6 +37,13 @@
       <p class="meta">4.0 brought companion integrations — Auctionator PriceTracker, Kerzo's Gold Tracker, Total RP 3, All The Things, TheFishingLog, ForeverDungeonJournal, Questie Journey — and Auction House Advice: per-item sell, vendor, convert, and disenchant guidance from 7-day listed prices. 4.1 “The Beautify Update” redesigned the window, added export presets and a dedicated Auction House tab, and signed it with emblem and watermark art. Thanks to Kincayd, whose suggestion anchored the 4.0 integrations, and user_uiufuh50g5zpv9a6, whose in-game report anchored 4.1.</p>
       <h3>Changelog highlights</h3>
       <p class="meta">4.1.0 — identity header on every export, every skill category exported, export presets, Auction House tab, grouped settings, LibDBIcon minimap registration. 4.0.0 — Auction House Advice with honesty labels, export size reductions, six companion integrations.</p>
+      <h3>Release timeline</h3>
+      <!-- Condensed from addon/Dossier/CHANGELOG.md, the canonical changelog source. That file carries no dates, so the timeline shows none. -->
+      <div class="facts" aria-label="Dossier release timeline">
+        <div class="fact"><span>2.2.18</span><b>Pet and demon kills count for the hunter or warlock; combat pet and stable join the export.</b></div>
+        <div class="fact"><span>4.0.0</span><b>Auction House Advice from 7-day PriceTracker averages, export size reductions, six companion integrations.</b></div>
+        <div class="fact"><span>4.1.0 “The Beautify Update”</span><b>Redesigned window, export presets, Auction House tab, grouped settings, always-on export header.</b></div>
+      </div>
       <p><a class="map-open" href="https://legacy.curseforge.com/wow/addons/dossier-your-character-ready-for-ai" target="_blank" rel="noopener">Download Dossier on CurseForge</a></p>
     </article>
   </section>
@@ -81,6 +88,17 @@
       <div class="section-head">
         <h2>Bio</h2>
       </div>
+      <div class="toolbar">
+        <select id="roster-class" aria-label="Filter by class">
+          <option value="">All classes</option>
+        </select>
+        <select id="roster-role" aria-label="Filter by role">
+          <option value="">All roles</option>
+        </select>
+        <input id="roster-search" type="search" placeholder="Search names" aria-label="Search names">
+        <button type="button" id="roster-clear">Clear filters</button>
+      </div>
+      <p class="meta" id="roster-count" aria-live="polite"></p>
       <div class="bio" id="roster"></div>
       <div class="sheet" id="sheet"></div>
     </section>

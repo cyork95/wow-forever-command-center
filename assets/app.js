@@ -57,6 +57,9 @@ const state = {
   profQuery: "",
   openDungeons: new Set(),
   selected: "",
+  rosterClass: "",
+  rosterRole: "",
+  rosterQuery: "",
   galleryWho: "all",
   scope: "character",
   place: "",
@@ -1906,11 +1909,91 @@ function renderLibraryBooks() {
   return block;
 }
 
+// Surprise S2: roster filter. Purely presentational — it narrows the
+// header picker to matching roster entries. Roster data is never added
+// to, removed, or edited. Options derive from the roster itself, so they
+// cannot drift from the eleven characters on the site.
+function rosterFilterValues() {
+  const classes = new Set();
+  const roles = new Set();
+  asList(state.characters).forEach((character) => {
+    if (character.className) classes.add(character.className);
+    asList(character.roles).forEach((role) => roles.add(role));
+  });
+  return { classes: [...classes].sort(), roles: [...roles].sort() };
+}
+
+function rosterVisible(character) {
+  if (state.rosterClass && character.className !== state.rosterClass) return false;
+  if (state.rosterRole && !asList(character.roles).includes(state.rosterRole)) return false;
+  const q = String(state.rosterQuery || "").trim().toLowerCase();
+  if (q && !String(character.name || "").toLowerCase().includes(q)) return false;
+  return true;
+}
+
+function applyRosterFilter(patch) {
+  Object.assign(state, patch);
+  const visible = state.characters.filter(rosterVisible);
+  if (visible.length && !visible.some((character) => character.id === state.selected)) {
+    state.selected = visible[0].id;
+    saveStore();
+    const url = new URL(location.href);
+    url.searchParams.set("c", state.selected);
+    history.replaceState(null, "", url);
+  }
+  render();
+}
+
+function renderRosterFilter() {
+  const cls = document.getElementById("roster-class");
+  const role = document.getElementById("roster-role");
+  const search = document.getElementById("roster-search");
+  const clear = document.getElementById("roster-clear");
+  const count = document.getElementById("roster-count");
+  if (!cls || !role || !search || !clear) return;
+  const { classes, roles } = rosterFilterValues();
+  if (cls.dataset.built !== classes.join("|")) {
+    cls.dataset.built = classes.join("|");
+    cls.replaceChildren(el("option", { value: "", text: "All classes" }),
+      ...classes.map((name) => el("option", { value: name, text: name })));
+  }
+  if (role.dataset.built !== roles.join("|")) {
+    role.dataset.built = roles.join("|");
+    role.replaceChildren(el("option", { value: "", text: "All roles" }),
+      ...roles.map((name) => el("option", { value: name, text: name })));
+  }
+  cls.value = state.rosterClass || "";
+  role.value = state.rosterRole || "";
+  if (search.value !== (state.rosterQuery || "")) search.value = state.rosterQuery || "";
+  if (!cls.dataset.bound) {
+    cls.dataset.bound = "1";
+    cls.addEventListener("change", () => applyRosterFilter({ rosterClass: cls.value }));
+    role.addEventListener("change", () => applyRosterFilter({ rosterRole: role.value }));
+    search.addEventListener("input", () => applyRosterFilter({ rosterQuery: search.value }));
+    clear.addEventListener("click", () => applyRosterFilter({ rosterClass: "", rosterRole: "", rosterQuery: "" }));
+  }
+  if (count) {
+    const visible = state.characters.filter(rosterVisible);
+    count.textContent = visible.length === state.characters.length
+      ? `Showing all ${visible.length} characters.`
+      : visible.length
+        ? `Showing ${visible.length} of ${state.characters.length} characters.`
+        : "No matches — clear the filters to restore the full roster.";
+  }
+}
+
 function renderCharacterPicker() {
   const picker = document.getElementById("character-picker");
   if (!picker || !state.characters.length) return;
-  if (picker.options.length !== state.characters.length) {
-    picker.replaceChildren(...state.characters.map((c) => el("option", { value: c.id, text: c.name })));
+  const visible = state.characters.filter(rosterVisible);
+  const sig = visible.map((c) => c.id).join("|");
+  if (picker.dataset.rosterSig !== sig) {
+    picker.dataset.rosterSig = sig;
+    if (!visible.length) {
+      picker.replaceChildren(el("option", { value: "", text: "No matches — clear filters" }));
+    } else {
+      picker.replaceChildren(...visible.map((c) => el("option", { value: c.id, text: c.name })));
+    }
   }
   picker.value = state.selected;
 }
@@ -3092,6 +3175,7 @@ function renderAltoholic() {
   ]));
 }
 function render() {
+  renderRosterFilter();
   renderCharacterPicker();
   renderBio();
   renderSheet();
