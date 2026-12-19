@@ -2181,6 +2181,99 @@ function renderGuides() {
   });
 }
 
+// Surprise S1: Character of the Day + Professions coverage grid.
+// Both read only characters.json (roster) and characters.public.json
+// (canonical scans, name-matched like the Altoholic tab). A fact missing
+// from both sources is omitted, never invented.
+function dayOfYear(date) {
+  const start = new Date(date.getFullYear(), 0, 0);
+  return Math.floor((date - start) / 864e5);
+}
+
+function characterOfDay(date) {
+  const roster = asList(state.characters);
+  if (!roster.length) return null;
+  return roster[dayOfYear(date || new Date()) % roster.length];
+}
+
+function scanFor(character) {
+  const scans = asList(state.publicChars && state.publicChars.characters);
+  return scans.find((c) => String(c.name || "").toLowerCase() === String(character.name || "").toLowerCase()) || null;
+}
+
+// Same merge the Bio card uses: roster profession names first, then any
+// extra trained skill the scan carries. Ranks come from the scan only.
+function professionCoverage(character) {
+  const scan = scanFor(character);
+  const skills = new Map(asList(scan && scan.professions).map((p) => [p.name, p]));
+  const names = [...asList(character.professions)];
+  skills.forEach((skill, name) => {
+    if (!names.includes(name)) names.push(name);
+  });
+  return names.map((name) => {
+    const skill = skills.get(name);
+    return {
+      name,
+      current: skill ? Number(skill.current) || 0 : null,
+      max: skill && skill.max ? Number(skill.max) || 0 : null
+    };
+  });
+}
+
+function skillText(entry) {
+  if (entry.current === null) return entry.name;
+  return entry.max ? `${entry.name} ${entry.current}/${entry.max}` : `${entry.name} ${entry.current}`;
+}
+
+function renderCharacterOfDay(date) {
+  const root = document.getElementById("character-of-day");
+  if (!root) return;
+  root.replaceChildren();
+  const now = date || new Date();
+  const character = characterOfDay(now);
+  if (!character) return;
+  const scan = scanFor(character);
+  const card = el("article", { class: "card" }, [
+    el("h3", { text: `Character of the Day — ${now.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` })
+  ]);
+  card.append(fact("Character", character.name));
+  if (character.className) card.append(fact("Class", character.className));
+  if (scan && Number.isFinite(Number(scan.level))) card.append(fact("Level", String(scan.level)));
+  if (character.spec) card.append(fact("Spec", character.spec));
+  const covered = professionCoverage(character);
+  if (covered.length) card.append(fact("Professions", covered.map(skillText).join(", ")));
+  root.append(card);
+}
+
+function renderProfCoverage() {
+  const root = document.getElementById("prof-coverage");
+  if (!root) return;
+  root.replaceChildren();
+  const roster = asList(state.characters);
+  if (!roster.length) return;
+  const rows = new Map();
+  roster.forEach((character) => {
+    professionCoverage(character).forEach((entry) => {
+      if (!rows.has(entry.name)) rows.set(entry.name, []);
+      rows.get(entry.name).push({ who: character.name.split(" ")[0], entry });
+    });
+  });
+  const missing = roster.filter((character) => !scanFor(character)).map((character) => character.name);
+  root.append(el("p", { class: "meta", text:
+    `${rows.size} profession${rows.size === 1 ? "" : "s"} across ${roster.length} character${roster.length === 1 ? "" : "s"}.` +
+    (missing.length ? ` No scan saved yet for ${missing.join(", ")}.` : "")
+  }));
+  const grid = el("div", { class: "addon-grid" });
+  [...rows.keys()].sort().forEach((name) => {
+    const holders = rows.get(name).map(({ who, entry }) => skillText({ name: who, current: entry.current, max: entry.max }));
+    grid.append(el("article", { class: "card" }, [
+      el("h3", { text: `${name} (${rows.get(name).length})` }),
+      el("p", { text: holders.join(", ") })
+    ]));
+  });
+  root.append(grid);
+}
+
 function itemMatches(item, q) {
   return nameKey(`${item.name} ${item.slot || ""}`).includes(q);
 }
@@ -3017,6 +3110,8 @@ function render() {
   renderOverview();
   renderGallery();
   renderGuides();
+  renderCharacterOfDay();
+  renderProfCoverage();
   renderTasksPanel();
 }
 
