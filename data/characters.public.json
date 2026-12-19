@@ -1,6 +1,6 @@
 {
     "schemaVersion":  1,
-    "generatedAt":  "2026-12-19T13:16:01",
+    "generatedAt":  "2026-12-19T13:32:22",
     "characters":  [
                        {
                            "id":  "ferinis",
@@ -676,42 +676,18 @@
                                               }
                                           ],
                            "collections":  {
-                                               "Count":  {
-                                                             "have":  null,
-                                                             "total":  null
-                                                         },
-                                               "IsReadOnly":  {
-                                                                  "have":  null,
-                                                                  "total":  null
-                                                              },
-                                               "Keys":  {
-                                                            "have":  null,
-                                                            "total":  null
-                                                        },
-                                               "Values":  {
-                                                              "have":  [
-                                                                           3,
-                                                                           12,
-                                                                           2
-                                                                       ],
-                                                              "total":  [
-                                                                            136,
-                                                                            85,
-                                                                            21
-                                                                        ]
+                                               "mounts":  {
+                                                              "have":  3,
+                                                              "total":  136
                                                           },
-                                               "IsFixedSize":  {
-                                                                   "have":  null,
-                                                                   "total":  null
-                                                               },
-                                               "SyncRoot":  {
-                                                                "have":  null,
-                                                                "total":  null
-                                                            },
-                                               "IsSynchronized":  {
-                                                                      "have":  null,
-                                                                      "total":  null
-                                                                  }
+                                               "battlePets":  {
+                                                                  "have":  12,
+                                                                  "total":  85
+                                                              },
+                                               "toys":  {
+                                                            "have":  2,
+                                                            "total":  21
+                                                        }
                                            },
                            "completedQuestCount":  1096,
                            "totalKills":  4074
@@ -751,6 +727,79 @@
 
                                           ],
                            "collections":  {
+                                               "mounts":  {
+                                                              "have":  3,
+                                                              "total":  136
+                                                          },
+                                               "battlePets":  {
+                                                                  "have":  12,
+                                                                  "total":  85
+                                                              },
+                                               "toys":  {
+                                                            "have":  2,
+                                                            "total":  21
+                                                        }
+                                           },
+                           "completedQuestCount":  45,
+                           "totalKills":  127
+                       },
+                       {
+                           "id":  "thorin",
+                           "name":  "Thorin Caskmend",
+                           "level":  16,
+                           "race":  "Dwarf",
+                           "className":  "Shaman",
+                           "professions":  [
+                                               {
+                                                   "name":  "Alchemy",
+                                                   "current":  83,
+                                                   "max":  150
+                                               },
+                                               {
+                                                   "name":  "Herbalism",
+                                                   "current":  86,
+                                                   "max":  150
+                                               },
+                                               {
+                                                   "name":  "First Aid",
+                                                   "current":  70,
+                                                   "max":  150
+                                               },
+                                               {
+                                                   "name":  "Fishing",
+                                                   "current":  22,
+                                                   "max":  75
+                                               },
+                                               {
+                                                   "name":  "Cooking",
+                                                   "current":  68,
+                                                   "max":  150
+                                               }
+                                           ],
+                           "reputations":  [
+                                               {
+                                                   "name":  "Darnassus",
+                                                   "standing":  "Friendly"
+                                               },
+                                               {
+                                                   "name":  "Gnomeregan Exiles",
+                                                   "standing":  "Friendly"
+                                               },
+                                               {
+                                                   "name":  "Ironforge",
+                                                   "standing":  "Friendly"
+                                               },
+                                               {
+                                                   "name":  "Stormwind",
+                                                   "standing":  "Friendly"
+                                               }
+                                           ],
+                           "currencies":  [
+                                              {
+                                                  "name":  "Player vs. Player"
+                                              }
+                                          ],
+                           "collections":  {
                                                "Count":  {
                                                              "have":  null,
                                                              "total":  null
@@ -771,7 +820,7 @@
                                                                        ],
                                                               "total":  [
                                                                             136,
-                                                                            85,
+                                                                            12,
                                                                             21
                                                                         ]
                                                           },
@@ -788,8 +837,8 @@
                                                                       "total":  null
                                                                   }
                                            },
-                           "completedQuestCount":  45,
-                           "totalKills":  127
+                           "completedQuestCount":  142,
+                           "totalKills":  504
                        }
                    ]
 }

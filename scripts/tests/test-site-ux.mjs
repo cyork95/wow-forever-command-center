@@ -1,6 +1,7 @@
 // Site UX pass: global character picker, no House tab, no per-tab pickers.
 // Run: node scripts/tests/test-site-ux.mjs
-// Static asserts on index.html plus vm asserts against assets/app.js with a
+// Static asserts on command-center/index.html (showcase) and the root
+// Dossier page, plus vm asserts against assets/app.js with a
 // fake DOM and synthetic fixtures only.
 
 import { readFileSync, existsSync } from "node:fs";
@@ -46,7 +47,7 @@ function makeNode(tag) {
 
 // Static markup: one header picker above the tab bar; house and per-tab
 // pickers gone.
-const html = readFileSync(path.join(repo, "index.html"), "utf8");
+const html = readFileSync(path.join(repo, "command-center", "index.html"), "utf8");
 assert(html.includes('id="character-picker"'), "header carries the global character picker");
 assert(html.indexOf("<header") < html.indexOf('id="character-picker"')
   && html.indexOf('id="character-picker"') < html.indexOf('<nav class="tabs"'),
@@ -65,6 +66,18 @@ assert(html.includes('<iframe class="map-frame" src="https://mapgenie.io/world-o
 for (const id of ["prof-character", "quest-character", "macro-character", "alto-character"]) {
   assert(!html.includes(`id="${id}"`), `per-tab select ${id} removed from markup`);
 }
+assert(html.includes('data-base="../"'), "showcase script tag declares the subfolder base");
+assert(html.includes('href="../"'), "showcase links back to the root Dossier page");
+
+// Root page: Dossier landing only — no picker, no showcase script, with
+// cross-links to the showcase and the download.
+const rootHtml = readFileSync(path.join(repo, "index.html"), "utf8");
+assert(!rootHtml.includes('id="character-picker"'), "root Dossier page carries no character picker");
+assert(!rootHtml.includes("assets/app.js"), "root Dossier page loads no showcase script");
+assert(!rootHtml.includes('data-tab="roster"'), "root Dossier page carries no showcase tabs");
+assert(rootHtml.includes('href="command-center/"'), "root page links to the showcase");
+assert(rootHtml.includes("Download Dossier on CurseForge"), "root page keeps the download CTA");
+assert(rootHtml.includes("<nav"), "root page carries the shared site nav");
 
 // vm harness with fake DOM.
 const source = readFileSync(path.join(repo, "assets", "app.js"), "utf8");
@@ -289,7 +302,7 @@ assert(!glance.includes("Founded") && !glance.includes("November 4") && !glance.
   "founding date and bank details excluded even though the file carries them");
 
 // Surprise S2: release timeline traces to the canonical changelog source.
-assert(html.includes('aria-label="Dossier release timeline"'), "timeline strip in the product section");
+assert(rootHtml.includes('aria-label="Dossier release timeline"'), "timeline strip in the root product section");
 const changelog = readFileSync(path.join(repo, "addon/Dossier/CHANGELOG.md"), "utf8");
 for (const heading of ["## 4.1.0", "## 4.0.0", "## 2.2.18"]) {
   assert(changelog.includes(heading), `canonical changelog carries ${heading}`);

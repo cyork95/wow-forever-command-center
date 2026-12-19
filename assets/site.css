@@ -86,6 +86,13 @@ h1 {
 
 .character-pick select { max-width: 100%; }
 
+.site-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; color: var(--muted); }
+.site-nav a { color: var(--cream); }
+.site-nav [aria-current="page"] { color: var(--gold); font-weight: 600; }
+
+.cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
+.map-open.ghost { background: transparent; }
+
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
 .chip {

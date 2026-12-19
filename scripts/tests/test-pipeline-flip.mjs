@@ -63,9 +63,11 @@ function makeStore(seed) {
 // and every boot-time loadJson target is repo-local (data/ or biography/).
 assert(!/docs\.google|gviz|output=csv|script\.google/i.test(source),
   "no Sheet endpoints (docs.google/gviz/output=csv/script.google) in app.js");
-const html = readFileSync(path.join(repo, "index.html"), "utf8");
-assert(!/docs\.google[^"]*output=csv|gviz|script\.google/i.test(html),
-  "no Sheet data URLs in index.html");
+for (const page of ["index.html", "command-center/index.html"]) {
+  const html = readFileSync(path.join(repo, page), "utf8");
+  assert(!/docs\.google[^"]*output=csv|gviz|script\.google/i.test(html),
+    `no Sheet data URLs in ${page}`);
+}
 const bootTargets = new Set();
 for (const m of source.matchAll(/loadJson\("([^"]+)"\)/g)) bootTargets.add(m[1]);
 for (const m of source.matchAll(/loadJson\(`([^`]+)`\)/g)) {
