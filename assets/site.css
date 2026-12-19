@@ -93,6 +93,16 @@ h1 {
 .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
 .map-open.ghost { background: transparent; }
 
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-mark { width: 64px; height: 64px; border-radius: 16px; flex: none; }
+.lede.premise { color: var(--cream); font-size: 19px; }
+.hero .product-shot { max-width: 900px; margin-top: 28px; }
+
+/* Dossier landing only: kicker-led sections breathe, and the last card
+   ends well clear of the footer's top rule at every width. */
+body.dossier-page section.wrap { margin-bottom: 64px; }
+body.dossier-page footer.site { margin-top: 0; }
+
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
 .chip {

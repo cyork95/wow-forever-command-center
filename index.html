@@ -8,54 +8,68 @@
   <meta name="theme-color" content="#0D1117">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/site.css?v=29">
+  <link rel="stylesheet" href="assets/site.css?v=30">
 </head>
-<body>
+<body class="dossier-page">
   <div class="frame">
-  <header class="site">
+  <header class="site hero">
     <div class="wrap">
       <p class="eyebrow">Dossier — Your Character, Ready for AI</p>
-      <h1>Dossier</h1>
-      <p class="lede">A character export addon for WoW Forever. Your character, ready for AI.</p>
+      <h1 class="brand"><img class="brand-mark" src="assets/dossier-emblem.png" alt="" width="256" height="256">Dossier</h1>
+      <p class="lede premise">Your character, ready for AI.</p>
+      <p class="lede">A character export addon for WoW Forever.</p>
       <nav class="site-nav" aria-label="Site"><span aria-current="page">Dossier</span> <a href="command-center/">Command Center</a></nav>
       <p class="cta-row"><a class="map-open" href="https://legacy.curseforge.com/wow/addons/dossier-your-character-ready-for-ai" target="_blank" rel="noopener">Download Dossier on CurseForge</a> <a class="map-open ghost" href="command-center/">See the live showcase</a></p>
-    </div>
-  </header>
-  <section class="wrap" id="product">
-    <div class="section-head">
-      <h2>Dossier</h2>
-      <p class="section-sub">A character export addon for WoW Forever.</p>
-    </div>
-    <article class="card">
-      <div class="facts">
-        <div class="fact"><span>What it is</span><b>Your character, ready for AI</b></div>
-        <div class="fact"><span>How</span><b>/dossier, Create Export, paste into chat</b></div>
-        <div class="fact"><span>Proof</span><b>Everything in the <a href="command-center/">Command Center showcase</a> is a real export</b></div>
-      </div>
-      <h3>What it exports</h3>
-      <p class="meta">Location, stats, currencies, bags, bank, gear, professions and the full skill list, talents, spellbook, kills, quests, achievements, sessions, mail, lockouts, shopping list, reputations, biography timeline, and screenshots — plus opt-in Auction House Advice.</p>
-      <h3>Feature story</h3>
-      <p class="meta">4.0 brought companion integrations — Auctionator PriceTracker, Kerzo's Gold Tracker, Total RP 3, All The Things, TheFishingLog, ForeverDungeonJournal, Questie Journey — and Auction House Advice: per-item sell, vendor, convert, and disenchant guidance from 7-day listed prices. 4.1 “The Beautify Update” redesigned the window, added export presets and a dedicated Auction House tab, and signed it with emblem and watermark art. Thanks to Kincayd, whose suggestion anchored the 4.0 integrations, and user_uiufuh50g5zpv9a6, whose in-game report anchored 4.1.</p>
-      <h3>Changelog highlights</h3>
-      <p class="meta">4.1.0 — identity header on every export, every skill category exported, export presets, Auction House tab, grouped settings, LibDBIcon minimap registration. 4.0.0 — Auction House Advice with honesty labels, export size reductions, six companion integrations.</p>
-      <h3>Release timeline</h3>
-      <!-- Condensed from addon/Dossier/CHANGELOG.md, the canonical changelog source. That file carries no dates, so the timeline shows none. -->
-      <div class="facts" aria-label="Dossier release timeline">
-        <div class="fact"><span>2.2.18</span><b>Pet and demon kills count for the hunter or warlock; combat pet and stable join the export.</b></div>
-        <div class="fact"><span>4.0.0</span><b>Auction House Advice from 7-day PriceTracker averages, export size reductions, six companion integrations.</b></div>
-        <div class="fact"><span>4.1.0 “The Beautify Update”</span><b>Redesigned window, export presets, Auction House tab, grouped settings, always-on export header.</b></div>
-      </div>
-      <figure class="product-shot">
+      <figure class="product-shot hero-shot">
         <img src="assets/dossier-export-window.png" alt="The Dossier export window" loading="lazy" width="744" height="586">
         <figcaption>The Dossier export window.</figcaption>
       </figure>
-    </article>
+    </div>
+  </header>
+  <section class="wrap" id="export">
+    <p class="eyebrow">The export</p>
+    <h2>What it exports</h2>
+    <p class="meta">Location, stats, currencies, bags, bank, gear, professions and the full skill list, talents, spellbook, kills, quests, achievements, sessions, mail, lockouts, shopping list, reputations, biography timeline, and screenshots — plus opt-in Auction House Advice.</p>
+  </section>
+  <section class="wrap" id="companions">
+    <p class="eyebrow">Companions</p>
+    <h2>Plays well with others</h2>
+    <p class="meta">4.0 brought companion integrations — Auctionator PriceTracker, Kerzo's Gold Tracker, Total RP 3, All The Things, TheFishingLog, ForeverDungeonJournal, Questie Journey.</p>
+    <p class="meta">Thanks to Kincayd, whose suggestion anchored the 4.0 integrations.</p>
+  </section>
+  <section class="wrap" id="advice">
+    <p class="eyebrow">Auction House</p>
+    <h2>Auction House Advice</h2>
+    <p class="meta">Per-item sell, vendor, convert, and disenchant guidance from 7-day listed prices. Opt-in.</p>
+  </section>
+  <section class="wrap" id="beautify">
+    <p class="eyebrow">4.1 · The Beautify Update</p>
+    <h2>A window worth opening</h2>
+    <p class="meta">4.1 redesigned the window, added export presets and a dedicated Auction House tab, and signed it with emblem and watermark art.</p>
+    <p class="meta">Thanks to user_uiufuh50g5zpv9a6, whose in-game report anchored 4.1.</p>
+  </section>
+  <section class="wrap" id="changelog">
+    <p class="eyebrow">Changelog</p>
+    <h2>Changelog highlights</h2>
+    <div class="facts">
+      <div class="fact"><span>4.1.0</span><b>Identity header on every export, every skill category exported, export presets, Auction House tab, grouped settings, LibDBIcon minimap registration.</b></div>
+      <div class="fact"><span>4.0.0</span><b>Auction House Advice with honesty labels, export size reductions, six companion integrations.</b></div>
+    </div>
+  </section>
+  <section class="wrap" id="timeline">
+    <p class="eyebrow">Releases</p>
+    <h2>Release timeline</h2>
+    <!-- Condensed from addon/Dossier/CHANGELOG.md, the canonical changelog source. That file carries no dates, so the timeline shows none. -->
+    <div class="facts" aria-label="Dossier release timeline">
+      <div class="fact"><span>2.2.18</span><b>Pet and demon kills count for the hunter or warlock; combat pet and stable join the export.</b></div>
+      <div class="fact"><span>4.0.0</span><b>Auction House Advice from 7-day PriceTracker averages, export size reductions, six companion integrations.</b></div>
+      <div class="fact"><span>4.1.0 “The Beautify Update”</span><b>Redesigned window, export presets, Auction House tab, grouped settings, always-on export header.</b></div>
+    </div>
   </section>
   <section class="wrap" id="how">
-    <div class="section-head">
-      <h2>How it works</h2>
-      <p class="section-sub">Three steps, in game.</p>
-    </div>
+    <p class="eyebrow">In game</p>
+    <h2>How it works</h2>
+    <p class="section-sub">Three steps, in game.</p>
     <article class="card">
       <div class="facts">
         <div class="fact"><span>1</span><b>Type /dossier in chat</b></div>

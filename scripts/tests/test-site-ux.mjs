@@ -78,6 +78,13 @@ assert(!rootHtml.includes('data-tab="roster"'), "root Dossier page carries no sh
 assert(rootHtml.includes('href="command-center/"'), "root page links to the showcase");
 assert(rootHtml.includes("Download Dossier on CurseForge"), "root page keeps the download CTA");
 assert(rootHtml.includes("<nav"), "root page carries the shared site nav");
+assert(rootHtml.split("<h1").length - 1 === 1, "root page carries one h1");
+assert(!rootHtml.includes("<h2>Dossier</h2>"), "no second Dossier heading on the root page");
+assert(rootHtml.includes("assets/dossier-emblem.png"), "hero carries the emblem brand mark");
+assert(rootHtml.indexOf("assets/dossier-export-window.png") > -1
+  && rootHtml.indexOf("assets/dossier-export-window.png") < rootHtml.indexOf('id="how"'),
+  "product shot leads, ahead of the closing section");
+assert(rootHtml.includes("Numbers and hunts come from addon exports"), "footer closing line stays");
 
 // vm harness with fake DOM.
 const source = readFileSync(path.join(repo, "assets", "app.js"), "utf8");
@@ -148,6 +155,8 @@ assert(!/repeat\s*\(\s*\d+/.test(desktopTabs[1]),
   "desktop .tabs grid does not hard-code a column count");
 assert(/auto-fit|auto-fill/.test(desktopTabs[1]),
   "desktop .tabs grid fits every tab in one row regardless of count");
+assert(css.includes("body.dossier-page section.wrap"),
+  "Dossier landing separates its sections from the footer in CSS");
 const tabButtons = html.match(/<button[^>]*class="tab"[^>]*>/g) || [];
 assert(tabButtons.length > 0 && tabButtons.length === ux.TABS.length,
   `tab button count in markup (${tabButtons.length}) matches TABS (${ux.TABS.length})`);
