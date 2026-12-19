@@ -14,7 +14,7 @@ const STAT_KEYS = [
 
 const STORE_KEY = "wow-forever-command-center-v1";
 
-const TABS = ["roster", "hunts", "journey", "journal", "mail", "altoholic", "professions", "lockouts", "dungeons", "quests", "macros", "guild", "map"];
+const TABS = ["roster", "hunts", "journey", "journal", "mail", "altoholic", "professions", "lockouts", "dungeons", "quests", "macros", "guild", "overview", "gallery", "map"];
 
 const HUNT_GROUPS = [
   { id: "collections", label: "Collections", types: ["collection"] },
@@ -56,6 +56,7 @@ const state = {
   profQuery: "",
   openDungeons: new Set(),
   selected: "",
+  galleryWho: "all",
   scope: "character",
   place: "",
   query: "",
@@ -1995,6 +1996,126 @@ function renderAddons() {
   });
 }
 
+// Overview (#86): house totals counted from the data files at render time.
+function overviewCard(title, rows) {
+  const card = el("article", { class: "card" }, [el("h3", { text: title })]);
+  rows.forEach(([label, value]) => card.append(fact(label, dash(value))));
+  return card;
+}
+
+function renderOverview() {
+  const root = document.getElementById("overview-cards");
+  if (!root) return;
+  root.replaceChildren();
+  const hunts = asList(state.checklist);
+  const split = { collection: 0, gear: 0, mission: 0 };
+  hunts.forEach((item) => {
+    const bucket = huntBucket(item);
+    if (split[bucket] !== undefined) split[bucket] += 1;
+  });
+  const cards = el("div", { class: "addon-grid" }, [
+    overviewCard("Roster", [
+      ["Characters", asList(state.characters).length],
+      ["Backstories", Object.keys(state.backstories || {}).length],
+      ["Journal entries", asList(state.journals).length]
+    ]),
+    overviewCard("Hunts", [
+      ["Hunts tracked", hunts.length],
+      ["Gear hunts", split.gear],
+      ["Class missions", split.mission]
+    ])
+  ]);
+  const zones = journeyZones();
+  if (zones.length) {
+    const progress = journeyOverall();
+    cards.append(overviewCard("Journey", [
+      ["Route progress", `${progress.done} of ${progress.total}`],
+      ["Current zone", progress.current ? progress.current.name : "Route complete"]
+    ]));
+  } else {
+    cards.append(overviewCard("Journey", [["Route progress", "No route data yet"]]));
+  }
+  cards.append(overviewCard("Collections", [
+    ["Collection hunts", split.collection],
+    ["Processed captures", galleryShots().length]
+  ]));
+  root.append(cards);
+}
+
+// Gallery (#85): processed captures from data/screenshots.json only.
+// The three held shots never appear in the data; the source-name guard
+// below keeps them out even if a future export re-lists one.
+const HELD_SOURCES = [
+  "WoWScrnShot_110426_222414.jpg",
+  "WoWScrnShot_110426_222426.jpg",
+  "WoWScrnShot_110526_001214.jpg"
+];
+
+function galleryShots() {
+  return asList(state.screenshots).filter((shot) =>
+    shot && shot.file && !HELD_SOURCES.includes(shot.source));
+}
+
+function galleryDate(takenAt) {
+  const when = new Date(takenAt);
+  if (Number.isNaN(when.getTime())) return "";
+  return when.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+function galleryFigure(shot) {
+  const label = shot.caption || `Capture by ${shot.who || "unknown"}`;
+  const thumb = el("button", { type: "button", class: "shot", "aria-label": `Expand: ${label}`, "aria-expanded": "false" }, [
+    el("img", { src: shot.file, alt: label, loading: "lazy" })
+  ]);
+  const figure = el("figure", {}, [
+    thumb,
+    el("figcaption", { text: [galleryDate(shot.takenAt), shot.caption].filter(Boolean).join(" · ") })
+  ]);
+  thumb.addEventListener("click", () => {
+    const open = figure.className.indexOf("expanded") < 0;
+    figure.className = open ? "expanded" : "";
+    thumb.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  return figure;
+}
+
+function renderGallery() {
+  const root = document.getElementById("gallery-groups");
+  const note = document.getElementById("gallery-note");
+  const pick = document.getElementById("gallery-who");
+  if (!root || !note) return;
+  root.replaceChildren();
+  const shots = galleryShots().slice().sort((a, b) =>
+    String(a.takenAt || "").localeCompare(String(b.takenAt || "")));
+  note.textContent = shots.length
+    ? `${shots.length} processed captures.`
+    : "No processed captures yet.";
+  const whos = [];
+  shots.forEach((shot) => {
+    if (shot.who && !whos.includes(shot.who)) whos.push(shot.who);
+  });
+  if (pick) {
+    pick.replaceChildren(el("option", { value: "all", text: "All photographers" }));
+    whos.forEach((who) => pick.append(el("option", { value: who, text: who })));
+    pick.value = state.galleryWho || "all";
+    pick.onchange = () => {
+      state.galleryWho = pick.value;
+      renderGallery();
+    };
+  }
+  const shown = (state.galleryWho && state.galleryWho !== "all")
+    ? whos.filter((who) => who === state.galleryWho)
+    : whos;
+  shown.forEach((who) => {
+    const items = shots.filter((shot) => shot.who === who);
+    if (!items.length) return;
+    root.append(el("h3", { class: "group-label", text: `${who} (${items.length})` }));
+    const grid = el("div", { class: "shots" });
+    items.forEach((shot) => grid.append(galleryFigure(shot)));
+    root.append(grid);
+  });
+}
+
 function itemMatches(item, q) {
   return nameKey(`${item.name} ${item.slot || ""}`).includes(q);
 }
@@ -2828,6 +2949,8 @@ function render() {
   renderDungeons();
   renderQuests();
   renderMacros();
+  renderOverview();
+  renderGallery();
   renderTasksPanel();
 }
 

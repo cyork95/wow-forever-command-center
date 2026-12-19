@@ -100,7 +100,7 @@ const context = vm.createContext({ localStorage, document, location, history, UR
 vm.runInContext(stripped, context, { filename: "app.js" });
 
 const ux = vm.runInContext(`({
-  TABS, state, selectCharacter, selectedCharacter, showTab, render, renderAltoholic, loadStore, renderBio, launchStripText, renderLaunchStrip, renderLaunch, renderGuild, setTasksOpen, loadUi, renderTasksPanel, renderPortrait,
+  TABS, state, selectCharacter, selectedCharacter, showTab, render, renderAltoholic, loadStore, renderBio, launchStripText, renderLaunchStrip, renderLaunch, renderGuild, setTasksOpen, loadUi, renderTasksPanel, renderPortrait, renderOverview, renderGallery, galleryShots,
 })`, context);
 
 function seedRoster() {
@@ -118,10 +118,10 @@ function seedRoster() {
   vm.runInContext("attCache = null;", context);
 }
 
-// Tab list: house gone, order kept.
+// Tab list: house gone, order kept; overview + gallery sit before map.
 assert(!ux.TABS.includes("house"), "TABS drops house");
-assert(ux.TABS.join(",") === "roster,hunts,journey,journal,mail,altoholic,professions,lockouts,dungeons,quests,macros,guild,map",
-  "tasks lives in the header panel now; map appended last, prior tabs keep their relative order");
+assert(ux.TABS.join(",") === "roster,hunts,journey,journal,mail,altoholic,professions,lockouts,dungeons,quests,macros,guild,overview,gallery,map",
+  "overview and gallery appended before map, prior tabs keep their relative order");
 
 // Tab bar invariant (tab-grid-fix): the desktop .tabs grid must fit every
 // tab button in one row without hard-coding the tab count, so adding a tab
@@ -138,6 +138,41 @@ assert(/auto-fit|auto-fill/.test(desktopTabs[1]),
 const tabButtons = html.match(/<button[^>]*class="tab"[^>]*>/g) || [];
 assert(tabButtons.length > 0 && tabButtons.length === ux.TABS.length,
   `tab button count in markup (${tabButtons.length}) matches TABS (${ux.TABS.length})`);
+assert(html.includes('id="tab-overview"') && html.includes('id="panel-overview"') && html.includes('id="overview-cards"'),
+  "overview tab button, panel, and cards in markup");
+assert(html.includes('id="tab-gallery"') && html.includes('id="panel-gallery"') && html.includes('id="gallery-groups"'),
+  "gallery tab button, panel, and groups in markup");
+assert(html.indexOf('data-tab="gallery"') < html.indexOf('data-tab="map"'), "gallery sits before map");
+assert(html.indexOf('data-tab="overview"') < html.indexOf('data-tab="gallery"'), "overview sits before gallery");
+
+// Gallery (#85) renders only processed shots, held ones excluded, grouped by who.
+seedRoster();
+ux.state.screenshots = [
+  { source: "a.jpg", takenAt: "2026-09-19T13:16:06", who: "Wun Testmend", caption: "Dock.", file: "assets/shots/wun/a.jpg" },
+  { source: "WoWScrnShot_110426_222414.jpg", takenAt: "2026-11-04T22:24:14", who: "Held Back", caption: "Held.", file: "assets/shots/held/x.jpg" },
+  { source: "b.jpg", takenAt: "2026-09-20T10:00:00", who: "Tu Testmend", caption: "", file: "assets/shots/tu/b.jpg" },
+];
+assert(ux.galleryShots().length === 2, "galleryShots drops the held source");
+vm.runInContext('state.galleryWho = "all"; renderGallery();', context);
+assert(textOf(byId.get("gallery-note")) === "2 processed captures.", "gallery note counts processed shots");
+assert(byId.get("gallery-groups").children.length === 4, "gallery groups one grid per photographer");
+vm.runInContext('state.galleryWho = "Wun Testmend"; renderGallery();', context);
+assert(byId.get("gallery-groups").children.length === 2, "photographer filter narrows to one group");
+
+// Overview (#86) counts the house from data at render time.
+seedRoster();
+ux.state.backstories = { fixturin: {}, sorinis: {} };
+ux.state.journals = [{ id: "e1" }, { id: "e2" }, { id: "e3" }];
+ux.state.checklist = [
+  { id: "c1", type: "collection" },
+  { id: "g1", type: "gear" },
+  { id: "m1", type: "mission" },
+];
+vm.runInContext("renderOverview();", context);
+const overviewText = textOf(byId.get("overview-cards"));
+assert(byId.get("overview-cards").children[0].children.length === 4, "overview renders four cards");
+assert(overviewText.includes("Characters") && overviewText.includes("Hunts tracked"), "overview cards label roster and hunts");
+assert(overviewText.includes("No route data yet"), "overview stays honest with no journey file");
 
 // A stale #house hash falls back to roster.
 seedRoster();
