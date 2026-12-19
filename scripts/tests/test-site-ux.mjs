@@ -100,7 +100,7 @@ const context = vm.createContext({ localStorage, document, location, history, UR
 vm.runInContext(stripped, context, { filename: "app.js" });
 
 const ux = vm.runInContext(`({
-  TABS, state, selectCharacter, selectedCharacter, showTab, render, renderAltoholic, loadStore, renderBio, launchStripText, renderLaunchStrip, renderLaunch, renderGuild, setTasksOpen, loadUi, renderTasksPanel, renderPortrait, renderOverview, renderGallery, galleryShots, renderGuides, guideWho, dayOfYear, characterOfDay, scanFor, professionCoverage, renderCharacterOfDay, renderProfCoverage,
+  TABS, state, selectCharacter, selectedCharacter, showTab, render, renderAltoholic, loadStore, renderBio, launchStripText, renderLaunchStrip, renderLaunch, renderGuild, setTasksOpen, loadUi, renderTasksPanel, renderPortrait, renderOverview, renderGallery, galleryShots, renderGuides, guideWho, dayOfYear, characterOfDay, scanFor, professionCoverage, renderCharacterOfDay, renderProfCoverage, rosterFilterValues, rosterVisible, applyRosterFilter, renderRosterFilter,
 })`, context);
 
 function seedRoster() {
@@ -225,6 +225,43 @@ const coverage = byId.get("prof-coverage");
 assert(textOf(coverage).includes("1 profession across 2 characters. No scan saved yet for B Testmend."), "coverage note counts and names the unscanned");
 assert(coverage.children[1].children.length === 1, "one tile per profession present in the data");
 assert(textOf(coverage).includes("Mining (1)") && textOf(coverage).includes("A 60/150"), "tile names the holder with rank");
+
+// Surprise S2: roster filter narrows the picker from data-derived options.
+assert(html.includes('id="roster-class"') && html.includes('id="roster-role"') && html.includes('id="roster-search"') && html.includes('id="roster-clear"'),
+  "roster filter controls in the Bio panel");
+ux.state.characters = [
+  { id: "a", name: "A Testmend", className: "Druid", roles: ["melee"], professions: [] },
+  { id: "b", name: "B Testmend", className: "Warrior", roles: [], professions: [] },
+];
+ux.state.selected = "a";
+ux.state.rosterClass = ""; ux.state.rosterRole = ""; ux.state.rosterQuery = "";
+const filterVals = ux.rosterFilterValues();
+assert(filterVals.classes.join(",") === "Druid,Warrior" && filterVals.roles.join(",") === "melee",
+  "filter options derive from the roster data, never a hard-coded list");
+assert(ux.rosterVisible(ux.state.characters[0]) && ux.rosterVisible(ux.state.characters[1]),
+  "empty filters show everyone");
+vm.runInContext("applyRosterFilter({ rosterClass: 'Warrior' });", context);
+assert(byId.get("character-picker").children.length === 1, "class filter narrows the picker to one entry");
+assert(ux.state.selected === "b", "selection follows into the visible set");
+assert(textOf(byId.get("roster-count")).includes("1 of 2"), "count announces the narrowed roster");
+vm.runInContext("applyRosterFilter({ rosterClass: '', rosterRole: 'melee' });", context);
+assert(ux.state.selected === "a", "role filter picks the matching entry");
+vm.runInContext("applyRosterFilter({ rosterClass: '', rosterRole: '', rosterQuery: 'zzz' });", context);
+assert(byId.get("character-picker").children.length === 1, "empty result still renders the no-matches row");
+assert(textOf(byId.get("roster-count")).includes("No matches"), "no-matches state says how to recover");
+vm.runInContext("applyRosterFilter({ rosterClass: '', rosterRole: '', rosterQuery: '' });", context);
+assert(byId.get("character-picker").children.length === 2, "clear restores the full roster");
+assert(textOf(byId.get("roster-count")).includes("all 2"), "count announces the full roster");
+
+// Surprise S2: release timeline traces to the canonical changelog source.
+assert(html.includes('aria-label="Dossier release timeline"'), "timeline strip in the product section");
+const changelog = readFileSync(path.join(repo, "addon/Dossier/CHANGELOG.md"), "utf8");
+for (const heading of ["## 4.1.0", "## 4.0.0", "## 2.2.18"]) {
+  assert(changelog.includes(heading), `canonical changelog carries ${heading}`);
+}
+for (const word of ["demon", "stable", "PriceTracker", "presets", "export header"]) {
+  assert(changelog.includes(word), `timeline wording traces to the changelog (${word})`);
+}
 
 // A stale #house hash falls back to roster.
 seedRoster();
