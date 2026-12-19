@@ -164,16 +164,37 @@
     "pairsWith": null
   },
   {
-    "id": "baldric",
-    "name": "Baldric Caskmend",
-    "race": "Dwarf",
-    "className": "Priest",
+    "id": "orinis",
+    "name": "Orinis Starhollow",
+    "race": "High Order Skyborne",
+    "className": "Hunter",
     "spec": "",
-    "professions": [],
+    "professions": [
+      "Mining",
+      "Herbalism"
+    ],
     "roles": [],
     "reserve": false,
     "betaSafe": false,
-    "blurb": "Joined the roster at launch, Nov 4 2026. Professions, quirk, and builds are still to be shaped.",
+    "blurb": "Joined the site with the December 18, 2026 refresh. Race, class, and professions from the Dec 18 Dossier export; quirk and builds are still to be shaped.",
+    "talentNote": "",
+    "talentLinks": [],
+    "pairsWith": null
+  },
+  {
+    "id": "sylvinis",
+    "name": "Sylvinis Starhollow",
+    "race": "Night Elf",
+    "className": "Priest",
+    "spec": "",
+    "professions": [
+      "Leatherworking",
+      "Tailoring"
+    ],
+    "roles": [],
+    "reserve": false,
+    "betaSafe": false,
+    "blurb": "Joined the site with the December 18, 2026 refresh. Race, class, and professions from the Dec 18 Dossier export; quirk and builds are still to be shaped.",
     "talentNote": "",
     "talentLinks": [],
     "pairsWith": null

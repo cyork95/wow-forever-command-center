@@ -376,9 +376,11 @@ function Parse-DossierExport($path, $roster) {
         # holds several bare addon names, e.g. "Details, Recount, Foo".
         # Split on commas and strip any trailing version bracket.
         foreach ($part in ($text -split ",")) {
-          $name = "$part".Trim() -replace '\s*\[[^\]]*\]$', ''
-          $name = "$name".Trim()
-          if ($name -ne "") { $addonsLoaded += $name }
+          # NOTE: do not reuse $name here — it already holds the
+          # character name for the canonical record below.
+          $addonName = "$part".Trim() -replace '\s*\[[^\]]*\]$', ''
+          $addonName = "$addonName".Trim()
+          if ($addonName -ne "") { $addonsLoaded += $addonName }
         }
       } elseif ($line -match '^\s*(.+?)(?:\s+by\s+.+?)?\s*\[[^\]]*\]\s*$') { $addonsLoaded += $Matches[1].Trim() }
       elseif ($text -ne "") { $addonsLoaded += $text }

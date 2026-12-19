@@ -1504,8 +1504,7 @@
   "id": "breakfast-omelette",
   "name": "Recipe: Breakfast Omelette",
   "mobs": [
-   "Condor",
-   "Black Whelp"
+   "Dire Condor"
   ],
   "kind": "Recipe",
   "type": "collection",
@@ -1527,7 +1526,7 @@
    "skyrinis",
    "zephinis"
   ],
-  "notes": "Cooking recipe dropping in Redridge Mountains. Cody asked 2026-11-10 for this one to be tracked PER CHARACTER (each character who cooks gets their own copy), unlike the account-wide recipe hunts. OBTAINED by Sorinis 2026-11-10 in Redridge \u2014 Cody's report: from the condors or possibly the black whelps; exact mob unconfirmed. Still to get: Thorin, Malavus, Skyrinis, Zephinis.",
+  "notes": "Cooking recipe dropping in Redridge Mountains. Cody asked 2026-11-10 for this one to be tracked PER CHARACTER (each character who cooks gets their own copy), unlike the account-wide recipe hunts. OBTAINED by Sorinis 2026-11-10 in Redridge \u2014 Sole dropper resolved Dec 18, 2026: the Dire Condor. Still to get: Thorin, Malavus, Skyrinis, Zephinis.",
   "source": "House",
   "defaultDone": false
  }

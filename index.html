@@ -3,26 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Forever Command Center</title>
+  <title>Dossier Command Center</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#0D1117">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css?v=27">
+  <link rel="stylesheet" href="assets/site.css?v=28">
 </head>
 <body>
   <div class="frame">
   <header class="site">
     <div class="wrap">
-      <p class="eyebrow">World of Warcraft: Forever</p>
-      <h1>Command Center</h1>
-      <p class="lede" id="lede">Roster, hunts, and merged addon stats for the whole house.</p>
+      <p class="eyebrow">Dossier — Your Character, Ready for AI</p>
+      <h1>Dossier Command Center</h1>
+      <p class="lede" id="lede">The front door for Dossier, Cody's WoW Forever addon — and the showcase: this command center is built from real Dossier exports.</p>
       <p class="character-pick"><label for="character-picker">Character</label> <select id="character-picker" aria-label="Character"></select> <button type="button" id="tasks-toggle" aria-expanded="false" aria-controls="tasks-panel">Tasks</button></p>
     </div>
   </header>
+  <section class="wrap" id="product">
+    <div class="section-head">
+      <h2>Dossier</h2>
+      <p class="section-sub">A character export addon for WoW Forever.</p>
+    </div>
+    <article class="card">
+      <div class="facts">
+        <div class="fact"><span>What it is</span><b>Your character, ready for AI</b></div>
+        <div class="fact"><span>How</span><b>/dossier, Create Export, paste into chat</b></div>
+        <div class="fact"><span>Proof</span><b>Everything below is a real export</b></div>
+      </div>
+      <h3>What it exports</h3>
+      <p class="meta">Location, stats, currencies, bags, bank, gear, professions and the full skill list, talents, spellbook, kills, quests, achievements, sessions, mail, lockouts, shopping list, reputations, biography timeline, and screenshots — plus opt-in Auction House Advice.</p>
+      <h3>Feature story</h3>
+      <p class="meta">4.0 brought companion integrations — Auctionator PriceTracker, Kerzo's Gold Tracker, Total RP 3, All The Things, TheFishingLog, ForeverDungeonJournal, Questie Journey — and Auction House Advice: per-item sell, vendor, convert, and disenchant guidance from 7-day listed prices. 4.1 “The Beautify Update” redesigned the window, added export presets and a dedicated Auction House tab, and signed it with emblem and watermark art. Thanks to Kincayd, whose suggestion anchored the 4.0 integrations, and user_uiufuh50g5zpv9a6, whose in-game report anchored 4.1.</p>
+      <h3>Changelog highlights</h3>
+      <p class="meta">4.1.0 — identity header on every export, every skill category exported, export presets, Auction House tab, grouped settings, LibDBIcon minimap registration. 4.0.0 — Auction House Advice with honesty labels, export size reductions, six companion integrations.</p>
+      <p><a class="map-open" href="https://legacy.curseforge.com/wow/addons/dossier-your-character-ready-for-ai" target="_blank" rel="noopener">Download Dossier on CurseForge</a></p>
+    </article>
+  </section>
   <div class="wrap">
     <p id="launch-strip" hidden></p>
   </div>
@@ -37,7 +54,11 @@
     <div id="tasks-list"></div>
   </section>
   <main class="wrap">
-    <nav class="tabs" role="tablist" aria-label="Command center">
+    <div class="section-head">
+      <h2>Showcase</h2>
+      <p class="section-sub">The whole house from real Dossier exports — roster, hunts, Journey, collections, and account pages.</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Dossier Command Center showcase">
         <button type="button" class="tab" role="tab" id="tab-roster" data-tab="roster" aria-controls="panel-roster" aria-selected="true">Bio</button>
         <button type="button" class="tab" role="tab" id="tab-hunts" data-tab="hunts" aria-controls="panel-hunts" aria-selected="false" tabindex="-1">Hunts</button>
         <button type="button" class="tab" role="tab" id="tab-journey" data-tab="journey" aria-controls="panel-journey" aria-selected="false" tabindex="-1">Journey</button>
@@ -186,8 +207,6 @@
     </div>
   </footer>
   </div>
-  <script>const whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: true };</script>
-  <script src="https://wow.zamimg.com/js/tooltips.js" async></script>
   <script src="assets/app.js?v=26"></script>
 </body>
 </html>
