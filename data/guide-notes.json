@@ -1,0 +1,188 @@
+{
+ "schemaVersion": 1,
+ "note": "Hand-curated build, patch, duo-play, and event notes for the Guides tab. Every entry traces to the board audit that specified it; uncertainty is labeled on the entry, never smoothed over. AppliesTo holds roster character ids; empty means house-wide.",
+ "notes": [
+  {
+   "id": "oct30-hotfix-druid-warlock",
+   "date": "2026-10-30",
+   "title": "Oct 30 pre-launch hotfix: Druid + Warlock class changes (datamine, unconfirmed)",
+   "topics": ["patch-notes"],
+   "appliesTo": ["skyrinis", "sorinis", "malavus"],
+   "status": "unconfirmed",
+   "source": "Wowhead / ForeverChanges via #64 — NOT confirmed in Blizzard dev notes; realms were closed",
+   "body": [
+    "Restoration Druid: Wild Growth becomes a 3-second cast (was instant; Naturalist reduces it to 2.5s). New talent Bloom replaces Gift of the Earthmother (removed): Rejuvenation or Regrowth expiry heals for 100% of Spirit, 50% if dispelled. Affects Sorinis and Skyrinis, both Resto mains.",
+    "Feral: Berserk removed — Primal Bite takes row 7 at level 40 and hits harder. Shifting Power cooldown drops from 16s to 8s. Lacerate becomes a row-4 talent. New Predatory Discipline. Leader of the Pack gives +3% crit for ALL crit types including spells. Furor moves to the Feral tree, Heart of the Wilderness to Restoration.",
+    "Warlock: Improved Drains now covers Drain Mana instead of Wrack. Affects Malavus. Note: the Nov 2 official notes double the Wrack coefficient instead — the official baseline supersedes this datamine point.",
+    "Oct 31 forum backlash to the Wild Growth change; Blizzard had not replied as of Oct 31."
+   ]
+  },
+  {
+   "id": "oct26-racial-pass",
+   "date": "2026-10-26",
+   "title": "Final pre-launch racial pass (Oct 26)",
+   "topics": ["racials"],
+   "appliesTo": ["skyrinis", "sorinis", "malavus", "thorin"],
+   "status": "confirmed",
+   "source": "Kaivax Oct 26; in client data per Oct 30 hotfix (#65). Skyborne final values match the roster",
+   "body": [
+    "Skyborne: Wind-Blessed haste 3% down to 2%. Read Leyline base regen 100% down to 50%, but using it at a Ley Line grants Attuned for 1 hour — restores 100%, persists through death, removed on entering a raid. Skysight 10% up to 15% move speed, and at an elemental convergence grants Charged for 1 hour (30% move speed). Read Leyline cannot be used while Innervate is active — Innervate replaces it. Direct Skyborne Druid interaction for Skyrinis and Sorinis.",
+    "Human (Malavus): Ruthless crit 2% down to 1%; Human Spirit 5% up to 10%.",
+    "Dwarf (Thorin): Earth Fury REMOVED, replaced by Artisan's Precision (+1% hit with spells and attacks).",
+    "Orc: Command is back (+5% Warlock and Hunter pet damage) — does not apply to Human Malavus."
+   ]
+  },
+  {
+   "id": "launch-layering-grouping",
+   "date": "2026-10-29",
+   "title": "Launch layering and grouping fix (duo play)",
+   "topics": ["duo-play"],
+   "appliesTo": [],
+   "status": "confirmed",
+   "source": "Podcast Episode 6, Oct 29 (#67); Oct 23 transport promise",
+   "body": [
+    "At launch, joining a group will NOT automatically phase you or force a world refresh. Players get a pop-up notification and a time window to choose when to switch.",
+    "Forced world refreshes are significantly reduced. Transports and capital-city entry and exit will not split groups (Oct 23 promise).",
+    "Dead-server safety net: if a ruleset population becomes unsustainable, Blizzard can link auction houses or allow cross-ruleset grouping for instanced content.",
+    "Directly relevant to Cody duoing with Mat."
+   ]
+  },
+  {
+   "id": "nov02-launch-notes",
+   "date": "2026-11-02",
+   "title": "Nov 2 official launch notes (baseline — confirms and corrects the Oct 30 datamine)",
+   "topics": ["patch-notes"],
+   "appliesTo": ["thorin", "sorinis", "skyrinis", "malavus"],
+   "status": "confirmed",
+   "source": "Official Nov 2 launch notes (#82)",
+   "body": [
+    "Resto Druid: Bloom replaces Gift of the Earthmother — CONFIRMS the Oct 30 datamine. Swiftmend works only on the druid's OWN HoTs and does NOT consume the HoT. Wild Growth 3s cast CONFIRMED official.",
+    "Feral: damage up; Bear threat 115%.",
+    "Warlock: Wrack coefficient doubled — SUPERSEDES the Oct 30 datamine's Improved Drains note on this point. Warlock pets get 2 HP per point of Stamina.",
+    "Respec and Legacy reset counters decay weekly (7 days). Affects all characters."
+   ]
+  },
+  {
+   "id": "nov06-hotfixes",
+   "date": "2026-11-06",
+   "title": "Nov 6 hotfixes",
+   "topics": ["patch-notes"],
+   "appliesTo": ["sorinis", "thorin", "malavus"],
+   "status": "confirmed",
+   "source": "Nov 6 hotfixes (#82)",
+   "body": [
+    "Bloom heals fix.",
+    "Voidwalker +~40 HP now; a larger durability pass is announced for the Nov 10 tuning.",
+    "Affliction DoTs to stay worthwhile — total damage unchanged."
+   ]
+  },
+  {
+   "id": "nov10-tuning",
+   "date": "2026-11-10",
+   "title": "Nov 10 tuning announced (not yet live at audit)",
+   "topics": ["patch-notes"],
+   "appliesTo": ["thorin", "sorinis", "malavus"],
+   "status": "unconfirmed",
+   "source": "Announced Nov 10 tuning (#82) — announced, not yet live at the time of the audit",
+   "body": [
+    "Voidwalker larger durability pass.",
+    "Enhancement: Strength and Attack Power over Intellect and Spell Power — Thorin gear pivot. Thorin runs Enhancement 3/37/11 as his dual.",
+    "Tanning Rack 125 — Sorinis Leatherworking target. Sorinis runs Skinning and Leatherworking.",
+    "Night Elf Shadowmeld Ravage and Pounce bug closed."
+   ]
+  },
+  {
+   "id": "level60-quest-gold",
+   "date": "2026-11-08",
+   "title": "Level-60 quests: no bonus gold (unconfirmed)",
+   "topics": ["economy"],
+   "appliesTo": [],
+   "status": "unconfirmed",
+   "source": "Dev via streamer, NOT confirmed by a blue post (#82)",
+   "body": [
+    "Level-60 quests are reported to give NO bonus gold. Sourced from a dev via a streamer, not confirmed by a blue post — treated as unconfirmed on this site."
+   ]
+  },
+  {
+   "id": "dungeon-xp-duo-rules",
+   "date": "2026-11-14",
+   "title": "Dungeon XP and duo leveling rules (current: more than 12 levels)",
+   "topics": ["duo-play"],
+   "appliesTo": [],
+   "status": "confirmed",
+   "source": "Nov 8-14 research (#91)",
+   "body": [
+    "Nov 8: dungeon kill XP +50%, settled at 60% of Classic Era.",
+    "Nov 13: trivial-mob dungeon XP zeroed for the whole party.",
+    "Nov 14 (current rule): nullification only when the high-level player is MORE THAN 12 levels above the enemies. Reset an in-progress instance to get the new rule.",
+    "Party-shared quest drops and heads fixed Nov 9-13; dual-spec action-bar reset fixed."
+   ]
+  },
+  {
+   "id": "level-40-costs",
+   "date": "2026-11-14",
+   "title": "Level-40 costs to plan for",
+   "topics": ["duo-play"],
+   "appliesTo": [],
+   "status": "confirmed",
+   "source": "Nov 8-14 research (#91)",
+   "body": [
+    "Dual Spec: 50g.",
+    "Apprentice Riding: 100g, 90g at Honored.",
+    "First racial mount: FREE."
+   ]
+  },
+  {
+   "id": "riding-gloves-everstill",
+   "date": "2026-11-14",
+   "title": "Everstill Bridge third reward: Riding Gloves",
+   "topics": ["duo-play"],
+   "appliesTo": ["skyrinis", "sorinis"],
+   "status": "confirmed",
+   "source": "Nov 8-14 research (#91)",
+   "body": [
+    "The Everstill Bridge quest (Redridge) now has a third reward option: Riding Gloves (+3 Agility, +3 Intellect). Relevant to the druids at Redridge levels."
+   ]
+  },
+  {
+   "id": "world-buff-criers",
+   "date": "2026-11-14",
+   "title": "World-buff criers in the leveling towns",
+   "topics": ["duo-play"],
+   "appliesTo": [],
+   "status": "confirmed",
+   "source": "Nov 8-14 research (#91)",
+   "body": [
+    "Criers now deliver buffs in Goldshire, Lakeridge, and Sentinel Hill."
+   ]
+  },
+  {
+   "id": "darkmoon-faire",
+   "date": "2026-11-09",
+   "title": "Darkmoon Faire: Elwynn Nov 9-16, next Mulgore Dec 7",
+   "topics": ["events"],
+   "appliesTo": [],
+   "status": "confirmed",
+   "source": "Nov 15 audit (#88); Sorinis answered the herald Nov 11 (+50 rep, journal)",
+   "body": [
+    "First faire live in Elwynn Nov 9-16; closes Nov 16 at 04:00 realm time. Next faire Dec 7 in Mulgore.",
+    "Sayge buffs every 2 hours.",
+    "Darkmoon Storage Box: 14-slot bag for 50 tickets.",
+    "World buffs — including Sayge and tribute buffs — do NOT work in raids or battlegrounds.",
+    "Seen in-world: Sorinis answered the faire herald south of Goldshire on Nov 11 for +50 reputation."
+   ]
+  },
+  {
+   "id": "stv-fishing-extravaganza",
+   "date": "2026-11-13",
+   "title": "Stranglethorn Fishing Extravaganza: winner slots greatly increased",
+   "topics": ["events"],
+   "appliesTo": [],
+   "status": "confirmed",
+   "source": "Nov 15 audit (#88)",
+   "body": [
+    "Winner slots greatly increased Nov 13. Cody is mastering fishing and focusing on pool spawns."
+   ]
+  }
+ ]
+}

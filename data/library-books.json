@@ -551,9 +551,13 @@
 
                                 ],
                       "moved":  false,
-                      "mapId":  null,
+                      "mapId":  1413,
                       "pins":  [
-
+                                   {
+                                       "x":  52.8,
+                                       "y":  54.7,
+                                       "label":  "Cavern of Mists"
+                                   }
                                ]
                   },
                   {

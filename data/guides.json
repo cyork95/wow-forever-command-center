@@ -21,6 +21,36 @@
       "topics": ["druid", "leveling", "feral", "balance", "restoration"],
       "appliesTo": ["sorinis", "skyrinis"],
       "added": "2026-10-19"
+    },
+    {
+      "id": "field-kit-zockify",
+      "title": "Zockify WoW Forever hub — Gear Planner, Legacy Points Planner, class combos",
+      "url": "https://www.zockify.com/forever/",
+      "creator": "Zockify",
+      "type": "tool",
+      "topics": ["field-kit", "gear", "legacy", "classes"],
+      "appliesTo": ["field-kit"],
+      "added": "2026-12-19"
+    },
+    {
+      "id": "field-kit-talentsforever",
+      "title": "talentsforever.com — talent calculator, source of truth for talents",
+      "url": "https://talentsforever.com/",
+      "creator": "talentsforever",
+      "type": "tool",
+      "topics": ["field-kit", "talents"],
+      "appliesTo": ["field-kit"],
+      "added": "2026-12-19"
+    },
+    {
+      "id": "field-kit-mapgenie",
+      "title": "MapGenie — Azeroth interactive map (already in the Map tab)",
+      "url": "https://mapgenie.io/world-of-warcraft-forever/maps/azeroth",
+      "creator": "MapGenie",
+      "type": "tool",
+      "topics": ["field-kit", "maps"],
+      "appliesTo": ["field-kit"],
+      "added": "2026-12-19"
     }
   ]
 }

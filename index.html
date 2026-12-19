@@ -56,7 +56,7 @@
   <main class="wrap">
     <div class="section-head">
       <h2>Showcase</h2>
-      <p class="section-sub">The whole house from real Dossier exports — roster, hunts, Journey, collections, gallery, and account pages.</p>
+      <p class="section-sub">The whole house from real Dossier exports — roster, hunts, Journey, collections, gallery, guides, and account pages.</p>
     </div>
     <nav class="tabs" role="tablist" aria-label="Dossier Command Center showcase">
         <button type="button" class="tab" role="tab" id="tab-roster" data-tab="roster" aria-controls="panel-roster" aria-selected="true">Bio</button>
@@ -73,6 +73,7 @@
         <button type="button" class="tab" role="tab" id="tab-guild" data-tab="guild" aria-controls="panel-guild" aria-selected="false" tabindex="-1">Guild</button>
         <button type="button" class="tab" role="tab" id="tab-overview" data-tab="overview" aria-controls="panel-overview" aria-selected="false" tabindex="-1">Overview</button>
         <button type="button" class="tab" role="tab" id="tab-gallery" data-tab="gallery" aria-controls="panel-gallery" aria-selected="false" tabindex="-1">Gallery</button>
+        <button type="button" class="tab" role="tab" id="tab-guides" data-tab="guides" aria-controls="panel-guides" aria-selected="false" tabindex="-1">Guides</button>
         <button type="button" class="tab" role="tab" id="tab-map" data-tab="map" aria-controls="panel-map" aria-selected="false" tabindex="-1">Map</button>
       </nav>
     <section class="panel" id="panel-roster" role="tabpanel" aria-labelledby="tab-roster" data-panel="roster">
@@ -217,6 +218,14 @@
       <div id="gallery-groups"></div>
     </section>
 
+    <section class="panel" id="panel-guides" role="tabpanel" aria-labelledby="tab-guides" data-panel="guides" hidden>
+      <div class="section-head">
+        <h2>Guides</h2>
+        <p id="guides-note">Loading guides…</p>
+      </div>
+      <div id="guides-groups"></div>
+    </section>
+
     <section class="panel" id="panel-map" role="tabpanel" aria-labelledby="tab-map" data-panel="map" hidden>
       <div class="section-head"><h2>Map</h2><p id="map-note">Azeroth, whole — MapGenie's interactive map. Pan and search here; your PRO progress tracking lives on MapGenie itself.</p></div>
       <p><a class="map-open" href="https://mapgenie.io/world-of-warcraft-forever/maps/azeroth" target="_blank" rel="noopener">Open in MapGenie</a></p>
@@ -230,6 +239,6 @@
     </div>
   </footer>
   </div>
-  <script src="assets/app.js?v=27"></script>
+  <script src="assets/app.js?v=28"></script>
 </body>
 </html>
