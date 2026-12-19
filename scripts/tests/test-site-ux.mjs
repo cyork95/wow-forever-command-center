@@ -100,7 +100,7 @@ const context = vm.createContext({ localStorage, document, location, history, UR
 vm.runInContext(stripped, context, { filename: "app.js" });
 
 const ux = vm.runInContext(`({
-  TABS, state, selectCharacter, selectedCharacter, showTab, render, renderAltoholic, loadStore, renderBio, launchStripText, renderLaunchStrip, renderLaunch, renderGuild, setTasksOpen, loadUi, renderTasksPanel, renderPortrait, renderOverview, renderGallery, galleryShots,
+  TABS, state, selectCharacter, selectedCharacter, showTab, render, renderAltoholic, loadStore, renderBio, launchStripText, renderLaunchStrip, renderLaunch, renderGuild, setTasksOpen, loadUi, renderTasksPanel, renderPortrait, renderOverview, renderGallery, galleryShots, renderGuides, guideWho,
 })`, context);
 
 function seedRoster() {
@@ -118,10 +118,10 @@ function seedRoster() {
   vm.runInContext("attCache = null;", context);
 }
 
-// Tab list: house gone, order kept; overview + gallery sit before map.
+// Tab list: house gone, order kept; overview, gallery, guides sit before map.
 assert(!ux.TABS.includes("house"), "TABS drops house");
-assert(ux.TABS.join(",") === "roster,hunts,journey,journal,mail,altoholic,professions,lockouts,dungeons,quests,macros,guild,overview,gallery,map",
-  "overview and gallery appended before map, prior tabs keep their relative order");
+assert(ux.TABS.join(",") === "roster,hunts,journey,journal,mail,altoholic,professions,lockouts,dungeons,quests,macros,guild,overview,gallery,guides,map",
+  "overview, gallery, and guides appended before map, prior tabs keep their relative order");
 
 // Tab bar invariant (tab-grid-fix): the desktop .tabs grid must fit every
 // tab button in one row without hard-coding the tab count, so adding a tab
@@ -142,8 +142,11 @@ assert(html.includes('id="tab-overview"') && html.includes('id="panel-overview"'
   "overview tab button, panel, and cards in markup");
 assert(html.includes('id="tab-gallery"') && html.includes('id="panel-gallery"') && html.includes('id="gallery-groups"'),
   "gallery tab button, panel, and groups in markup");
-assert(html.indexOf('data-tab="gallery"') < html.indexOf('data-tab="map"'), "gallery sits before map");
+assert(html.indexOf('data-tab="gallery"') < html.indexOf('data-tab="guides"'), "gallery sits before guides");
+assert(html.indexOf('data-tab="guides"') < html.indexOf('data-tab="map"'), "guides sits before map");
 assert(html.indexOf('data-tab="overview"') < html.indexOf('data-tab="gallery"'), "overview sits before gallery");
+assert(html.includes('id="tab-guides"') && html.includes('id="panel-guides"') && html.includes('id="guides-groups"'),
+  "guides tab button, panel, and groups in markup");
 
 // Gallery (#85) renders only processed shots, held ones excluded, grouped by who.
 seedRoster();
@@ -173,6 +176,27 @@ const overviewText = textOf(byId.get("overview-cards"));
 assert(byId.get("overview-cards").children[0].children.length === 4, "overview renders four cards");
 assert(overviewText.includes("Characters") && overviewText.includes("Hunts tracked"), "overview cards label roster and hunts");
 assert(overviewText.includes("No route data yet"), "overview stays honest with no journey file");
+
+// Guides (#64/#65/#67/#82, #88, #91 + Field Kit #69) render dated notes and links.
+seedRoster();
+ux.state.guideNotes = [
+  { id: "n1", date: "2026-10-26", title: "Racial pass", topics: ["racials"], appliesTo: ["skyrinis"], status: "confirmed", source: "Kaivax", body: ["Wind-Blessed down to 2%."] },
+  { id: "n2", date: "2026-10-30", title: "Hotfix datamine", topics: ["patch-notes"], appliesTo: [], status: "unconfirmed", source: "Wowhead", body: ["Not in dev notes."] },
+  { id: "n3", date: "2026-11-09", title: "Faire week", topics: ["events"], appliesTo: [], status: "confirmed", source: "Audit", body: ["Elwynn Nov 9-16."] },
+  { id: "n4", date: "2026-11-14", title: "Duo costs", topics: ["duo-play"], appliesTo: [], status: "confirmed", source: "Research", body: ["Riding 100g."] },
+];
+ux.state.guides = [
+  { id: "g1", title: "Video guide", url: "https://example.invalid/1", creator: "V", type: "video", topics: [], appliesTo: ["skyrinis"] },
+  { id: "g2", title: "Field tool", url: "https://example.invalid/2", creator: "T", type: "tool", topics: ["field-kit"], appliesTo: ["field-kit"] },
+];
+vm.runInContext("renderGuides();", context);
+const guidesText = textOf(byId.get("guides-groups"));
+assert(textOf(byId.get("guides-note")) === "4 dated notes, 2 curated links.", "guides note counts notes and links");
+assert(byId.get("guides-groups").children.length === 10, "guides render five labeled groups");
+assert(guidesText.includes("Racial pass") && guidesText.includes("Unconfirmed"), "guide notes show titles and uncertainty");
+assert(guidesText.includes("Hotfix datamine") && guidesText.includes("Wowhead"), "unconfirmed entries carry their source");
+assert(guidesText.includes("Field tool") && guidesText.includes("External link"), "field kit links labeled external");
+assert(ux.guideWho(["sorinis", "fixturin"]) === "Sorinis Testmend, Fixturin Testmend", "guide owners resolve to roster names");
 
 // A stale #house hash falls back to roster.
 seedRoster();

@@ -889,14 +889,16 @@
   "priority": "Medium",
   "status": "Parked",
   "owners": [
-   "bramblebeard"
+   "justus",
+   "varinis"
   ],
   "targetCharacters": [
-   "bramblebeard"
+   "justus",
+   "varinis"
   ],
-  "notes": "Expected from Krol'dok Stronghold, levels 40-45. Likely mail or plate melee. Item stats are still hidden, so this is not farmable yet. Taloninis may care if the set is mail.",
+  "notes": "Plate tank set, 5-piece, from Krol'dok Stronghold (40-45, Riverglades). 5-piece bonus Ogre Dominance transforms the wearer into an ogre at 20 stacks. Nar'gurk drops chest and helm; other pieces trash or BoE reported. For plate alts Justus (Paladin) and Varinis (Warrior) â€” not the druid or warlock mains. Item stats are still hidden, so this is not farmable yet.",
   "how": "Leave it parked until a piece actually drops.",
-  "source": "Icy Veins",
+  "source": "Butler research",
   "defaultDone": false
  },
  {
@@ -1528,6 +1530,84 @@
   ],
   "notes": "Cooking recipe dropping in Redridge Mountains. Cody asked 2026-11-10 for this one to be tracked PER CHARACTER (each character who cooks gets their own copy), unlike the account-wide recipe hunts. OBTAINED by Sorinis 2026-11-10 in Redridge \u2014 Sole dropper resolved Dec 18, 2026: the Dire Condor. Still to get: Thorin, Malavus, Skyrinis, Zephinis.",
   "source": "House",
+  "defaultDone": false
+ },
+ {
+  "id": "dawn-waker-chain",
+  "name": "Dawn Waker secret chain (Eluvi'ana sword)",
+  "kind": "Gear",
+  "type": "gear",
+  "zone": "Zephras Isle",
+  "minLevel": 1,
+  "priority": "High",
+  "status": "Planned",
+  "owners": [
+   "skyrinis"
+  ],
+  "targetCharacters": [
+   "skyrinis"
+  ],
+  "notes": "Skyborne secret chain starting on Zephras Isle. Keep the Ancient Heirloom ring from Coming of Age (Skyrinis turned it in Nov 5; Zephinis Nov 4) â€” non-Skyborne can loot a copy at 41.7, 23.4 on Zephras. The ring must be EQUIPPED to see elven spirits and vaults. Night Watchman's Torch (Duskwood) reveals the Ancient Hilt at the Ruins of Ban'aethal; the Ancient Skyborne Blade spawns; take hilt and blade to Ealaane Nimbuswalker for the Eluvi'ana sword. DO NOT VENDOR â€” believed upgradeable later. Chain continues toward Prince Tortheldrin (Dire Maul); Honored Shen'dralar suspected next â€” unconfirmed, do not present as confirmed. Nov 13 leads (unconfirmed): blocked areas in Stonetalon; lone level-60 wind serpent outside Dire Maul.",
+  "how": "Keep the heirloom equipped while exploring Zephras; work the chain steps in order.",
+  "source": "Butler research",
+  "defaultDone": false
+ },
+ {
+  "id": "alcaz-operative-disguise",
+  "name": "Alcaz Operative Disguise (toy)",
+  "kind": "Vanity",
+  "type": "collection",
+  "zone": "Alcaz Prison",
+  "minLevel": 48,
+  "priority": "Low",
+  "status": "Planned",
+  "owners": [
+   "all"
+  ],
+  "accountWide": true,
+  "assignedTo": [
+   "all"
+  ],
+  "match": {
+   "names": [
+    "Alcaz Operative Disguise"
+   ]
+  },
+  "notes": "Secret chain in Alcaz Prison (48-53, Dustwallow). Collect 6x Fractured Insignia, 1 per run, tradeable. Reward is a Defias disguise toy: 10 minute duration, 30 minute cooldown.",
+  "how": "Run Alcaz Prison for Fractured Insignia drops.",
+  "source": "Butler research",
+  "defaultDone": false
+ },
+ {
+  "id": "hyjal-postal-satchel",
+  "name": "Hyjal Postal Satchel",
+  "kind": "Gear",
+  "type": "gear",
+  "zone": "Mount Hyjal",
+  "minLevel": 56,
+  "priority": "Low",
+  "status": "Parked",
+  "owners": [
+   "all"
+  ],
+  "notes": "Future target, gated to level 56+. Quest chain in Mount Hyjal rewards an 18-slot bag plus a movement trinket. No owner at the gate yet.",
+  "how": "Leave parked until a character reaches the gate.",
+  "source": "Butler research",
+  "defaultDone": false
+ },
+ {
+  "id": "weekly-gold-quest",
+  "name": "In Demand - Ancient Elven Curiosities (weekly)",
+  "kind": "Milestone",
+  "zone": "Booty Bay",
+  "minLevel": 60,
+  "priority": "Low",
+  "status": "Parked",
+  "owners": [
+   "all"
+  ],
+  "notes": "Future weekly gold quest at level 60 (not yet runnable): Pix Xizzix in Booty Bay sends you across all wings of Dire Maul. Reward is an Undermine Satchel worth 10, 20, 40, or 100 gold.",
+  "source": "Butler research",
   "defaultDone": false
  }
 ]

@@ -14,7 +14,7 @@ const STAT_KEYS = [
 
 const STORE_KEY = "wow-forever-command-center-v1";
 
-const TABS = ["roster", "hunts", "journey", "journal", "mail", "altoholic", "professions", "lockouts", "dungeons", "quests", "macros", "guild", "overview", "gallery", "map"];
+const TABS = ["roster", "hunts", "journey", "journal", "mail", "altoholic", "professions", "lockouts", "dungeons", "quests", "macros", "guild", "overview", "gallery", "guides", "map"];
 
 const HUNT_GROUPS = [
   { id: "collections", label: "Collections", types: ["collection"] },
@@ -43,6 +43,7 @@ const state = {
   questQuery: "",
   publicChars: null,
   guides: [],
+  guideNotes: [],
   att: null,
   rarity: null,
   books: null,
@@ -2116,6 +2117,70 @@ function renderGallery() {
   });
 }
 
+// Guides (#64/#65/#67/#82, #88, #91 + Field Kit #69): dated build notes,
+// duo-play rules, and event entries from data/guide-notes.json, plus the
+// curated outbound links from data/guides.json. All facts trace to the
+// board audit that specified them; uncertainty rides on the entry.
+function guideWho(ids) {
+  return asList(ids).map((id) => {
+    const character = asList(state.characters).find((entry) => entry && entry.id === id);
+    return character ? character.name : id;
+  }).join(", ");
+}
+
+function renderGuideNote(note) {
+  const card = el("article", { class: "card" }, [el("h3", { text: note.title || note.id })]);
+  const meta = [`Dated ${note.date || "undated"}`];
+  if (note.status === "unconfirmed") meta.push("Unconfirmed");
+  card.append(el("p", { class: "meta", text: meta.join(" · ") }));
+  asList(note.body).forEach((para) => card.append(el("p", { text: para })));
+  const foot = [
+    note.source ? `Source: ${note.source}` : null,
+    asList(note.appliesTo).length ? `For: ${guideWho(note.appliesTo)}` : null
+  ].filter(Boolean);
+  if (foot.length) card.append(el("p", { class: "meta", text: foot.join(" · ") }));
+  return card;
+}
+
+function renderGuideLink(guide, external) {
+  const card = el("article", { class: "card" }, [
+    el("h3", {}, [el("a", { href: guide.url, target: "_blank", rel: "noreferrer", text: guide.title })])
+  ]);
+  const bits = [guide.creator, external ? "External link" : null].filter(Boolean);
+  if (bits.length) card.append(el("p", { class: "meta", text: bits.join(" · ") }));
+  return card;
+}
+
+function renderGuides() {
+  const root = document.getElementById("guides-groups");
+  const note = document.getElementById("guides-note");
+  if (!root) return;
+  root.replaceChildren();
+  const notes = asList(state.guideNotes);
+  const links = asList(state.guides);
+  if (note) {
+    note.textContent = notes.length
+      ? `${notes.length} dated notes, ${links.length} curated links.`
+      : "No guide notes yet.";
+  }
+  const build = (topics) => notes.filter((entry) => asList(entry.topics).some((topic) => topics.includes(topic)));
+  const kit = links.filter((guide) => asList(guide.appliesTo).includes("field-kit"));
+  const groups = [
+    ["Patch & build notes", build(["patch-notes", "racials", "economy"]), renderGuideNote],
+    ["Duo play", build(["duo-play"]), renderGuideNote],
+    ["Events", build(["events"]), renderGuideNote],
+    ["Curated guides", links.filter((guide) => !asList(guide.appliesTo).includes("field-kit")), (guide) => renderGuideLink(guide, false)],
+    ["Field Kit", kit, (guide) => renderGuideLink(guide, true)]
+  ];
+  groups.forEach(([label, items, paint]) => {
+    if (!items.length) return;
+    root.append(el("h3", { class: "group-label", text: `${label} (${items.length})` }));
+    const grid = el("div", { class: "addon-grid" });
+    items.forEach((item) => grid.append(paint(item)));
+    root.append(grid);
+  });
+}
+
 function itemMatches(item, q) {
   return nameKey(`${item.name} ${item.slot || ""}`).includes(q);
 }
@@ -2951,6 +3016,7 @@ function render() {
   renderMacros();
   renderOverview();
   renderGallery();
+  renderGuides();
   renderTasksPanel();
 }
 
@@ -2970,7 +3036,7 @@ async function main() {
   bindTabs();
   showTab(state.tab);
   try {
-    const [characters, checklist, stats, addons, ledger, publicChars, screenshots, dungeons, books, guidesFile, attFile, rarityFile, journeyFile, backstoriesFile, journalsFile, launchFile, guildFile, talliesFile] = await Promise.all([
+    const [characters, checklist, stats, addons, ledger, publicChars, screenshots, dungeons, books, guidesFile, guideNotesFile, attFile, rarityFile, journeyFile, backstoriesFile, journalsFile, launchFile, guildFile, talliesFile] = await Promise.all([
       loadJson("data/characters.json"),
       loadJson("data/checklist.json"),
       loadJson("data/stats.json"),
@@ -2981,6 +3047,7 @@ async function main() {
       loadJson("data/dungeons.json").catch(() => null),
       loadJson("data/library-books.json").catch(() => null),
       loadJson("data/guides.json").catch(() => ({ guides: [] })),
+      loadJson("data/guide-notes.json").catch(() => ({ notes: [] })),
       loadJson("data/att.public.json").catch(() => null),
       loadJson("data/rarity.public.json").catch(() => null),
       loadJson("data/journey.json").catch(() => null),
@@ -3000,6 +3067,7 @@ async function main() {
     state.screenshots = screenshots;
     state.dungeons = dungeons;
     state.guides = asList(guidesFile && guidesFile.guides);
+    state.guideNotes = asList(guideNotesFile && guideNotesFile.notes);
     state.att = attFile;
     state.rarity = rarityFile;
     state.journey = journeyFile;
