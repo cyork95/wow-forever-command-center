@@ -1,24 +1,20 @@
 {
-    "scannedAt":  "2026-09-29T14:53:09",
-    "count":  38,
+    "scannedAt":  "2026-12-19T00:35:34",
+    "count":  176,
     "addons":  [
                    {
-                       "folder":  "AIExport",
-                       "title":  "AIExport",
-                       "version":  "1.1.0",
-                       "author":  "AIExport",
-                       "purpose":  "Writes the character report the command center merges, plus a Biography timeline of level-ups, deaths, zones, quests, and profession gains.",
-                       "feedsSite":  true,
+                       "folder":  "AddonFactory",
+                       "title":  "AddonFactory by Thaoky",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "AddonFactory is a collection of templates for rapid UI development.",
+                       "feedsSite":  false,
                        "uncataloged":  false,
-                       "collects":  [
-                                        "Level, zone, and gold",
-                                        "Primary stats and gear",
-                                        "Profession skill",
-                                        "Installed addon list",
-                                        "Biography timeline"
-                                    ],
+                       "collects":  {
+
+                                    },
                        "savedVariables":  [
-                                              "AIExportDBChar"
+
                                           ],
                        "saveOnDisk":  false,
                        "saveModified":  null,
@@ -28,7 +24,7 @@
                    {
                        "folder":  "AllTheThings",
                        "title":  "AllTheThings",
-                       "version":  "5.3.14",
+                       "version":  "5.5.8",
                        "author":  "Crieve",
                        "purpose":  "Collection tracker for mounts, pets, toys, recipes, appearances, and quests.",
                        "feedsSite":  true,
@@ -45,40 +41,42 @@
                                               "AllTheThingsAD",
                                               "AllTheThingsProfiles",
                                               "AllTheThingsAuctionData",
+                                              "AllTheThingsAuctionMarketData",
                                               "AllTheThingsDebugData",
                                               "AllTheThingsHarvestItems",
                                               "AllTheThingsSettingsPerCharacter"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
-                       "folder":  "ATTCollectionHistory",
-                       "title":  "AllTheThings Collection History",
-                       "version":  "v1.3.4",
-                       "author":  "Myrhial",
-                       "purpose":  "No catalog entry yet.",
-                       "feedsSite":  false,
-                       "uncataloged":  true,
-                       "collects":  {
-
-                                    },
+                       "folder":  "Altoholic",
+                       "title":  "Altoholic by Thaoky",
+                       "version":  "1.60.005",
+                       "author":  "Thaoky (EU-Marécages de Zangar)",
+                       "purpose":  "Alt overview the site\u0027s Altoholic tab merges.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Alt data for the Altoholic tab",
                        "savedVariables":  [
-                                              "ATTCollectionHistoryDB"
+                                              "Altoholic_UI_Options",
+                                              "Altoholic_Tooltip_Options",
+                                              "Altoholic_Sharing_Options",
+                                              "Altoholic_Calendar_Options"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
                    },
                    {
-                       "folder":  "ArcaneWizardLibrary",
-                       "title":  "Arcane Wizard: Library",
-                       "version":  "v1.37",
-                       "author":  "Arcane Wizard | created by diomsg",
-                       "purpose":  "Shared library used by other addons. Nothing here belongs on the sheet.",
+                       "folder":  "Altoholic_Agenda",
+                       "title":  "Altoholic_Agenda",
+                       "version":  "1.60.002",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "Altoholic\u0027s Agenda UI.",
                        "feedsSite":  false,
                        "uncataloged":  false,
                        "collects":  {
@@ -89,13 +87,207 @@
                                           ],
                        "saveOnDisk":  false,
                        "saveModified":  null,
-                       "enabled":  true,
-                       "loaded":  true
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Altoholic_Characters",
+                       "title":  "Altoholic_Characters",
+                       "version":  "1.60.002",
+                       "author":  "Thaoky (EU-Marécages de Zangar)",
+                       "purpose":  "Altoholic\u0027s Characters UI.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "Altoholic_CharactersTab_Options"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-11-24T11:10:19",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Altoholic_Grids",
+                       "title":  "Altoholic_Grids",
+                       "version":  "1.60.005",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "Altoholic\u0027s Grids Tab.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "Altoholic_GridsTab_Options",
+                                              "Altoholic_GridsTab_Columns"
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Altoholic_Guild",
+                       "title":  "Altoholic_Guild",
+                       "version":  "1.60.002",
+                       "author":  "Thaoky (EU-Marécages de Zangar)",
+                       "purpose":  "Altoholic\u0027s Guild UI.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "Altoholic_GuildTab_Options"
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Altoholic_Options",
+                       "title":  "Altoholic_Options",
+                       "version":  "1.60.002",
+                       "author":  "Thaoky (EU-Marécages de Zangar)",
+                       "purpose":  "Altoholic\u0027s Options UI.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Altoholic_Search",
+                       "title":  "Altoholic_Search",
+                       "version":  "1.60.002",
+                       "author":  "Thaoky (EU-Marécages de Zangar)",
+                       "purpose":  "Altoholic\u0027s Search UI.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "Altoholic_SearchTab_Options"
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Altoholic_Summary",
+                       "title":  "Altoholic_Summary",
+                       "version":  "1.60.005",
+                       "author":  "Thaoky (EU-Marécages de Zangar)",
+                       "purpose":  "Altoholic\u0027s Summary Tab.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "Altoholic_SummaryTab_Options"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-04T20:34:14",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "AMR_AdventurersPack",
+                       "title":  "AMR Adventurer\u0027s Pack",
+                       "version":  "1.10.0",
+                       "author":  "Azeroth Morning Radio",
+                       "purpose":  "Your character\u0027s Morning Paper, journal, chronicle and ledger.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "AMR_AdventurersPackDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "ARK_Lockouts",
+                       "title":  "ARK Lockouts",
+                       "version":  "0.1.0-rc2",
+                       "author":  "ARK",
+                       "purpose":  "Alt lockout and observed-save tracking.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "ARKLockoutsData",
+                                              "ARKLockoutsProfiles"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Attune",
+                       "title":  "Attune",
+                       "version":  "16001-52",
+                       "author":  "CixiDelmont",
+                       "purpose":  "Track raid attunements and dungeon quest progress.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "Attune_DB",
+                                              "AttuneLastViewed",
+                                              "TreeExpandStatus"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "ATT-Window-Battle-Pets",
+                       "title":  "ATT-Window: Battle Pets",
+                       "version":  "1.0.4",
+                       "author":  "Crieve",
+                       "purpose":  "Shows all collectible battle pets listed by type. Usage: /attbattlepets.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
                    },
                    {
                        "folder":  "Auctionator",
                        "title":  "Auctionator",
-                       "version":  "339",
+                       "version":  "360",
                        "author":  "plusmouse, Borjamacare",
                        "purpose":  "Auction house prices, shopping lists, and posting.",
                        "feedsSite":  true,
@@ -116,16 +308,68 @@
                                               "AUCTIONATOR_CHARACTER_CONFIG"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
+                       "folder":  "Auctionator_PriceTracker",
+                       "title":  "Auctionator PriceTracker",
+                       "version":  "2.0.20",
+                       "author":  "MaeX78",
+                       "purpose":  "Price journal, watchlist, and 7-day listed-price averages behind the Auction House tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Auction prices for what you hold",
+                       "savedVariables":  [
+                                              "AUCTIONATOR_PRICETRACKER_CONFIG",
+                                              "AUCTIONATOR_PRICETRACKER_HISTORY_DB",
+                                              "AUCTIONATOR_PRICETRACKER_DB",
+                                              "AUCTIONATOR_PRICETRACKER2_CONFIG",
+                                              "AUCTIONATOR_PRICETRACKER2_DB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "AutoBiographer",
+                       "title":  "AutoBiographer",
+                       "version":  "5.1.6",
+                       "author":  "Tollski",
+                       "purpose":  "Automatic statistics, events, gear changes, and notes.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "AUTOBIOGRAPHER_SETTINGS",
+                                              "AUTOBIOGRAPHER_NOTES",
+                                              "AUTOBIOGRAPHER_CHARACTERS",
+                                              "AUTOBIOGRAPHER_CATALOGS_CHAR",
+                                              "AUTOBIOGRAPHER_EVENTS_CHAR",
+                                              "AUTOBIOGRAPHER_GEAR_CHAR",
+                                              "AUTOBIOGRAPHER_INFO_CHAR",
+                                              "AUTOBIOGRAPHER_LEVELS_CHAR",
+                                              "AUTOBIOGRAPHER_NOTES_CHAR",
+                                              "AUTOBIOGRAPHER_SNAPSHOTS_CHAR",
+                                              "AUTOBIOGRAPHER_TODOS_CHAR",
+                                              "AUTOBIOGRAPHER_TALES_CHAR",
+                                              "AUTOBIOGRAPHER_TRAVEL_CHAR"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
                        "folder":  "APLForever",
-                       "title":  "Azeroth Public Library: Forever (Beta)",
-                       "version":  "0.7.14-native-ui-preview",
+                       "title":  "Azeroth Public Library: Forever",
+                       "version":  "1.2.0",
                        "author":  "Jibbs",
-                       "purpose":  "Shared library for the Forever client. Nothing here belongs on the sheet.",
+                       "purpose":  "Readable-lore preservation for the Forever client.",
                        "feedsSite":  false,
                        "uncataloged":  false,
                        "collects":  {
@@ -135,14 +379,14 @@
                                               "APLForeverData"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
                    },
                    {
                        "folder":  "Baganator",
                        "title":  "Baganator",
-                       "version":  "831",
+                       "version":  "875",
                        "author":  "plusmouse",
                        "purpose":  "Bag, bank, and reagent inventory view. Inventory data lives in Syndicator.",
                        "feedsSite":  true,
@@ -150,18 +394,17 @@
                        "collects":  "Bag and bank item counts",
                        "savedVariables":  [
                                               "BAGANATOR_CONFIG",
-                                              "BAGANATOR_DATA",
                                               "BAGANATOR_CURRENT_PROFILE"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
                        "folder":  "!BugGrabber",
                        "title":  "BugGrabber",
-                       "version":  "v12.1.0",
+                       "version":  "v12.1.4",
                        "author":  "Funkeh",
                        "purpose":  "Captures Lua errors for BugSack.",
                        "feedsSite":  false,
@@ -173,14 +416,14 @@
                                               "BugGrabberDB"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
                        "folder":  "BugSack",
                        "title":  "BugSack",
-                       "version":  "v12.1.2",
+                       "version":  "v12.1.13",
                        "author":  "Funkeh",
                        "purpose":  "Shows the errors BugGrabber captured.",
                        "feedsSite":  false,
@@ -193,14 +436,14 @@
                                               "BugSackLDBIconDB"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
                        "folder":  "CanIMogIt",
                        "title":  "Can I Mog It?",
-                       "version":  "1.60.1-3",
+                       "version":  "1.60.1-9",
                        "author":  "RoseTwiddler/TorelTwiddler, Ami Yuy, gewoonnico",
                        "purpose":  "Marks whether an item appearance is collected.",
                        "feedsSite":  true,
@@ -210,14 +453,14 @@
                                               "CanIMogItOptions"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
                        "folder":  "Chattynator",
                        "title":  "Chattynator",
-                       "version":  "224",
+                       "version":  "250",
                        "author":  "plusmouse",
                        "purpose":  "Chat frame replacement.",
                        "feedsSite":  false,
@@ -232,34 +475,34 @@
                                               "CHATTYNATOR_COMMAND_HISTORY"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
-                       "folder":  "Consumable-Connoisseur",
-                       "title":  "Connoisseur \u0026 Restocker",
-                       "version":  "2026.09.24.A",
-                       "author":  "Gogo1951",
-                       "purpose":  "Macros that automatically use your best food, water, potions, healthstones, bandages, poisons, and pet food, plus a Restock List that auto-buys and banks your consumables and upgrades them as you level. Quality-of-life automation for peak performance.",
+                       "folder":  "Collectionator",
+                       "title":  "Collectionator",
+                       "version":  "89",
+                       "author":  "plusmouse",
+                       "purpose":  "Collection tracking helper; exact behaviour unconfirmed in this catalog.",
                        "feedsSite":  false,
-                       "uncataloged":  true,
+                       "uncataloged":  false,
                        "collects":  {
 
                                     },
                        "savedVariables":  [
-                                              "ConnoisseurDB",
-                                              "ConnoisseurRestockerDB"
+                                              "COLLECTIONATOR_RECIPES_CACHE",
+                                              "COLLECTIONATOR_PURCHASES"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
                    },
                    {
                        "folder":  "DarkMode",
                        "title":  "DarkMode by D4KiR |T132115:16:16:0:0|t",
-                       "version":  "0.8.14",
+                       "version":  "0.9.35",
                        "author":  "D4KiR |T132115:16:16:0:0|t",
                        "purpose":  "Dark theme for the default UI.",
                        "feedsSite":  false,
@@ -272,15 +515,328 @@
                                               "DMTABPC"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore",
+                       "title":  "DataStore by Thaoky",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "Main module of the DataStore character-data suite the Altoholic tab merges.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_GuildIDs",
+                                              "DataStore_GuildFactions",
+                                              "DataStore_CharacterIDs",
+                                              "DataStore_CharacterGUIDs",
+                                              "DataStore_CharacterGuilds",
+                                              "DataStore_AltGroups",
+                                              "DataStore_ConnectedRealms",
+                                              "DataStore_RealmNames"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Agenda",
+                       "title":  "DataStore_Agenda",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding agenda rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Agenda_Characters",
+                                              "DataStore_Agenda_SavedInstances",
+                                              "DataStore_Agenda_BossKills",
+                                              "DataStore_Agenda_LFGDungeons",
+                                              "DataStore_Agenda_ItemCooldowns",
+                                              "DataStore_Agenda_Contacts",
+                                              "DataStore_Agenda_Options"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Auctions",
+                       "title":  "DataStore_Auctions",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding auction rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Auctions_Characters",
+                                              "DataStore_Auctions_AuctionsList",
+                                              "DataStore_Auctions_BidsList",
+                                              "DataStore_Auctions_Options"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Characters",
+                       "title":  "DataStore_Characters",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding character rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Characters_Info",
+                                              "DataStore_Characters_GuildRanks",
+                                              "DataStore_Characters_Options"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Containers",
+                       "title":  "DataStore_Containers",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding container rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Containers_Characters",
+                                              "DataStore_Containers_Banks",
+                                              "DataStore_Containers_Guilds",
+                                              "DataStore_Containers_Reagents",
+                                              "DataStore_Containers_VoidStorage",
+                                              "DataStore_Containers_Keystones",
+                                              "DataStore_Containers_BankTypes",
+                                              "DataStore_Containers_Warbank"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Crafts",
+                       "title":  "DataStore_Crafts",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding craft rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Crafts_Characters",
+                                              "DataStore_Crafts_ArcheologyItems",
+                                              "DataStore_Crafts_RecipeCategories",
+                                              "DataStore_Crafts_Reagents"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Currencies",
+                       "title":  "DataStore_Currencies",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding currency rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Currencies_Characters",
+                                              "DataStore_Currencies_Catalog",
+                                              "DataStore_Currencies_Info",
+                                              "DataStore_Currencies_Max",
+                                              "DataStore_Currencies_Headers",
+                                              "DataStore_Currencies_Archeology"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Inventory",
+                       "title":  "DataStore_Inventory",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding inventory rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Inventory_Characters",
+                                              "DataStore_Inventory_Guilds",
+                                              "DataStore_Inventory_SetInfo",
+                                              "DataStore_Inventory_CollectedSets",
+                                              "DataStore_Inventory_AppearancesCounters",
+                                              "DataStore_Inventory_Options"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Mails",
+                       "title":  "DataStore_Mails",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding mail rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Mails_Characters",
+                                              "DataStore_Mails_Options"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Quests",
+                       "title":  "DataStore_Quests",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding quest rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Quests_Characters",
+                                              "DataStore_Quests_History",
+                                              "DataStore_Quests_Progress",
+                                              "DataStore_Quests_Dailies",
+                                              "DataStore_Quests_Weeklies",
+                                              "DataStore_Quests_Colors",
+                                              "DataStore_Quests_Infos",
+                                              "DataStore_Quests_Options"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Reputations",
+                       "title":  "DataStore_Reputations",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding reputation rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Reputations_Characters"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Spells",
+                       "title":  "DataStore_Spells",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding spell rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Spells_Characters",
+                                              "DataStore_Spells_Tabs"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Stats",
+                       "title":  "DataStore_Stats",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding stat rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Stats_Characters",
+                                              "DataStore_Stats_Weekly",
+                                              "DataStore_Stats_Dungeons"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DataStore_Talents",
+                       "title":  "DataStore_Talents",
+                       "version":  "2026.10.14",
+                       "author":  "Thaoky (EU-MarÃ©cages de Zangar)",
+                       "purpose":  "DataStore module holding talent rows for the Altoholic tab.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Per-character rows merged into the Altoholic tab",
+                       "savedVariables":  [
+                                              "DataStore_Talents_Characters",
+                                              "DataStore_Talents_Specializations",
+                                              "DataStore_Talents_SpecializationInfos",
+                                              "DataStore_Talents_Covenant",
+                                              "DataStore_Talents_Conduits",
+                                              "DataStore_Talents_ConduitSpecs",
+                                              "DataStore_Talents_Soulbinds",
+                                              "DataStore_Talents_Reasons"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Decursive",
+                       "title":  "Decursive  -Ace3-",
+                       "version":  "2.9.0-RC5",
+                       "author":  "John Wellesz",
+                       "purpose":  "Afflictions display and cleaning for solo, group and raid with advanced filtering and priority system.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "DecursiveDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  null,
                        "loaded":  null
                    },
                    {
                        "folder":  "DialogueUI",
                        "title":  "Dialogue UI",
-                       "version":  "1.0.5",
-                       "author":  "Peterodox",
+                       "version":  "1.0.7 c",
+                       "author":  "Raenore, Peterodox",
                        "purpose":  "Replaces the gossip and quest window.",
                        "feedsSite":  false,
                        "uncataloged":  false,
@@ -292,37 +848,166 @@
                                               "DialogueUI_Saves"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
-                       "folder":  "Farmer",
-                       "title":  "Farmer",
-                       "version":  "3.27.22",
-                       "author":  "syndenbock",
-                       "purpose":  "Gathering routes and node timers.",
+                       "folder":  "Disenchantry",
+                       "title":  "Disenchantry",
+                       "version":  "1.4.0",
+                       "author":  "x_Raven_x",
+                       "purpose":  "Profession toolkit with item safeguards and forecasts.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "DisenchantryDB",
+                                              "DisenchantryCharacterDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Dossier",
+                       "title":  "Dossier",
+                       "version":  "4.1.0",
+                       "author":  "Dossier",
+                       "purpose":  "Writes the character report the command center merges: identity header, full skills, Biography timeline, kills, sessions, Auction House Advice, export presets, and screenshots. Called AIExport before 2.0.0.",
                        "feedsSite":  true,
                        "uncataloged":  false,
                        "collects":  [
-                                        "Farm routes",
-                                        "Node timers"
+                                        "Level, zone, and gold",
+                                        "Primary stats and gear",
+                                        "Profession skill",
+                                        "Installed addon list",
+                                        "Biography timeline",
+                                        "Kills",
+                                        "Play sessions and gathering"
                                     ],
                        "savedVariables":  [
-                                              "farmerOptions",
-                                              "farmerCharOptions"
+                                              "DossierDB",
+                                              "DossierDBChar"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Dossier-backup-2.2.18",
+                       "title":  "Dossier",
+                       "version":  "2.2.18",
+                       "author":  "Dossier",
+                       "purpose":  "Writes the character report the command center merges: identity header, full skills, Biography timeline, kills, sessions, Auction House Advice, export presets, and screenshots. Called AIExport before 2.0.0.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  [
+                                        "Level, zone, and gold",
+                                        "Primary stats and gear",
+                                        "Profession skill",
+                                        "Installed addon list",
+                                        "Biography timeline",
+                                        "Kills",
+                                        "Play sessions and gathering"
+                                    ],
+                       "savedVariables":  [
+                                              "DossierDB",
+                                              "DossierDBChar"
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Dossier-backup-4.0.0",
+                       "title":  "Dossier",
+                       "version":  "4.0.0",
+                       "author":  "Dossier",
+                       "purpose":  "Writes the character report the command center merges: identity header, full skills, Biography timeline, kills, sessions, Auction House Advice, export presets, and screenshots. Called AIExport before 2.0.0.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  [
+                                        "Level, zone, and gold",
+                                        "Primary stats and gear",
+                                        "Profession skill",
+                                        "Installed addon list",
+                                        "Biography timeline",
+                                        "Kills",
+                                        "Play sessions and gathering"
+                                    ],
+                       "savedVariables":  [
+                                              "DossierDB",
+                                              "DossierDBChar"
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Dossier-backup-4.1.0",
+                       "title":  "Dossier",
+                       "version":  "4.1.0",
+                       "author":  "Dossier",
+                       "purpose":  "Writes the character report the command center merges: identity header, full skills, Biography timeline, kills, sessions, Auction House Advice, export presets, and screenshots. Called AIExport before 2.0.0.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  [
+                                        "Level, zone, and gold",
+                                        "Primary stats and gear",
+                                        "Profession skill",
+                                        "Installed addon list",
+                                        "Biography timeline",
+                                        "Kills",
+                                        "Play sessions and gathering"
+                                    ],
+                       "savedVariables":  [
+                                              "DossierDB",
+                                              "DossierDBChar"
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Dossier-backup-4.1.0-fix1",
+                       "title":  "Dossier",
+                       "version":  "4.1.0",
+                       "author":  "Dossier",
+                       "purpose":  "Writes the character report the command center merges: identity header, full skills, Biography timeline, kills, sessions, Auction House Advice, export presets, and screenshots. Called AIExport before 2.0.0.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  [
+                                        "Level, zone, and gold",
+                                        "Primary stats and gear",
+                                        "Profession skill",
+                                        "Installed addon list",
+                                        "Biography timeline",
+                                        "Kills",
+                                        "Play sessions and gathering"
+                                    ],
+                       "savedVariables":  [
+                                              "DossierDB",
+                                              "DossierDBChar"
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
                    },
                    {
                        "folder":  "ForeverDungeonJournal",
-                       "title":  "Forever Dungeon Journal",
-                       "version":  "1.3.1",
+                       "title":  "DungeonJournal",
+                       "version":  "3.0.12",
                        "author":  "Exehn",
-                       "purpose":  "Boss, loot, and quest journal for Forever dungeons.",
+                       "purpose":  "Boss, loot and quest journal for WoW Classic dungeons.",
                        "feedsSite":  true,
                        "uncataloged":  false,
                        "collects":  [
@@ -330,111 +1015,839 @@
                                         "Dungeon quests and rewards"
                                     ],
                        "savedVariables":  [
-                                              "ForeverDungeonJournalDB"
+                                              "ForeverDungeonJournalDB",
+                                              "ForeverDungeonJournalCharacterDB"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
+                       "folder":  "FallensFlyouts",
+                       "title":  "Fallen\u0027s Flyouts",
+                       "version":  "1.11.0",
+                       "author":  "justawower",
+                       "purpose":  "Stacked spell flyouts for action bars.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "FallensFlyoutsDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "FasterLoot",
+                       "title":  "Faster Loot",
+                       "version":  "20261216",
+                       "author":  "Xarano",
+                       "purpose":  "Makes the loot frame instant.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flight-path-collector_deDE",
+                       "title":  "Flight Path Collector (deDE)",
+                       "version":  "1.1.0",
+                       "author":  "creazy231",
+                       "purpose":  "Locale pack for a Polestar content pack (German).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flight-path-collector_esES",
+                       "title":  "Flight Path Collector (esES)",
+                       "version":  "1.1.0",
+                       "author":  "creazy231",
+                       "purpose":  "Locale pack for a Polestar content pack (Spanish).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flight-path-collector_esMX",
+                       "title":  "Flight Path Collector (esMX)",
+                       "version":  "1.1.0",
+                       "author":  "creazy231",
+                       "purpose":  "Locale pack for a Polestar content pack (Mexican Spanish).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flight-path-collector_frFR",
+                       "title":  "Flight Path Collector (frFR)",
+                       "version":  "1.1.0",
+                       "author":  "creazy231",
+                       "purpose":  "Locale pack for a Polestar content pack (French).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flight-path-collector_koKR",
+                       "title":  "Flight Path Collector (koKR)",
+                       "version":  "1.1.0",
+                       "author":  "creazy231",
+                       "purpose":  "Locale pack for a Polestar content pack (Korean).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flight-path-collector_ptBR",
+                       "title":  "Flight Path Collector (ptBR)",
+                       "version":  "1.1.0",
+                       "author":  "creazy231",
+                       "purpose":  "Locale pack for a Polestar content pack (Brazilian Portuguese).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flight-path-collector_ruRU",
+                       "title":  "Flight Path Collector (ruRU)",
+                       "version":  "1.1.0",
+                       "author":  "creazy231",
+                       "purpose":  "Locale pack for a Polestar content pack (Russian).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flight-path-collector_zhCN",
+                       "title":  "Flight Path Collector (zhCN)",
+                       "version":  "1.1.0",
+                       "author":  "creazy231",
+                       "purpose":  "Locale pack for a Polestar content pack (Simplified Chinese).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flight-path-collector_zhTW",
+                       "title":  "Flight Path Collector (zhTW)",
+                       "version":  "1.1.0",
+                       "author":  "creazy231",
+                       "purpose":  "Locale pack for a Polestar content pack (Traditional Chinese).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Forager",
+                       "title":  "Forager",
+                       "version":  "1.16.0",
+                       "author":  "jonlipin",
+                       "purpose":  "Rotates gathering tracking spells out of combat.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "ForagerDB",
+                                              "ForagerLog"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_forever-dungeon-quests_ptBR",
+                       "title":  "Forever Dungeon Quests (ptBR)",
+                       "version":  "2.30.3",
+                       "author":  "creazy231",
+                       "purpose":  "Locale pack for a Polestar content pack (Brazilian Portuguese).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "ForeverLootSparkles",
+                       "title":  "Forever Loot Sparkles",
+                       "version":  "v2.2.0",
+                       "author":  "Ashtar Senior",
+                       "purpose":  "Keeps the loot sparkle effect switched on.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "ForeverLootSparklesDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "ForeverStats",
+                       "title":  "ForeverStats",
+                       "version":  "0.101.0",
+                       "author":  "mafagdevelopments",
+                       "purpose":  "Lifetime statistics for every character: time, sessions, quests, XP, money, deaths, kills, loot, milestones, inventory, and dungeon runs.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "ForeverStatsDB",
+                                              "ForeverStatsBackup",
+                                              "ForeverStatsDungeonsDB",
+                                              "ForeverStatsCharDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "ForeverStats_Archive",
+                       "title":  "ForeverStats - Archive",
+                       "version":  "0.1.0",
+                       "author":  "mafagdevelopments",
+                       "purpose":  "ForeverStats submodule (archive).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "ForeverStats_ArchiveDB"
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "ForeverStats_Auction",
+                       "title":  "ForeverStats - Auction",
+                       "version":  "0.6.1",
+                       "author":  "mafagdevelopments",
+                       "purpose":  "ForeverStats submodule (auction).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "ForeverStats_AuctionDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "ForeverStats_Combat",
+                       "title":  "ForeverStats - Combat",
+                       "version":  "0.95.0",
+                       "author":  "mafagdevelopments",
+                       "purpose":  "ForeverStats submodule (combat).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "ForeverStats_CombatDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "ForeverStats_Dungeons",
+                       "title":  "ForeverStats - Dungeons",
+                       "version":  "0.99.2",
+                       "author":  "mafagdevelopments",
+                       "purpose":  "ForeverStats submodule (dungeons).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "ForeverStats_DungeonsDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "ForeverStats_Farm",
+                       "title":  "ForeverStats - Farm",
+                       "version":  "0.100.0",
+                       "author":  "mafagdevelopments",
+                       "purpose":  "ForeverStats submodule (farm).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "ForeverStats_FarmDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "ForeverStats_Guild",
+                       "title":  "ForeverStats - Guild",
+                       "version":  "0.93.0",
+                       "author":  "mafagdevelopments",
+                       "purpose":  "ForeverStats submodule (guild).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "ForeverStats_GuildDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "ForeverStats_PvP",
+                       "title":  "ForeverStats - PvP",
+                       "version":  "0.94.0",
+                       "author":  "mafagdevelopments",
+                       "purpose":  "ForeverStats submodule (PvP).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "ForeverStats_PvPDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Foreverstone",
+                       "title":  "Foreverstone",
+                       "version":  "0.7.2.2",
+                       "author":  "Jibbs",
+                       "purpose":  "Card collecting and tavern table game.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "ForeverstoneDB",
+                                              "ForeverstoneCharDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
                        "folder":  "Gathering",
                        "title":  "Gathering",
-                       "version":  "2.75",
+                       "version":  "2.92",
                        "author":  "Hydra",
                        "purpose":  "Herb and ore node locations on the map.",
                        "feedsSite":  true,
                        "uncataloged":  false,
                        "collects":  "Gathering node locations",
                        "savedVariables":  [
+                                              "GatheringMarketPrices",
+                                              "GatheringLastScan",
                                               "GatheringSettings",
                                               "GatheringProfiles",
                                               "GatheringIgnore",
-                                              "GatheringStats"
+                                              "GatheringStats",
+                                              "GatheringMinimapIcon"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
-                       "folder":  "KillDex",
-                       "title":  "KillDex",
+                       "folder":  "GatherMate2",
+                       "title":  "GatherMate2",
+                       "version":  "1.52.8",
+                       "author":  "kagaro, xinhuan, nevcairiel",
+                       "purpose":  "Herb, mine, gas, archaeology, treasure, and fishing node locations on the map.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "GatherMate2DB",
+                                              "GatherMate2HerbDB",
+                                              "GatherMate2MineDB",
+                                              "GatherMate2FishDB",
+                                              "GatherMate2GasDB",
+                                              "GatherMate2TreasureDB",
+                                              "GatherMate2ArchaeologyDB",
+                                              "GatherMate2LoggingDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "GatherMate2Storage_Dragonflight",
+                       "title":  "GatherMate2: Storage for Dragonflight",
+                       "version":  "1.52.8",
+                       "author":  "nevcairiel",
+                       "purpose":  "Expansion node storage for GatherMate2 (Dragonflight).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "GatherMate2HerbDBDF",
+                                              "GatherMate2MineDBDF",
+                                              "GatherMate2FishDBDF",
+                                              "GatherMate2GasDBDF",
+                                              "GatherMate2TreasureDBDF",
+                                              "GatherMate2ArchaeologyDBDF",
+                                              "GatherMate2LoggingDBDF"
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "GatherMate2Storage_Midnight",
+                       "title":  "GatherMate2: Storage for Midnight",
+                       "version":  "1.52.8",
+                       "author":  "nevcairiel",
+                       "purpose":  "Expansion node storage for GatherMate2 (Midnight).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "GatherMate2HerbDBMN",
+                                              "GatherMate2MineDBMN",
+                                              "GatherMate2FishDBMN",
+                                              "GatherMate2GasDBMN",
+                                              "GatherMate2TreasureDBMN",
+                                              "GatherMate2ArchaeologyDBMN",
+                                              "GatherMate2LoggingDBMN"
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "GatherMate2Storage_TheWarWithin",
+                       "title":  "GatherMate2: Storage for The War Within",
+                       "version":  "1.52.8",
+                       "author":  "nevcairiel",
+                       "purpose":  "Expansion node storage for GatherMate2 (The War Within).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "GatherMate2HerbDBTWW",
+                                              "GatherMate2MineDBTWW",
+                                              "GatherMate2FishDBTWW",
+                                              "GatherMate2GasDBTWW",
+                                              "GatherMate2TreasureDBTWW",
+                                              "GatherMate2ArchaeologyDBTWW",
+                                              "GatherMate2LoggingDBTWW"
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "GatherMate2_Data",
+                       "title":  "GatherMate2Data",
+                       "version":  "v2026-12-10",
+                       "author":  "kagaro, Xinhuan, Spinx, Marrtin",
+                       "purpose":  "GatherMate2 node data fetched from Wowhead.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "GlowingBars",
+                       "title":  "Glowing Bars",
+                       "version":  "4.12.1",
+                       "author":  "Attila Varga (vattiss)",
+                       "purpose":  "Lights up action bars for missing buffs, old ranks, low reagents, and procs.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "GlowingBarsDB",
+                                              "GlowingBarsCharDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "HuntersFieldGuide",
+                       "title":  "Hunter\u0027s Field Guide",
+                       "version":  "1.6.5",
+                       "author":  "Alezyzz",
+                       "purpose":  "Hunter beast journal fed by Beast Lore casts.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "FieldGuideDB",
+                                              "FieldGuideCharDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-11T23:11:51",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Journalator",
+                       "title":  "Journalator",
+                       "version":  "173",
+                       "author":  "plusmouse",
+                       "purpose":  "Data storage and recording.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "JOURNALATOR_CONFIG",
+                                              "JOURNALATOR_LOGS",
+                                              "JOURNALATOR_ARCHIVE",
+                                              "JOURNALATOR_ARCHIVE_TIMES"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Journalator_Display",
+                       "title":  "Journalator (Display)",
+                       "version":  "@project-version@",
+                       "author":  "plusmouse",
+                       "purpose":  "Journalator main view.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Journalator_OptionsUI",
+                       "title":  "Journalator (Options UI)",
+                       "version":  "@project-version@",
+                       "author":  "plusmouse",
+                       "purpose":  "Journalator settings UI.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Journalator_Statistics",
+                       "title":  "Journalator (Statistics and Tooltips)",
+                       "version":  "@project-version@",
+                       "author":  "plusmouse",
+                       "purpose":  "Journalator statistics and tooltips.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "JOURNALATOR_STATISTICS"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "KerzoGoldTracker",
+                       "title":  "Kerzo Gold Tracker",
+                       "version":  "6.1.0",
+                       "author":  "Kerzo @ EU Shen\u0027dralar",
+                       "purpose":  "Gold tracker and ledger across characters.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Gold tracker",
+                       "savedVariables":  [
+                                              "KerzoGoldLog",
+                                              "KerzoGoldTrackerSettings",
+                                              "KerzoGoldLog_Respaldo",
+                                              "KerzoGoldTrackerCharSettings"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "LayerSwap",
+                       "title":  "LayerSwap",
+                       "version":  "1.14.85",
+                       "author":  "Adam5288",
+                       "purpose":  "Layer display and swap hosting (/ls). Folder present, currently disabled.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "LayerSwapDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "LibForeverData",
+                       "title":  "LibForeverData",
+                       "version":  "1.2026.11.2",
+                       "author":  "Polestar contributors",
+                       "purpose":  "Forever quest data other addons read (quests, NPCs, objects, items, spawns, steps).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "LootBuddy",
+                       "title":  "Loot Buddy",
                        "version":  "1.9.0",
-                       "author":  "Custom",
-                       "purpose":  "Tracks kills by creature.",
-                       "feedsSite":  true,
-                       "uncataloged":  false,
-                       "collects":  "Kill counts by mob",
-                       "savedVariables":  [
-                                              "KillDexDB",
-                                              "KillDexCharDB"
-                                          ],
-                       "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
-                   },
-                   {
-                       "folder":  "MagicEraser",
-                       "title":  "Magic Eraser",
-                       "version":  "2026.09.18.A",
-                       "author":  "Gogo1951",
-                       "purpose":  "Erase junk and free up bag space instantly. Clear completed quest items, outgrown consumables, vendor trash, and grays with a click of the mini-map button. A curated junk list keeps what you need safe, while Auto-Vend sells the rest at your next merchant.",
-                       "feedsSite":  false,
-                       "uncataloged":  true,
-                       "collects":  {
-
-                                    },
-                       "savedVariables":  [
-                                              "MagicEraserDB"
-                                          ],
-                       "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
-                   },
-                   {
-                       "folder":  "Memento",
-                       "title":  "Memento",
-                       "version":  "v2.31",
-                       "author":  "Arcane Wizard | created by diomsg",
-                       "purpose":  "Takes a screenshot on level-ups, achievements, deaths, boss kills, and other moments.",
-                       "feedsSite":  true,
-                       "uncataloged":  false,
-                       "collects":  "Screenshots for the character\u0027s gallery",
-                       "savedVariables":  [
-                                              "Memento_Options_v6",
-                                              "Memento_DataBossKill"
-                                          ],
-                       "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
-                   },
-                   {
-                       "folder":  "MiniDruidMana",
-                       "title":  "MiniDruidMana",
-                       "version":  "1.4.8",
-                       "author":  "Verz",
-                       "purpose":  "Extra mana display for druid forms.",
+                       "author":  "izica",
+                       "purpose":  "Loot notifications, searchable history, and autoloot filters.",
                        "feedsSite":  false,
                        "uncataloged":  false,
                        "collects":  {
 
                                     },
                        "savedVariables":  [
-                                              "MiniDruidManaDB"
+                                              "LootBuddyDB"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "MacroLoom",
+                       "title":  "MacroLoom",
+                       "version":  "0.19.0",
+                       "author":  "MacroLoom",
+                       "purpose":  "Visual macro builder for WoW Forever.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "MacroLoomDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-12T15:31:19",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "MikScrollingBattleText",
+                       "title":  "MBT Legacy Settings Reader",
+                       "version":  null,
+                       "author":  null,
+                       "purpose":  "Legacy settings reader for the MBT profile import.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "MSBTProfiles_SavedVars",
+                                              "MSBT_SavedMedia",
+                                              "MSBTProfiles_SavedVarsPerChar"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
                    },
                    {
                        "folder":  "MinimapButtonButton",
                        "title":  "MinimapButtonButton",
-                       "version":  "1.24.12",
+                       "version":  "1.26",
                        "author":  "syndenbock",
                        "purpose":  "Collects minimap buttons into one menu.",
                        "feedsSite":  false,
@@ -446,14 +1859,14 @@
                                               "MinimapButtonButtonOptions"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
                        "folder":  "MobInfo2",
                        "title":  "MobInfo2 Retail Forever",
-                       "version":  "12.1.6",
+                       "version":  "12.1.12",
                        "author":  "ILeClerk",
                        "purpose":  "Mob health, drops, and location notes.",
                        "feedsSite":  true,
@@ -475,70 +1888,120 @@
                                               "MI2_SummaryDB"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
-                       "folder":  "NovaInstanceTracker",
-                       "title":  "Nova Instance Tracker",
-                       "version":  "2.29",
-                       "author":  "Novaspark-Arugal OCE",
-                       "purpose":  "Instance lockouts and run history.",
-                       "feedsSite":  true,
-                       "uncataloged":  false,
-                       "collects":  [
-                                        "Lockouts",
-                                        "Instance runs"
-                                    ],
-                       "savedVariables":  [
-                                              "NITdatabase"
-                                          ],
-                       "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
-                   },
-                   {
-                       "folder":  "Open-Sesame",
-                       "title":  "Open Sesame",
-                       "version":  "2026.09.18.A",
-                       "author":  "Gogo1951",
-                       "purpose":  "Automatically open clams, containers, and unlocked lockboxes in your bags, no clicking required. Speedy Loot hides the loot window for faster auto loot, and Loot Toasts show every pickup so your eyes stay on the fight. Fast, efficient looting.",
+                       "folder":  "MoveAny",
+                       "title":  "MoveAny by D4KiR |T132115:16:16:0:0|t",
+                       "version":  "1.14.54",
+                       "author":  "D4KiR |T132115:16:16:0:0|t",
+                       "purpose":  "Unlocks and moves UI elements.",
                        "feedsSite":  false,
-                       "uncataloged":  true,
+                       "uncataloged":  false,
                        "collects":  {
 
                                     },
                        "savedVariables":  [
-                                              "OpenSesameDB"
+                                              "MATAB",
+                                              "MATABPC"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
                    },
                    {
-                       "folder":  "Parcel",
-                       "title":  "Parcel",
-                       "version":  "1.8.0",
-                       "author":  "looterz",
-                       "purpose":  "Mail and auction delivery.",
-                       "feedsSite":  true,
+                       "folder":  "MrGanksBattleText",
+                       "title":  "MrGanksBattleText",
+                       "version":  "1.09",
+                       "author":  "MrGank",
+                       "purpose":  "Scrolling combat text around the character.",
+                       "feedsSite":  false,
                        "uncataloged":  false,
-                       "collects":  "Inbox items",
+                       "collects":  {
+
+                                    },
                        "savedVariables":  [
-                                              "ParcelDB"
+                                              "MBTProfiles_SavedVars",
+                                              "MBT_SavedMedia",
+                                              "MBTCombatEngine_SavedVars",
+                                              "MGSBTProfiles_SavedVars",
+                                              "MGSBT_SavedMedia",
+                                              "MGSBTCombatEngine_SavedVars",
+                                              "MBTProfiles_SavedVarsPerChar",
+                                              "MGSBTProfiles_SavedVarsPerChar"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "NemesisNotes",
+                       "title":  "Nemesis Notes",
+                       "version":  "1.1.0",
+                       "author":  "NemesisNotes",
+                       "purpose":  "Remembers world PvP killers, marks them on meeting.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "NemesisNotesDB",
+                                              "NemesisNotesCharDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-12T15:31:19",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "OpenMap",
+                       "title":  "OpenMap",
+                       "version":  "v0.8.19.2",
+                       "author":  "OpenMap contributors",
+                       "purpose":  "Seamless stitched world map.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "OpenMapDB",
+                                              "OpenMapCharDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "OPie",
+                       "title":  "OPie",
+                       "version":  "8.10.6a",
+                       "author":  "foxlit",
+                       "purpose":  "Ability rings on held bindings.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "OPie_SavedData",
+                                              "OPie_SavedDataPC"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
                    },
                    {
                        "folder":  "Platynator",
                        "title":  "Platynator",
-                       "version":  "492",
+                       "version":  "556",
                        "author":  "plusmouse",
                        "purpose":  "Nameplates.",
                        "feedsSite":  false,
@@ -552,70 +2015,816 @@
                                               "PLATYNATOR_LAST_INSTANCE"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
-                       "folder":  "Plumber",
-                       "title":  "Plumber",
-                       "version":  "1.9.6 b",
-                       "author":  "Peterodox",
-                       "purpose":  "Provides a variety of quality-of-life features.|n|nOpen Settings with Slash Command:|n/plumber",
+                       "folder":  "Polestar",
+                       "title":  "Polestar",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Leveling guides for WoW Forever.",
                        "feedsSite":  false,
-                       "uncataloged":  true,
+                       "uncataloged":  false,
                        "collects":  {
 
                                     },
                        "savedVariables":  [
-                                              "PlumberDB",
-                                              "PlumberDevData",
-                                              "PlumberStorage",
-                                              "PlumberDB_PC"
+                                              "PolestarDB",
+                                              "PolestarLanguage",
+                                              "PolestarFlightsDB",
+                                              "PolestarCharDB"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
                    },
                    {
-                       "folder":  "ProfessionMaster",
-                       "title":  "Profession Master Vanilla",
-                       "version":  "7.0.15",
-                       "author":  "Kurki",
-                       "purpose":  "Profession window for the Forever client.",
-                       "feedsSite":  true,
+                       "folder":  "Polestar_zhCN",
+                       "title":  "Polestar - Chinese (simplified)",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Locale pack for Polestar (Simplified Chinese).",
+                       "feedsSite":  false,
                        "uncataloged":  false,
-                       "collects":  [
-                                        "Known recipes",
-                                        "Profession skill"
-                                    ],
+                       "collects":  {
+
+                                    },
                        "savedVariables":  [
-                                              "PM_Data",
-                                              "PM_Professions",
-                                              "PM_OwnProfessions",
-                                              "PM_SyncTimes",
-                                              "PM_Settings",
-                                              "PM_Logs",
-                                              "PM_CharacterSets",
-                                              "PM_BucketList",
-                                              "PM_ReagentWatchList",
-                                              "PM_Convert",
-                                              "PM_Specializations",
-                                              "PM_Skills",
-                                              "PM_Recipes",
-                                              "PM_Frames",
-                                              "PM_CharacterSettings"
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_zhTW",
+                       "title":  "Polestar - Chinese (traditional)",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Locale pack for Polestar (Traditional Chinese).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_frFR",
+                       "title":  "Polestar - French",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Locale pack for Polestar (French).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_deDE",
+                       "title":  "Polestar - German",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Locale pack for Polestar (German).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_koKR",
+                       "title":  "Polestar - Korean",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Locale pack for Polestar (Korean).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_ptBR",
+                       "title":  "Polestar - Portuguese (Brazil)",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Locale pack for Polestar (Brazilian Portuguese).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_ruRU",
+                       "title":  "Polestar - Russian",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Locale pack for Polestar (Russian).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_esMX",
+                       "title":  "Polestar - Spanish (Latin America)",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Locale pack for Polestar (Mexican Spanish).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_esES",
+                       "title":  "Polestar - Spanish (Spain)",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Locale pack for Polestar (Spanish).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_trTR",
+                       "title":  "Polestar - Turkish",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Locale pack for Polestar (Turkish).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_Codex",
+                       "title":  "Polestar Codex",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Polestar module (codex).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_thmastin-professions",
+                       "title":  "Polestar Community: Catch \u0026 Cook",
+                       "version":  "0.1.4",
+                       "author":  "thmastin",
+                       "purpose":  "Content pack for Polestar: Catch \u0026 Cook (community addon by thmastin).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_completionist-alliance",
+                       "title":  "Polestar Community: Completionist Guides (Alliance)",
+                       "version":  "0.5.1",
+                       "author":  "catagris",
+                       "purpose":  "Content pack for Polestar (completionist, Alliance).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_completionist-horde",
+                       "title":  "Polestar Community: Completionist Guides (Horde)",
+                       "version":  "0.5.1",
+                       "author":  "catagris",
+                       "purpose":  "Content pack for Polestar (completionist, Horde).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_dungeon-pre-quests",
+                       "title":  "Polestar Community: Dungeon Pre-Quests",
+                       "version":  "0.4.1",
+                       "author":  "Sparkling Water",
+                       "purpose":  "Content pack for Polestar (dungeon pre-quests).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flight-path-collector",
+                       "title":  "Polestar Community: Flight Path Collector",
+                       "version":  "1.1.0",
+                       "author":  "creazy231",
+                       "purpose":  "Content pack for Polestar (flight paths).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_forever-dungeon-quests",
+                       "title":  "Polestar Community: Forever Dungeon Quests",
+                       "version":  "2.30.3",
+                       "author":  "creazy231",
+                       "purpose":  "Content pack for Polestar (Forever dungeon quests).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_forever-professions",
+                       "title":  "Polestar Community: Forever Profession Guides",
+                       "version":  "0.2.1",
+                       "author":  "chvckmachinegun",
+                       "purpose":  "Content pack for Polestar (professions).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_gulliby-routes",
+                       "title":  "Polestar Community: Gulliby Routes",
+                       "version":  "1.4.6",
+                       "author":  "Gulliby",
+                       "purpose":  "Content pack for Polestar (routes).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_horde-recipe-vendors",
+                       "title":  "Polestar Community: Horde Recipe Vendors",
+                       "version":  "1.2.0",
+                       "author":  "Niklas",
+                       "purpose":  "Content pack for Polestar (Horde recipe vendors).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flexusdev-protection-paladin",
+                       "title":  "Polestar Community: Protection Paladin Guides",
+                       "version":  "0.3.2",
+                       "author":  "FlexusDev",
+                       "purpose":  "Content pack for Polestar (protection paladin guide).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_tier05",
+                       "title":  "Polestar Community: Tier 0.5",
+                       "version":  "1.0.4",
+                       "author":  "JazzInMyPants",
+                       "purpose":  "Content pack for Polestar (tier 0.5).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_wow-forever-books",
+                       "title":  "Polestar Community: WoW Forever - Library Books",
+                       "version":  "1.0.0",
+                       "author":  "XDavider",
+                       "purpose":  "Content pack for Polestar (Forever books).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_FreeMode",
+                       "title":  "Polestar Free Mode",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Polestar module (free mode).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_GroundTrail",
+                       "title":  "Polestar Ground Trail",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar; the ground trail by DomGrieco (from his ForeverSparkleTrail)",
+                       "purpose":  "Polestar module (ground trail).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_Guides",
+                       "title":  "Polestar Guides",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Polestar module (guides).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_Guides_Alliance",
+                       "title":  "Polestar Guides (Alliance)",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Polestar module (Alliance guides).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_Guides_Horde",
+                       "title":  "Polestar Guides (Horde)",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Polestar module (Horde guides).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_ItemDB",
+                       "title":  "Polestar Item Data",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Polestar module (item database).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_Language",
+                       "title":  "Polestar Language",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Polestar module (language).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "PolestarLanguageEarly"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_Nav",
+                       "title":  "Polestar Nav",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar; router started from Cillian Berragan\u0027s Shortest Path Forever",
+                       "purpose":  "Polestar module (navigation).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_Nav_EK",
+                       "title":  "Polestar Nav (Eastern Kingdoms)",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar; walking maps: Leffe\u0027s navigation maps",
+                       "purpose":  "Polestar module (Eastern Kingdoms navigation).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_Nav_Kalimdor",
+                       "title":  "Polestar Nav (Kalimdor)",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar; walking maps: Leffe\u0027s navigation maps",
+                       "purpose":  "Polestar module (Kalimdor navigation).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_LochRoutes",
+                       "title":  "Polestar Pack: Loch Routes",
+                       "version":  "0.1.1",
+                       "author":  "Local Routes",
+                       "purpose":  "Content pack for Polestar (Loch routes). New since the old catalog era.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_QuestDB",
+                       "title":  "Polestar Quest Database",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Polestar module (quest database).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_Recorder",
+                       "title":  "Polestar Recorder",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Polestar module (recorder).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "PolestarRecorderDB",
+                                              "PolestarRecorderCharDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_Options",
+                       "title":  "Polestar Settings",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Polestar module (options).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Polestar_Skins",
+                       "title":  "Polestar Skins",
+                       "version":  "0.5.0.3",
+                       "author":  "Polestar",
+                       "purpose":  "Polestar module (skins).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flexusdev-protection-paladin_deDE",
+                       "title":  "Protection Paladin Guides (deDE)",
+                       "version":  "0.3.2",
+                       "author":  "FlexusDev",
+                       "purpose":  "Locale pack for a Polestar content pack (German).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flexusdev-protection-paladin_esES",
+                       "title":  "Protection Paladin Guides (esES)",
+                       "version":  "0.3.2",
+                       "author":  "FlexusDev",
+                       "purpose":  "Locale pack for a Polestar content pack (Spanish).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_flexusdev-protection-paladin_frFR",
+                       "title":  "Protection Paladin Guides (frFR)",
+                       "version":  "0.3.2",
+                       "author":  "FlexusDev",
+                       "purpose":  "Locale pack for a Polestar content pack (French).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
                        "enabled":  null,
                        "loaded":  null
                    },
                    {
                        "folder":  "Questie",
-                       "title":  "Questie v12.0.2",
-                       "version":  "12.0.2",
+                       "title":  "Questie v12.21.0",
+                       "version":  "12.21.0",
                        "author":  "Aero/Logon/Muehe/TheCrux(BreakBB)/Drejjmit/Dyaxler/Cheeq/TechnoHunter/Yttrium/Everyone else",
                        "purpose":  "Quest helper. Finished quests come from its save, and names come from QuestieDB.",
                        "feedsSite":  true,
@@ -630,14 +2839,14 @@
                                               "QuestieConfigCharacter"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  null,
                        "loaded":  null
                    },
                    {
                        "folder":  "QuestieDB",
-                       "title":  "QuestieDB",
-                       "version":  "1.0.4",
+                       "title":  "QuestieDB v1.1.15",
+                       "version":  "1.1.15",
                        "author":  "Code: Logonz Data: Muehe/TheCrux(BreakBB)/Drejjmit/Dyaxler/Cheeq/TechnoHunter/Yttrium/Everyone else",
                        "purpose":  "Quest name, level, and zone catalog that Questie reads. The scan copies it onto the Quests tab.",
                        "feedsSite":  true,
@@ -652,10 +2861,31 @@
                        "loaded":  true
                    },
                    {
+                       "folder":  "QuestieTrace",
+                       "title":  "QuestieTrace v1.15.0",
+                       "version":  "1.15.0",
+                       "author":  "Logon/TheCrux(BreakBB)",
+                       "purpose":  "Data collection addon for Questie.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "QuestieTrace",
+                                              "QuestieTraceDumps",
+                                              "QuestieTraceCharacter"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
                        "folder":  "RareScanner",
                        "title":  "RareScanner",
-                       "version":  "1.60.1.b5",
-                       "author":  "maqjav, Maciza-Tyrande",
+                       "version":  "1.60.1.24",
+                       "author":  "maqjav, Maggie Wazosky",
                        "purpose":  "Alerts for rare mobs and treasures.",
                        "feedsSite":  true,
                        "uncataloged":  false,
@@ -664,14 +2894,446 @@
                                               "RareScannerDB"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:08",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
+                       "folder":  "Rarity_Options",
+                       "title":  "Rarity [Options]",
+                       "version":  null,
+                       "author":  "Allara",
+                       "purpose":  "Rarity configuration (loads on demand).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Rarity",
+                       "title":  "Rarity: Collector\u0027s Edition",
+                       "version":  "(v0.4.3)",
+                       "author":  "Allara",
+                       "purpose":  "Tracks rare drops, including companions and mounts.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Rare mounts, pets, and toys tracked",
+                       "savedVariables":  [
+                                              "RarityDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "RXPGuides",
+                       "title":  "RestedXP Guides",
+                       "version":  "v4.11.44",
+                       "author":  "RestedXP",
+                       "purpose":  "Leveling guide. Progress stays in the guide, not on this sheet.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "RXPData",
+                                              "RXPDB",
+                                              "RXPSettings",
+                                              "RXPString",
+                                              "RXPCData",
+                                              "RXPCTrackingData",
+                                              "RXPCComms",
+                                              "RXPCSettings"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T15:48:31",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "DeathNote",
+                       "title":  "Revenge Book",
+                       "version":  "1.9.0",
+                       "author":  "DaveeeG",
+                       "purpose":  "World PvP revenge book: remembers killers, warns when near.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "DeathNoteDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-12T15:31:19",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "RivergladesGuide",
+                       "title":  "Riverglades Alliance Quest \u0026 Dungeon Guide",
+                       "version":  "0.10.2",
+                       "author":  "Samumu",
+                       "purpose":  "Alliance Riverglades quest route and dungeon preparation.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "RivergladesGuideOptions"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Scrap",
+                       "title":  "Scrap",
+                       "version":  "12.1.14",
+                       "author":  "Jaliborc (JoÃ£o Cardoso)",
+                       "purpose":  "Sells junk at the merchant.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "Scrap_Sets",
+                                              "Scrap_CharSets"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Scrap_Merchant",
+                       "title":  "Scrap Merchant",
+                       "version":  "12.1.14",
+                       "author":  "Jaliborc (JoÃ£o Cardoso)",
+                       "purpose":  "Scrap merchant modifications (loads on demand).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Scrap_Config",
+                       "title":  "Scrap Options",
+                       "version":  "12.1.14",
+                       "author":  "Jaliborc (JoÃ£o Cardoso)",
+                       "purpose":  "Scrap configuration menu (loads on demand).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Spoken",
+                       "title":  "Spoken",
+                       "version":  "3.15.0",
+                       "author":  null,
+                       "purpose":  "Reads the game aloud: quests, gossip, places, and readables.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "SpokenSettings"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "SpokenBossesAudio",
+                       "title":  "Spoken Audio: Bosses",
+                       "version":  "1.0.1",
+                       "author":  "rusty",
+                       "purpose":  "Audio pack for Spoken (bosses).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "SpokenQuestsAudioGossip",
+                       "title":  "Spoken Audio: Gossip",
+                       "version":  "3.0.0",
+                       "author":  null,
+                       "purpose":  "Audio pack for Spoken (gossip).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "SpokenPlacesAudio",
+                       "title":  "Spoken Audio: Places",
+                       "version":  "2.1.3",
+                       "author":  "rusty",
+                       "purpose":  "Audio pack for Spoken (places).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "SpokenQuestsAudioAlliance",
+                       "title":  "Spoken Audio: Quests - Alliance",
+                       "version":  "3.0.0",
+                       "author":  null,
+                       "purpose":  "Audio pack for Spoken (Alliance quests).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "SpokenQuestsAudioHorde",
+                       "title":  "Spoken Audio: Quests - Horde",
+                       "version":  "3.0.0",
+                       "author":  null,
+                       "purpose":  "Audio pack for Spoken (Horde quests).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "SpokenQuestsAudioShared",
+                       "title":  "Spoken Audio: Quests - Shared",
+                       "version":  "3.0.0",
+                       "author":  null,
+                       "purpose":  "Audio pack for Spoken (shared quests).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "SpokenReadablesAudio",
+                       "title":  "Spoken Audio: Readables",
+                       "version":  "2.4.2",
+                       "author":  "rusty",
+                       "purpose":  "Audio pack for Spoken (readables).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Spoken_Bosses",
+                       "title":  "Spoken Bosses",
+                       "version":  "3.15.0",
+                       "author":  "Nucabe",
+                       "purpose":  "Spoken module (bosses).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "SpokenBossesSettings",
+                                              "SpokenBossesCharacter"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:09",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "SpokenContributions",
+                       "title":  "Spoken Contributions",
+                       "version":  "3.15.0",
+                       "author":  null,
+                       "purpose":  "Spoken contribution credits; exact behaviour unconfirmed in this catalog.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "SpokenContributionsDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Spoken_Places",
+                       "title":  "Spoken Places",
+                       "version":  "3.15.0",
+                       "author":  "rusty",
+                       "purpose":  "Spoken module (places).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "SpokenPlacesSettings",
+                                              "SpokenZonesSettings",
+                                              "SpokenPlacesAccountHistory",
+                                              "SpokenPlacesCharacter",
+                                              "SpokenZonesCharacter"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:09",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Spoken_Quests",
+                       "title":  "Spoken Quests",
+                       "version":  "3.15.0",
+                       "author":  null,
+                       "purpose":  "Spoken module (quests).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "SpokenQuestsSettings"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:09",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Spoken_Readables",
+                       "title":  "Spoken Readables",
+                       "version":  "3.15.0",
+                       "author":  "rusty",
+                       "purpose":  "Spoken module (readables).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "SpokenReadablesSettings",
+                                              "SpokenBooksSettings",
+                                              "SpokenReadablesCharacter",
+                                              "SpokenBooksCharacter"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:09",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "SpokenAll",
+                       "title":  "Spoken: English",
+                       "version":  "3.1.0",
+                       "author":  null,
+                       "purpose":  "Installs every Spoken addon with its English audio: quests, gossip, zone lore, books and boss stories.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
                        "folder":  "Syndicator",
                        "title":  "Syndicator",
-                       "version":  "284",
+                       "version":  "295",
                        "author":  "plusmouse",
                        "purpose":  "Stores bag, bank, and warband inventory for Baganator.",
                        "feedsSite":  true,
@@ -683,16 +3345,16 @@
                                               "SYNDICATOR_SUMMARIES"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:09",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
                        "folder":  "TalentsForeverBook",
                        "title":  "Talents Forever",
-                       "version":  "0.34.5",
+                       "version":  "0.38.40.20261218",
                        "author":  "talentsforever.com",
-                       "purpose":  "Talent calculator and saved builds.",
+                       "purpose":  "The talentsforever.com calculator inside the game. Plan a build without spending a point, follow it level by level, share it by link, try the popular builds. Type /tf.",
                        "feedsSite":  true,
                        "uncataloged":  false,
                        "collects":  "Saved talent builds",
@@ -700,77 +3362,40 @@
                                               "TalentsForeverBookDB"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:09",
                        "enabled":  true,
                        "loaded":  true
                    },
                    {
-                       "folder":  "TomTom",
-                       "title":  "TomTom",
-                       "version":  "v4.3.11-release",
-                       "author":  "Cladhaire, Ludovicus",
-                       "purpose":  "Waypoints and coordinates.",
+                       "folder":  "TheFishingLog",
+                       "title":  "The Fishing Log",
+                       "version":  "1.4.1",
+                       "author":  "Boomflex (new look based on Godfall\u0027s UI Rework, MIT)",
+                       "purpose":  "Location-based fishing logs, matches, and spot records.",
                        "feedsSite":  true,
                        "uncataloged":  false,
-                       "collects":  "Saved waypoints",
+                       "collects":  "Fishing log",
                        "savedVariables":  [
-                                              "TomTomDB",
-                                              "TomTomWaypoints",
-                                              "TomTomWaypointsM"
+                                              "TheFishingLogDB",
+                                              "TheFishingLogDiscord",
+                                              "AnglersLodgeDB",
+                                              "TheFishingLogWinter",
+                                              "TheFishingLogWinterDiscord",
+                                              "TheFishingLogChar"
                                           ],
                        "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
-                   },
-                   {
-                       "folder":  "TrackingEye",
-                       "title":  "Tracking Eye",
-                       "version":  "2026.09.26.A",
-                       "author":  "Gogo1951",
-                       "purpose":  "Improved Tracking Menu and automatic switcher that cycles Find Herbs and Find Minerals while farming, restores tracking after death, and tracks targeted creatures while questing. Supports every tracking ability. Never lose track of what you\u0027re hunting.",
-                       "feedsSite":  false,
-                       "uncataloged":  true,
-                       "collects":  {
-
-                                    },
-                       "savedVariables":  [
-                                              "TrackingEyeDB"
-                                          ],
-                       "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
-                       "enabled":  true,
-                       "loaded":  true
-                   },
-                   {
-                       "folder":  "TradeBoard",
-                       "title":  "Trade Board Vanilla",
-                       "version":  "7.0.14",
-                       "author":  "Kurki",
-                       "purpose":  "Trade-skill board for the Forever client.",
-                       "feedsSite":  true,
-                       "uncataloged":  false,
-                       "collects":  "Listed crafts",
-                       "savedVariables":  [
-                                              "TB_Data",
-                                              "TB_Settings",
-                                              "TB_Logs",
-                                              "TB_Frames",
-                                              "TB_CharacterSettings"
-                                          ],
-                       "saveOnDisk":  true,
-                       "saveModified":  "2026-09-28T19:43:07",
+                       "saveModified":  "2026-12-18T19:28:09",
                        "enabled":  null,
                        "loaded":  null
                    },
                    {
-                       "folder":  "WTFix_Data",
-                       "title":  "WTFix preparation data",
-                       "version":  null,
-                       "author":  null,
-                       "purpose":  "Launcher-owned recovery inputs. Keep enabled with WTFix.",
+                       "folder":  "PolestarPack_tier05_esES",
+                       "title":  "Tier 0.5 (esES)",
+                       "version":  "1.0.4",
+                       "author":  "JazzInMyPants",
+                       "purpose":  "Locale pack for a Polestar content pack (Spanish).",
                        "feedsSite":  false,
-                       "uncataloged":  true,
+                       "uncataloged":  false,
                        "collects":  {
 
                                     },
@@ -779,6 +3404,177 @@
                                           ],
                        "saveOnDisk":  false,
                        "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "PolestarPack_tier05_esMX",
+                       "title":  "Tier 0.5 (esMX)",
+                       "version":  "1.0.4",
+                       "author":  "JazzInMyPants",
+                       "purpose":  "Locale pack for a Polestar content pack (Mexican Spanish).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+
+                                          ],
+                       "saveOnDisk":  false,
+                       "saveModified":  null,
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "TomTom",
+                       "title":  "TomTom",
+                       "version":  "v4.5.0-release",
+                       "author":  "Cladhaire, Ludovicus",
+                       "purpose":  "Waypoints and coordinates.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Saved waypoints",
+                       "savedVariables":  [
+                                              "TomTomDB",
+                                              "TomTomWaypointsM"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:09",
+                       "enabled":  true,
+                       "loaded":  true
+                   },
+                   {
+                       "folder":  "totalRP3",
+                       "title":  "Total RP 3",
+                       "version":  "3.5.7",
+                       "author":  "Telkostrasz \u0026 Ellypse",
+                       "purpose":  "Roleplay profiles and linked character data.",
+                       "feedsSite":  true,
+                       "uncataloged":  false,
+                       "collects":  "Linked roleplay profile",
+                       "savedVariables":  [
+                                              "TRP3_AbsolutelyZero",
+                                              "TRP3_Characters",
+                                              "TRP3_Colors",
+                                              "TRP3_Companions",
+                                              "TRP3_Configuration",
+                                              "TRP3_Flyway",
+                                              "TRP3_MatureFilter",
+                                              "TRP3_Notes",
+                                              "TRP3_Presets",
+                                              "TRP3_Profiles",
+                                              "TRP3_SavedAutomation"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-13T12:35:12",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "totalRP3_Data",
+                       "title":  "Total RP 3: Data",
+                       "version":  "3.5.7",
+                       "author":  "Telkostrasz \u0026 Ellypse",
+                       "purpose":  "Data storage for Total RP 3.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "TRP3_AbsolutelyZero",
+                                              "TRP3_Register"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-13T12:35:12",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "Wowhead_CharacterExport",
+                       "title":  "Wowhead Character Exporter",
+                       "version":  "16001",
+                       "author":  "Wowhead",
+                       "purpose":  "Character dump for Wowhead planners (needs the Wowhead Looter).",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "wlCharacterExportMemory"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:09",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "+Wowhead_Looter",
+                       "title":  "Wowhead Looter",
+                       "version":  "16001",
+                       "author":  "Wowhead",
+                       "purpose":  "Gathers data for Wowhead while you play.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "wlTime",
+                                              "wlRegionBuildings",
+                                              "wlVersion",
+                                              "wlUploaded",
+                                              "wlStats",
+                                              "wlExportData",
+                                              "wlRealmList",
+                                              "wlAuction",
+                                              "wlEvent",
+                                              "wlItemSuffix",
+                                              "wlObject",
+                                              "wlProfile",
+                                              "wlProfileData",
+                                              "wlUnit",
+                                              "wlBaseStatsF",
+                                              "wlItemDurability",
+                                              "wlGarrisonMissions",
+                                              "wlBattlePetStats",
+                                              "wlItemBonuses",
+                                              "wlDailies",
+                                              "wlWorldQuests",
+                                              "wlContributionQuests",
+                                              "wlTradingPostItems",
+                                              "wlCombatLogLooterMode",
+                                              "wlSyncRequest",
+                                              "wlCharacterData",
+                                              "wlChildAddOnUsers",
+                                              "wlScans",
+                                              "wlSetting",
+                                              "wlPetBlacklist",
+                                              "wlUIReloaded"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:08",
+                       "enabled":  null,
+                       "loaded":  null
+                   },
+                   {
+                       "folder":  "XPBarIsland",
+                       "title":  "XPBar Island",
+                       "version":  "1.0.18",
+                       "author":  "Matt",
+                       "purpose":  "XP, reputation, honor, pet XP, and skills in one top bar.",
+                       "feedsSite":  false,
+                       "uncataloged":  false,
+                       "collects":  {
+
+                                    },
+                       "savedVariables":  [
+                                              "XPBarIslandDB"
+                                          ],
+                       "saveOnDisk":  true,
+                       "saveModified":  "2026-12-18T19:28:09",
                        "enabled":  null,
                        "loaded":  null
                    }

@@ -13,9 +13,9 @@
       "melee",
       "loremaster"
     ],
-    "reserve": true,
+    "reserve": false,
     "betaSafe": false,
-    "blurb": "Main look. Cat primary, bear off-tank. Walk on Air plus loremaster nodes. Reserve Oct 27. Wind-Blessed: +2% haste. Attuned (Read Leyline) and Charged (Skysight): hour-long buffs that persist through death.",
+    "blurb": "Main look. Cat primary, bear off-tank. Walk on Air plus loremaster nodes. Name claimed at creation, not reserved. Wind-Blessed: +2% haste. Attuned (Read Leyline) and Charged (Skysight): hour-long buffs that persist through death.",
     "talentNote": "",
     "talentLinks": [
       {

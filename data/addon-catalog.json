@@ -1,260 +1,1766 @@
 {
-  "AllTheThings": {
-    "purpose": "Collection tracker for mounts, pets, toys, recipes, appearances, and quests.",
-    "feedsSite": true,
-    "collects": ["Missing collection items", "Completion by category"],
-    "match": ["AllTheThings"]
-  },
-  "Auctionator": {
-    "purpose": "Auction house prices, shopping lists, and posting.",
-    "feedsSite": true,
-    "collects": ["Shopping list prices", "Posted auctions"],
-    "match": ["Auctionator"]
-  },
-  "Baganator": {
-    "purpose": "Bag, bank, and reagent inventory view. Inventory data lives in Syndicator.",
-    "feedsSite": true,
-    "collects": ["Bag and bank item counts"],
-    "match": ["Baganator"]
-  },
-  "Syndicator": {
-    "purpose": "Stores bag, bank, and warband inventory for Baganator.",
-    "feedsSite": true,
-    "collects": ["Owned reagents and gear across characters"],
-    "match": ["Syndicator"]
-  },
-  "CanIMogIt": {
-    "purpose": "Marks whether an item appearance is collected.",
-    "feedsSite": true,
-    "collects": ["Uncollected appearances on dropped gear"],
-    "match": ["CanIMogIt", "Can I Mog It?"]
-  },
-  "Dossier": {
-    "purpose": "Writes the character report the command center merges, plus a Biography timeline, kill tracking, play sessions, and screenshots. Called AIExport before 2.0.0.",
-    "feedsSite": true,
-    "collects": ["Level, zone, and gold", "Primary stats and gear", "Profession skill", "Installed addon list", "Biography timeline", "Kills", "Play sessions and gathering"],
-    "match": ["Dossier", "AIExport"]
-  },
-  "CharacterExportForever": {
-    "purpose": "Writes the character dump the command center already merges: level, zone, gold, stats, professions, and gear.",
-    "feedsSite": true,
-    "collects": ["Level, zone, and gold", "Primary stats and gear", "Profession skill", "Installed addon list"],
-    "match": ["CharacterExport", "CharacterExportForever", "CharacterExport Forever"]
-  },
-  "ForeverDungeonJournal": {
-    "purpose": "Boss, loot, and quest journal for Forever dungeons.",
-    "feedsSite": true,
-    "collects": ["Boss drops by dungeon", "Dungeon quests and rewards"],
-    "match": ["ForeverDungeonJournal", "Forever Dungeon Journal"]
-  },
-  "Farmer": {
-    "purpose": "Gathering routes and node timers.",
-    "feedsSite": true,
-    "collects": ["Farm routes", "Node timers"],
-    "match": ["Farmer"]
-  },
-  "Gathering": {
-    "purpose": "Herb and ore node locations on the map.",
-    "feedsSite": true,
-    "collects": ["Gathering node locations"],
-    "match": ["Gathering"]
-  },
-  "KillDex": {
-    "purpose": "Tracks kills by creature.",
-    "feedsSite": true,
-    "collects": ["Kill counts by mob"],
-    "match": ["KillDex"]
-  },
-  "Memento": {
-    "purpose": "Takes a screenshot on level-ups, achievements, deaths, boss kills, and other moments.",
-    "feedsSite": true,
-    "collects": ["Screenshots for the character's gallery"],
-    "match": ["Memento"]
-  },
-  "MobInfo2": {
-    "purpose": "Mob health, drops, and location notes.",
-    "feedsSite": true,
-    "collects": ["Drop rates", "Mob locations"],
-    "match": ["MobInfo2", "MobInfo2 Retail Forever"]
-  },
-  "NovaInstanceTracker": {
-    "purpose": "Instance lockouts and run history.",
-    "feedsSite": true,
-    "collects": ["Lockouts", "Instance runs"],
-    "match": ["NovaInstanceTracker", "Nova Instance Tracker"]
-  },
-  "Questie": {
-    "purpose": "Quest helper. Finished quests come from its save, and names come from QuestieDB.",
-    "feedsSite": true,
-    "collects": ["Finished quest ids", "Quest names, levels, and zones"],
-    "match": ["Questie"]
-  },
-  "QuestieDB": {
-    "purpose": "Quest name, level, and zone catalog that Questie reads. The scan copies it onto the Quests tab.",
-    "feedsSite": true,
-    "collects": ["Quest names, levels, and zones"],
-    "match": ["QuestieDB"]
-  },
-  "Parcel": {
-    "purpose": "Mail and auction delivery.",
-    "feedsSite": true,
-    "collects": ["Inbox items"],
-    "match": ["Parcel"]
-  },
-  "RareScanner": {
-    "purpose": "Alerts for rare mobs and treasures.",
-    "feedsSite": true,
-    "collects": ["Rares already seen"],
-    "match": ["RareScanner"]
-  },
-  "WhatsTraining": {
-    "purpose": "Lists spells still available from trainers.",
-    "feedsSite": true,
-    "collects": ["Unlearned trainer spells"],
-    "match": ["WhatsTraining", "What's Training?"]
-  },
-  "ProfessionShoppingList": {
-    "purpose": "Reagents still needed for queued crafts.",
-    "feedsSite": true,
-    "collects": ["Missing reagents"],
-    "match": ["ProfessionShoppingList", "Profession Shopping List"]
-  },
-  "ProfessionMaster": {
-    "purpose": "Profession window for the Forever client.",
-    "feedsSite": true,
-    "collects": ["Known recipes", "Profession skill"],
-    "match": ["ProfessionMaster", "ProfessionMasterForever", "Profession Master Forever"]
-  },
-  "TradeBoard": {
-    "purpose": "Trade-skill board for the Forever client.",
-    "feedsSite": true,
-    "collects": ["Listed crafts"],
-    "match": ["TradeBoard", "TradeBoardForever", "Trade Board Forever"]
-  },
-  "TalentsForever": {
-    "purpose": "Talent calculator and saved builds.",
-    "feedsSite": true,
-    "collects": ["Saved talent builds"],
-    "match": ["TalentsForever", "Talents Forever"]
-  },
-  "TomTom": {
-    "purpose": "Waypoints and coordinates.",
-    "feedsSite": true,
-    "collects": ["Saved waypoints"],
-    "match": ["TomTom"]
-  },
-  "ArcaneWizard": {
-    "purpose": "Shared library used by other addons. Nothing here belongs on the sheet.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["ArcaneWizard", "Arcane Wizard", "Arcane Wizard: Library"]
-  },
-  "AzerothPublicLibrary": {
-    "purpose": "Shared library for the Forever client. Nothing here belongs on the sheet.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["AzerothPublicLibrary", "Azeroth Public Library", "Azeroth Public Library: Forever (Beta)"]
-  },
-  "BugGrabber": {
-    "purpose": "Captures Lua errors for BugSack.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["BugGrabber", "!BugGrabber"]
-  },
-  "BugSack": {
-    "purpose": "Shows the errors BugGrabber captured.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["BugSack"]
-  },
-  "Chattynator": {
-    "purpose": "Chat frame replacement.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["Chattynator"]
-  },
-  "Coolinator": {
-    "purpose": "Cooldown display.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["Coolinator"]
-  },
-  "DarkMode": {
-    "purpose": "Dark theme for the default UI.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["DarkMode", "DarkMode  by D4KiR"]
-  },
-  "DialogueUI": {
-    "purpose": "Replaces the gossip and quest window.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["DialogueUI", "Dialogue UI"]
-  },
-  "MiniDruidMana": {
-    "purpose": "Extra mana display for druid forms.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["MiniDruidMana"]
-  },
-  "MinimapButtonButton": {
-    "purpose": "Collects minimap buttons into one menu.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["MinimapButtonButton", "MBB"]
-  },
-  "Platynator": {
-    "purpose": "Nameplates.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["Platynator"]
-  },
-  "RestedXP": {
-    "purpose": "Leveling guide. Progress stays in the guide, not on this sheet.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["RestedXP", "RestedXP Guides"]
-  },
-  "XLoot": {
-    "purpose": "Loot frame. The modules under it are the same loot UI.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["XLoot"]
-  },
-  "XLootFrame": {
-    "purpose": "Loot window used by XLoot.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["XLootFrame", "XLoot Frame", "XLoot_Frame"]
-  },
-  "XLootGroup": {
-    "purpose": "Group loot rolls used by XLoot.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["XLootGroup", "XLoot Group", "XLoot_Group"]
-  },
-  "XLootMaster": {
-    "purpose": "Master-looter window used by XLoot.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["XLootMaster", "XLoot Master", "XLoot_Master"]
-  },
-  "XLootMonitor": {
-    "purpose": "Loot monitor used by XLoot.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["XLootMonitor", "XLoot Monitor", "XLoot_Monitor"]
-  },
-  "XLootOptions": {
-    "purpose": "Settings window for XLoot.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["XLootOptions", "XLoot Options", "XLoot_Options"]
-  },
-  "XLootToast": {
-    "purpose": "Loot toasts used by XLoot.",
-    "feedsSite": false,
-    "collects": [],
-    "match": ["XLootToast", "XLoot Toast", "XLoot_Toast"]
-  }
+    "AllTheThings":  {
+                         "purpose":  "Collection tracker for mounts, pets, toys, recipes, appearances, and quests.",
+                         "feedsSite":  true,
+                         "collects":  [
+                                          "Missing collection items",
+                                          "Completion by category"
+                                      ],
+                         "match":  [
+                                       "AllTheThings"
+                                   ]
+                     },
+    "AddonFactory":  {
+                         "purpose":  "AddonFactory is a collection of templates for rapid UI development.",
+                         "feedsSite":  false,
+                         "collects":  [
+                                      ],
+                         "match":  [
+                                       "AddonFactory by Thaoky"
+                                   ]
+                     },
+    "ATT-Window-Battle-Pets":  {
+                         "purpose":  "Shows all collectible battle pets listed by type. Usage: /attbattlepets.",
+                         "feedsSite":  false,
+                         "collects":  [
+                                      ],
+                         "match":  [
+                                       "ATT-Window: Battle Pets"
+                                   ]
+                     },
+    "Decursive":  {
+                         "purpose":  "Afflictions display and cleaning for solo, group and raid with advanced filtering and priority system.",
+                         "feedsSite":  false,
+                         "collects":  [
+                                      ],
+                         "match":  [
+                                       "Decursive  -Ace3-"
+                                   ]
+                     },
+    "Auctionator":  {
+                        "purpose":  "Auction house prices, shopping lists, and posting.",
+                        "feedsSite":  true,
+                        "collects":  [
+                                         "Shopping list prices",
+                                         "Posted auctions"
+                                     ],
+                        "match":  [
+                                      "Auctionator"
+                                  ]
+                    },
+    "Auctionator_PriceTracker":  {
+                                     "purpose":  "Price journal, watchlist, and 7-day listed-price averages behind the Auction House tab.",
+                                     "feedsSite":  true,
+                                     "collects":  [
+                                                      "Auction prices for what you hold"
+                                                  ],
+                                     "match":  [
+                                                   "Auctionator_PriceTracker",
+                                                   "Auctionator PriceTracker"
+                                               ]
+                                 },
+    "Baganator":  {
+                      "purpose":  "Bag, bank, and reagent inventory view. Inventory data lives in Syndicator.",
+                      "feedsSite":  true,
+                      "collects":  [
+                                       "Bag and bank item counts"
+                                   ],
+                      "match":  [
+                                    "Baganator"
+                                ]
+                  },
+    "Syndicator":  {
+                       "purpose":  "Stores bag, bank, and warband inventory for Baganator.",
+                       "feedsSite":  true,
+                       "collects":  [
+                                        "Owned reagents and gear across characters"
+                                    ],
+                       "match":  [
+                                     "Syndicator"
+                                 ]
+                   },
+    "CanIMogIt":  {
+                      "purpose":  "Marks whether an item appearance is collected.",
+                      "feedsSite":  true,
+                      "collects":  [
+                                       "Uncollected appearances on dropped gear"
+                                   ],
+                      "match":  [
+                                    "CanIMogIt",
+                                    "Can I Mog It?"
+                                ]
+                  },
+    "Dossier":  {
+                    "purpose":  "Writes the character report the command center merges: identity header, full skills, Biography timeline, kills, sessions, Auction House Advice, export presets, and screenshots. Called AIExport before 2.0.0.",
+                    "feedsSite":  true,
+                    "collects":  [
+                                     "Level, zone, and gold",
+                                     "Primary stats and gear",
+                                     "Profession skill",
+                                     "Installed addon list",
+                                     "Biography timeline",
+                                     "Kills",
+                                     "Play sessions and gathering"
+                                 ],
+                    "match":  [
+                                  "Dossier",
+                                  "AIExport"
+                              ]
+                },
+    "ForeverDungeonJournal":  {
+                                  "purpose":  "Boss, loot and quest journal for WoW Classic dungeons.",
+                                  "feedsSite":  true,
+                                  "collects":  [
+                                                   "Boss drops by dungeon",
+                                                   "Dungeon quests and rewards"
+                                               ],
+                                  "match":  [
+                                                "DungeonJournal"
+                                            ]
+                              },
+    "Gathering":  {
+                      "purpose":  "Herb and ore node locations on the map.",
+                      "feedsSite":  true,
+                      "collects":  [
+                                       "Gathering node locations"
+                                   ],
+                      "match":  [
+                                    "Gathering"
+                                ]
+                  },
+    "KerzoGoldTracker":  {
+                             "purpose":  "Gold tracker and ledger across characters.",
+                             "feedsSite":  true,
+                             "collects":  [
+                                              "Gold tracker"
+                                          ],
+                             "match":  [
+                                           "KerzoGoldTracker",
+                                           "Kerzo Gold Tracker"
+                                       ]
+                         },
+    "MobInfo2":  {
+                     "purpose":  "Mob health, drops, and location notes.",
+                     "feedsSite":  true,
+                     "collects":  [
+                                      "Drop rates",
+                                      "Mob locations"
+                                  ],
+                     "match":  [
+                                   "MobInfo2",
+                                   "MobInfo2 Retail Forever"
+                               ]
+                 },
+    "Questie":  {
+                    "purpose":  "Quest helper. Finished quests come from its save, and names come from QuestieDB.",
+                    "feedsSite":  true,
+                    "collects":  [
+                                     "Finished quest ids",
+                                     "Quest names, levels, and zones"
+                                 ],
+                    "match":  [
+                                  "Questie v12.21.0"
+                              ]
+                },
+    "QuestieDB":  {
+                      "purpose":  "Quest name, level, and zone catalog that Questie reads. The scan copies it onto the Quests tab.",
+                      "feedsSite":  true,
+                      "collects":  [
+                                       "Quest names, levels, and zones"
+                                   ],
+                      "match":  [
+                                    "QuestieDB v1.1.15"
+                                ]
+                  },
+    "RareScanner":  {
+                        "purpose":  "Alerts for rare mobs and treasures.",
+                        "feedsSite":  true,
+                        "collects":  [
+                                         "Rares already seen"
+                                     ],
+                        "match":  [
+                                      "RareScanner"
+                                  ]
+                    },
+    "Rarity":  {
+                   "purpose":  "Tracks rare drops, including companions and mounts.",
+                   "feedsSite":  true,
+                   "collects":  [
+                                    "Rare mounts, pets, and toys tracked"
+                                ],
+                   "match":  [
+                                 "Rarity: Collector's Edition"
+                             ]
+               },
+    "TalentsForeverBook":  {
+                               "purpose":  "The talentsforever.com calculator inside the game. Plan a build without spending a point, follow it level by level, share it by link, try the popular builds. Type /tf.",
+                               "feedsSite":  true,
+                               "collects":  [
+                                                "Saved talent builds"
+                                            ],
+                               "match":  [
+                                             "TalentsForever",
+                                             "Talents Forever",
+                                             "TalentsForeverBook"
+                                         ]
+                           },
+    "TheFishingLog":  {
+                          "purpose":  "Location-based fishing logs, matches, and spot records.",
+                          "feedsSite":  true,
+                          "collects":  [
+                                           "Fishing log"
+                                       ],
+                          "match":  [
+                                        "TheFishingLog",
+                                        "The Fishing Log"
+                                    ]
+                      },
+    "TomTom":  {
+                   "purpose":  "Waypoints and coordinates.",
+                   "feedsSite":  true,
+                   "collects":  [
+                                    "Saved waypoints"
+                                ],
+                   "match":  [
+                                 "TomTom"
+                             ]
+               },
+    "totalRP3":  {
+                     "purpose":  "Roleplay profiles and linked character data.",
+                     "feedsSite":  true,
+                     "collects":  [
+                                      "Linked roleplay profile"
+                                  ],
+                     "match":  [
+                                   "totalRP3",
+                                   "Total RP 3"
+                               ]
+                 },
+    "Altoholic":  {
+                      "purpose":  "Alt overview the site's Altoholic tab merges.",
+                      "feedsSite":  true,
+                      "collects":  [
+                                       "Alt data for the Altoholic tab"
+                                   ],
+                      "match":  [
+                                    "Altoholic by Thaoky"
+                                ]
+                  },
+    "DataStore":  {
+                      "purpose":  "Main module of the DataStore character-data suite the Altoholic tab merges.",
+                      "feedsSite":  true,
+                      "collects":  [
+                                       "Per-character rows merged into the Altoholic tab"
+                                   ],
+                      "match":  [
+                                    "DataStore by Thaoky"
+                                ]
+                  },
+    "DataStore_Agenda":  {
+                             "purpose":  "DataStore module holding agenda rows for the Altoholic tab.",
+                             "feedsSite":  true,
+                             "collects":  [
+                                              "Per-character rows merged into the Altoholic tab"
+                                          ],
+                             "match":  [
+                                           "DataStore_Agenda"
+                                       ]
+                         },
+    "DataStore_Auctions":  {
+                               "purpose":  "DataStore module holding auction rows for the Altoholic tab.",
+                               "feedsSite":  true,
+                               "collects":  [
+                                                "Per-character rows merged into the Altoholic tab"
+                                            ],
+                               "match":  [
+                                             "DataStore_Auctions"
+                                         ]
+                           },
+    "DataStore_Characters":  {
+                                 "purpose":  "DataStore module holding character rows for the Altoholic tab.",
+                                 "feedsSite":  true,
+                                 "collects":  [
+                                                  "Per-character rows merged into the Altoholic tab"
+                                              ],
+                                 "match":  [
+                                               "DataStore_Characters"
+                                           ]
+                             },
+    "DataStore_Containers":  {
+                                 "purpose":  "DataStore module holding container rows for the Altoholic tab.",
+                                 "feedsSite":  true,
+                                 "collects":  [
+                                                  "Per-character rows merged into the Altoholic tab"
+                                              ],
+                                 "match":  [
+                                               "DataStore_Containers"
+                                           ]
+                             },
+    "DataStore_Crafts":  {
+                             "purpose":  "DataStore module holding craft rows for the Altoholic tab.",
+                             "feedsSite":  true,
+                             "collects":  [
+                                              "Per-character rows merged into the Altoholic tab"
+                                          ],
+                             "match":  [
+                                           "DataStore_Crafts"
+                                       ]
+                         },
+    "DataStore_Currencies":  {
+                                 "purpose":  "DataStore module holding currency rows for the Altoholic tab.",
+                                 "feedsSite":  true,
+                                 "collects":  [
+                                                  "Per-character rows merged into the Altoholic tab"
+                                              ],
+                                 "match":  [
+                                               "DataStore_Currencies"
+                                           ]
+                             },
+    "DataStore_Inventory":  {
+                                "purpose":  "DataStore module holding inventory rows for the Altoholic tab.",
+                                "feedsSite":  true,
+                                "collects":  [
+                                                 "Per-character rows merged into the Altoholic tab"
+                                             ],
+                                "match":  [
+                                              "DataStore_Inventory"
+                                          ]
+                            },
+    "DataStore_Mails":  {
+                            "purpose":  "DataStore module holding mail rows for the Altoholic tab.",
+                            "feedsSite":  true,
+                            "collects":  [
+                                             "Per-character rows merged into the Altoholic tab"
+                                         ],
+                            "match":  [
+                                          "DataStore_Mails"
+                                      ]
+                        },
+    "DataStore_Quests":  {
+                             "purpose":  "DataStore module holding quest rows for the Altoholic tab.",
+                             "feedsSite":  true,
+                             "collects":  [
+                                              "Per-character rows merged into the Altoholic tab"
+                                          ],
+                             "match":  [
+                                           "DataStore_Quests"
+                                       ]
+                         },
+    "DataStore_Reputations":  {
+                                  "purpose":  "DataStore module holding reputation rows for the Altoholic tab.",
+                                  "feedsSite":  true,
+                                  "collects":  [
+                                                   "Per-character rows merged into the Altoholic tab"
+                                               ],
+                                  "match":  [
+                                                "DataStore_Reputations"
+                                            ]
+                              },
+    "DataStore_Spells":  {
+                             "purpose":  "DataStore module holding spell rows for the Altoholic tab.",
+                             "feedsSite":  true,
+                             "collects":  [
+                                              "Per-character rows merged into the Altoholic tab"
+                                          ],
+                             "match":  [
+                                           "DataStore_Spells"
+                                       ]
+                         },
+    "DataStore_Stats":  {
+                            "purpose":  "DataStore module holding stat rows for the Altoholic tab.",
+                            "feedsSite":  true,
+                            "collects":  [
+                                             "Per-character rows merged into the Altoholic tab"
+                                         ],
+                            "match":  [
+                                          "DataStore_Stats"
+                                      ]
+                        },
+    "DataStore_Talents":  {
+                              "purpose":  "DataStore module holding talent rows for the Altoholic tab.",
+                              "feedsSite":  true,
+                              "collects":  [
+                                               "Per-character rows merged into the Altoholic tab"
+                                           ],
+                              "match":  [
+                                            "DataStore_Talents"
+                                        ]
+                          },
+    "BugGrabber":  {
+                       "purpose":  "Captures Lua errors for BugSack.",
+                       "feedsSite":  false,
+                       "collects":  [
+
+                                    ],
+                       "match":  [
+                                     "BugGrabber",
+                                     "!BugGrabber"
+                                 ]
+                   },
+    "BugSack":  {
+                    "purpose":  "Shows the errors BugGrabber captured.",
+                    "feedsSite":  false,
+                    "collects":  [
+
+                                 ],
+                    "match":  [
+                                  "BugSack"
+                              ]
+                },
+    "Chattynator":  {
+                        "purpose":  "Chat frame replacement.",
+                        "feedsSite":  false,
+                        "collects":  [
+
+                                     ],
+                        "match":  [
+                                      "Chattynator"
+                                  ]
+                    },
+    "DarkMode":  {
+                     "purpose":  "Dark theme for the default UI.",
+                     "feedsSite":  false,
+                     "collects":  [
+
+                                  ],
+                     "match":  [
+                                   "DarkMode by D4KiR |T132115:16:16:0:0|t"
+                               ]
+                 },
+    "DialogueUI":  {
+                       "purpose":  "Replaces the gossip and quest window.",
+                       "feedsSite":  false,
+                       "collects":  [
+
+                                    ],
+                       "match":  [
+                                     "DialogueUI",
+                                     "Dialogue UI"
+                                 ]
+                   },
+    "MinimapButtonButton":  {
+                                "purpose":  "Collects minimap buttons into one menu.",
+                                "feedsSite":  false,
+                                "collects":  [
+
+                                             ],
+                                "match":  [
+                                              "MinimapButtonButton",
+                                              "MBB"
+                                          ]
+                            },
+    "Platynator":  {
+                       "purpose":  "Nameplates.",
+                       "feedsSite":  false,
+                       "collects":  [
+
+                                    ],
+                       "match":  [
+                                     "Platynator"
+                                 ]
+                   },
+    "RXPGuides":  {
+                      "purpose":  "Leveling guide. Progress stays in the guide, not on this sheet.",
+                      "feedsSite":  false,
+                      "collects":  [
+
+                                   ],
+                      "match":  [
+                                    "RestedXP",
+                                    "RestedXP Guides",
+                                    "RXPGuides"
+                                ]
+                  },
+    "Altoholic_Agenda":  {
+                             "purpose":  "Altoholic's Agenda UI.",
+                             "feedsSite":  false,
+                             "collects":  [
+
+                                          ],
+                             "match":  [
+                                           "Altoholic_Agenda"
+                                       ]
+                         },
+    "Altoholic_Characters":  {
+                                 "purpose":  "Altoholic's Characters UI.",
+                                 "feedsSite":  false,
+                                 "collects":  [
+
+                                              ],
+                                 "match":  [
+                                               "Altoholic_Characters"
+                                           ]
+                             },
+    "Altoholic_Grids":  {
+                            "purpose":  "Altoholic's Grids Tab.",
+                            "feedsSite":  false,
+                            "collects":  [
+
+                                         ],
+                            "match":  [
+                                          "Altoholic_Grids"
+                                      ]
+                        },
+    "Altoholic_Guild":  {
+                            "purpose":  "Altoholic's Guild UI.",
+                            "feedsSite":  false,
+                            "collects":  [
+
+                                         ],
+                            "match":  [
+                                          "Altoholic_Guild"
+                                      ]
+                        },
+    "Altoholic_Options":  {
+                              "purpose":  "Altoholic's Options UI.",
+                              "feedsSite":  false,
+                              "collects":  [
+
+                                           ],
+                              "match":  [
+                                            "Altoholic_Options"
+                                        ]
+                          },
+    "Altoholic_Search":  {
+                             "purpose":  "Altoholic's Search UI.",
+                             "feedsSite":  false,
+                             "collects":  [
+
+                                          ],
+                             "match":  [
+                                           "Altoholic_Search"
+                                       ]
+                         },
+    "Altoholic_Summary":  {
+                              "purpose":  "Altoholic's Summary Tab.",
+                              "feedsSite":  false,
+                              "collects":  [
+
+                                           ],
+                              "match":  [
+                                            "Altoholic_Summary"
+                                        ]
+                          },
+    "AMR_AdventurersPack":  {
+                                "purpose":  "Your character's Morning Paper, journal, chronicle and ledger.",
+                                "feedsSite":  false,
+                                "collects":  [
+
+                                             ],
+                                "match":  [
+                                              "AMR_AdventurersPack",
+                                              "AMR Adventurer's Pack"
+                                          ]
+                            },
+    "APLForever":  {
+                       "purpose":  "Readable-lore preservation for the Forever client.",
+                       "feedsSite":  false,
+                       "collects":  [
+
+                                    ],
+                       "match":  [
+                                     "APLForever",
+                                     "Azeroth Public Library: Forever"
+                                 ]
+                   },
+    "ARK_Lockouts":  {
+                         "purpose":  "Alt lockout and observed-save tracking.",
+                         "feedsSite":  false,
+                         "collects":  [
+
+                                      ],
+                         "match":  [
+                                       "ARK_Lockouts",
+                                       "ARK Lockouts"
+                                   ]
+                     },
+    "Attune":  {
+                   "purpose":  "Track raid attunements and dungeon quest progress.",
+                   "feedsSite":  false,
+                   "collects":  [
+
+                                ],
+                   "match":  [
+                                 "Attune"
+                             ]
+               },
+    "AutoBiographer":  {
+                           "purpose":  "Automatic statistics, events, gear changes, and notes.",
+                           "feedsSite":  false,
+                           "collects":  [
+
+                                        ],
+                           "match":  [
+                                         "AutoBiographer"
+                                     ]
+                       },
+    "Collectionator":  {
+                           "purpose":  "Collection tracking helper; exact behaviour unconfirmed in this catalog.",
+                           "feedsSite":  false,
+                           "collects":  [
+
+                                        ],
+                           "match":  [
+                                         "Collectionator"
+                                     ]
+                       },
+    "DeathNote":  {
+                      "purpose":  "World PvP revenge book: remembers killers, warns when near.",
+                      "feedsSite":  false,
+                      "collects":  [
+
+                                   ],
+                      "match":  [
+                                    "DeathNote",
+                                    "Revenge Book"
+                                ]
+                  },
+    "Disenchantry":  {
+                         "purpose":  "Profession toolkit with item safeguards and forecasts.",
+                         "feedsSite":  false,
+                         "collects":  [
+
+                                      ],
+                         "match":  [
+                                       "Disenchantry"
+                                   ]
+                     },
+    "FallensFlyouts":  {
+                           "purpose":  "Stacked spell flyouts for action bars.",
+                           "feedsSite":  false,
+                           "collects":  [
+
+                                        ],
+                           "match":  [
+                                         "FallensFlyouts",
+                                         "Fallen's Flyouts"
+                                     ]
+                       },
+    "FasterLoot":  {
+                       "purpose":  "Makes the loot frame instant.",
+                       "feedsSite":  false,
+                       "collects":  [
+
+                                    ],
+                       "match":  [
+                                     "FasterLoot",
+                                     "Faster Loot"
+                                 ]
+                   },
+    "Forager":  {
+                    "purpose":  "Rotates gathering tracking spells out of combat.",
+                    "feedsSite":  false,
+                    "collects":  [
+
+                                 ],
+                    "match":  [
+                                  "Forager"
+                              ]
+                },
+    "ForeverLootSparkles":  {
+                                "purpose":  "Keeps the loot sparkle effect switched on.",
+                                "feedsSite":  false,
+                                "collects":  [
+
+                                             ],
+                                "match":  [
+                                              "ForeverLootSparkles",
+                                              "Forever Loot Sparkles"
+                                          ]
+                            },
+    "ForeverStats":  {
+                         "purpose":  "Lifetime statistics for every character: time, sessions, quests, XP, money, deaths, kills, loot, milestones, inventory, and dungeon runs.",
+                         "feedsSite":  false,
+                         "collects":  [
+
+                                      ],
+                         "match":  [
+                                       "ForeverStats"
+                                   ]
+                     },
+    "ForeverStats_Archive":  {
+                                 "purpose":  "ForeverStats submodule (archive).",
+                                 "feedsSite":  false,
+                                 "collects":  [
+
+                                              ],
+                                 "match":  [
+                                               "ForeverStats - Archive"
+                                           ]
+                             },
+    "ForeverStats_Auction":  {
+                                 "purpose":  "ForeverStats submodule (auction).",
+                                 "feedsSite":  false,
+                                 "collects":  [
+
+                                              ],
+                                 "match":  [
+                                               "ForeverStats - Auction"
+                                           ]
+                             },
+    "ForeverStats_Combat":  {
+                                "purpose":  "ForeverStats submodule (combat).",
+                                "feedsSite":  false,
+                                "collects":  [
+
+                                             ],
+                                "match":  [
+                                              "ForeverStats - Combat"
+                                          ]
+                            },
+    "ForeverStats_Dungeons":  {
+                                  "purpose":  "ForeverStats submodule (dungeons).",
+                                  "feedsSite":  false,
+                                  "collects":  [
+
+                                               ],
+                                  "match":  [
+                                                "ForeverStats - Dungeons"
+                                            ]
+                              },
+    "ForeverStats_Farm":  {
+                              "purpose":  "ForeverStats submodule (farm).",
+                              "feedsSite":  false,
+                              "collects":  [
+
+                                           ],
+                              "match":  [
+                                            "ForeverStats - Farm"
+                                        ]
+                          },
+    "ForeverStats_Guild":  {
+                               "purpose":  "ForeverStats submodule (guild).",
+                               "feedsSite":  false,
+                               "collects":  [
+
+                                            ],
+                               "match":  [
+                                             "ForeverStats - Guild"
+                                         ]
+                           },
+    "ForeverStats_PvP":  {
+                             "purpose":  "ForeverStats submodule (PvP).",
+                             "feedsSite":  false,
+                             "collects":  [
+
+                                          ],
+                             "match":  [
+                                           "ForeverStats - PvP"
+                                       ]
+                         },
+    "Foreverstone":  {
+                         "purpose":  "Card collecting and tavern table game.",
+                         "feedsSite":  false,
+                         "collects":  [
+
+                                      ],
+                         "match":  [
+                                       "Foreverstone"
+                                   ]
+                     },
+    "GatherMate2":  {
+                        "purpose":  "Herb, mine, gas, archaeology, treasure, and fishing node locations on the map.",
+                        "feedsSite":  false,
+                        "collects":  [
+
+                                     ],
+                        "match":  [
+                                      "GatherMate2"
+                                  ]
+                    },
+    "GatherMate2_Data":  {
+                             "purpose":  "GatherMate2 node data fetched from Wowhead.",
+                             "feedsSite":  false,
+                             "collects":  [
+
+                                          ],
+                             "match":  [
+                                           "GatherMate2_Data",
+                                           "GatherMate2Data"
+                                       ]
+                         },
+    "GatherMate2Storage_Dragonflight":  {
+                                            "purpose":  "Expansion node storage for GatherMate2 (Dragonflight).",
+                                            "feedsSite":  false,
+                                            "collects":  [
+
+                                                         ],
+                                            "match":  [
+                                                          "GatherMate2: Storage for Dragonflight"
+                                                      ]
+                                        },
+    "GatherMate2Storage_Midnight":  {
+                                        "purpose":  "Expansion node storage for GatherMate2 (Midnight).",
+                                        "feedsSite":  false,
+                                        "collects":  [
+
+                                                     ],
+                                        "match":  [
+                                                      "GatherMate2: Storage for Midnight"
+                                                  ]
+                                    },
+    "GatherMate2Storage_TheWarWithin":  {
+                                            "purpose":  "Expansion node storage for GatherMate2 (The War Within).",
+                                            "feedsSite":  false,
+                                            "collects":  [
+
+                                                         ],
+                                            "match":  [
+                                                          "GatherMate2: Storage for The War Within"
+                                                      ]
+                                        },
+    "GlowingBars":  {
+                        "purpose":  "Lights up action bars for missing buffs, old ranks, low reagents, and procs.",
+                        "feedsSite":  false,
+                        "collects":  [
+
+                                     ],
+                        "match":  [
+                                      "GlowingBars",
+                                      "Glowing Bars"
+                                  ]
+                    },
+    "HuntersFieldGuide":  {
+                              "purpose":  "Hunter beast journal fed by Beast Lore casts.",
+                              "feedsSite":  false,
+                              "collects":  [
+
+                                           ],
+                              "match":  [
+                                            "HuntersFieldGuide",
+                                            "Hunter's Field Guide"
+                                        ]
+                          },
+    "Journalator":  {
+                        "purpose":  "Data storage and recording.",
+                        "feedsSite":  false,
+                        "collects":  [
+
+                                     ],
+                        "match":  [
+                                      "Journalator"
+                                  ]
+                    },
+    "Journalator_Display":  {
+                                "purpose":  "Journalator main view.",
+                                "feedsSite":  false,
+                                "collects":  [
+
+                                             ],
+                                "match":  [
+                                              "Journalator_Display",
+                                              "Journalator (Display)"
+                                          ]
+                            },
+    "Journalator_OptionsUI":  {
+                                  "purpose":  "Journalator settings UI.",
+                                  "feedsSite":  false,
+                                  "collects":  [
+
+                                               ],
+                                  "match":  [
+                                                "Journalator_OptionsUI",
+                                                "Journalator (Options UI)"
+                                            ]
+                              },
+    "Journalator_Statistics":  {
+                                   "purpose":  "Journalator statistics and tooltips.",
+                                   "feedsSite":  false,
+                                   "collects":  [
+
+                                                ],
+                                   "match":  [
+                                                 "Journalator_Statistics",
+                                                 "Journalator (Statistics and Tooltips)"
+                                             ]
+                               },
+    "LayerSwap":  {
+                      "purpose":  "Layer display and swap hosting (/ls). Folder present, currently disabled.",
+                      "feedsSite":  false,
+                      "collects":  [
+
+                                   ],
+                      "match":  [
+                                    "LayerSwap"
+                                ]
+                  },
+    "LibForeverData":  {
+                           "purpose":  "Forever quest data other addons read (quests, NPCs, objects, items, spawns, steps).",
+                           "feedsSite":  false,
+                           "collects":  [
+
+                                        ],
+                           "match":  [
+                                         "LibForeverData"
+                                     ]
+                       },
+    "LootBuddy":  {
+                      "purpose":  "Loot notifications, searchable history, and autoloot filters.",
+                      "feedsSite":  false,
+                      "collects":  [
+
+                                   ],
+                      "match":  [
+                                    "LootBuddy",
+                                    "Loot Buddy"
+                                ]
+                  },
+    "MacroLoom":  {
+                      "purpose":  "Visual macro builder for WoW Forever.",
+                      "feedsSite":  false,
+                      "collects":  [
+
+                                   ],
+                      "match":  [
+                                    "MacroLoom"
+                                ]
+                  },
+    "MikScrollingBattleText":  {
+                                   "purpose":  "Legacy settings reader for the MBT profile import.",
+                                   "feedsSite":  false,
+                                   "collects":  [
+
+                                                ],
+                                   "match":  [
+                                                 "MikScrollingBattleText",
+                                                 "MBT Legacy Settings Reader"
+                                             ]
+                               },
+    "MoveAny":  {
+                    "purpose":  "Unlocks and moves UI elements.",
+                    "feedsSite":  false,
+                    "collects":  [
+
+                                 ],
+                    "match":  [
+                                  "MoveAny by D4KiR |T132115:16:16:0:0|t"
+                              ]
+                },
+    "MrGanksBattleText":  {
+                              "purpose":  "Scrolling combat text around the character.",
+                              "feedsSite":  false,
+                              "collects":  [
+
+                                           ],
+                              "match":  [
+                                            "MrGanksBattleText"
+                                        ]
+                          },
+    "NemesisNotes":  {
+                         "purpose":  "Remembers world PvP killers, marks them on meeting.",
+                         "feedsSite":  false,
+                         "collects":  [
+
+                                      ],
+                         "match":  [
+                                       "NemesisNotes",
+                                       "Nemesis Notes"
+                                   ]
+                     },
+    "OpenMap":  {
+                    "purpose":  "Seamless stitched world map.",
+                    "feedsSite":  false,
+                    "collects":  [
+
+                                 ],
+                    "match":  [
+                                  "OpenMap"
+                              ]
+                },
+    "OPie":  {
+                 "purpose":  "Ability rings on held bindings.",
+                 "feedsSite":  false,
+                 "collects":  [
+
+                              ],
+                 "match":  [
+                               "OPie"
+                           ]
+             },
+    "Polestar":  {
+                     "purpose":  "Leveling guides for WoW Forever.",
+                     "feedsSite":  false,
+                     "collects":  [
+
+                                  ],
+                     "match":  [
+                                   "Polestar"
+                               ]
+                 },
+    "Polestar_Codex":  {
+                           "purpose":  "Polestar module (codex).",
+                           "feedsSite":  false,
+                           "collects":  [
+
+                                        ],
+                           "match":  [
+                                         "Polestar Codex"
+                                     ]
+                       },
+    "Polestar_FreeMode":  {
+                              "purpose":  "Polestar module (free mode).",
+                              "feedsSite":  false,
+                              "collects":  [
+
+                                           ],
+                              "match":  [
+                                            "Polestar Free Mode"
+                                        ]
+                          },
+    "Polestar_GroundTrail":  {
+                                 "purpose":  "Polestar module (ground trail).",
+                                 "feedsSite":  false,
+                                 "collects":  [
+
+                                              ],
+                                 "match":  [
+                                               "Polestar Ground Trail"
+                                           ]
+                             },
+    "Polestar_Guides":  {
+                            "purpose":  "Polestar module (guides).",
+                            "feedsSite":  false,
+                            "collects":  [
+
+                                         ],
+                            "match":  [
+                                          "Polestar Guides"
+                                      ]
+                        },
+    "Polestar_Guides_Alliance":  {
+                                     "purpose":  "Polestar module (Alliance guides).",
+                                     "feedsSite":  false,
+                                     "collects":  [
+
+                                                  ],
+                                     "match":  [
+                                                   "Polestar Guides (Alliance)"
+                                               ]
+                                 },
+    "Polestar_Guides_Horde":  {
+                                  "purpose":  "Polestar module (Horde guides).",
+                                  "feedsSite":  false,
+                                  "collects":  [
+
+                                               ],
+                                  "match":  [
+                                                "Polestar Guides (Horde)"
+                                            ]
+                              },
+    "Polestar_ItemDB":  {
+                            "purpose":  "Polestar module (item database).",
+                            "feedsSite":  false,
+                            "collects":  [
+
+                                         ],
+                            "match":  [
+                                          "Polestar Item Data"
+                                      ]
+                        },
+    "Polestar_Language":  {
+                              "purpose":  "Polestar module (language).",
+                              "feedsSite":  false,
+                              "collects":  [
+
+                                           ],
+                              "match":  [
+                                            "Polestar Language"
+                                        ]
+                          },
+    "Polestar_Nav":  {
+                         "purpose":  "Polestar module (navigation).",
+                         "feedsSite":  false,
+                         "collects":  [
+
+                                      ],
+                         "match":  [
+                                       "Polestar Nav"
+                                   ]
+                     },
+    "Polestar_Nav_EK":  {
+                            "purpose":  "Polestar module (Eastern Kingdoms navigation).",
+                            "feedsSite":  false,
+                            "collects":  [
+
+                                         ],
+                            "match":  [
+                                          "Polestar Nav (Eastern Kingdoms)"
+                                      ]
+                        },
+    "Polestar_Nav_Kalimdor":  {
+                                  "purpose":  "Polestar module (Kalimdor navigation).",
+                                  "feedsSite":  false,
+                                  "collects":  [
+
+                                               ],
+                                  "match":  [
+                                                "Polestar Nav (Kalimdor)"
+                                            ]
+                              },
+    "Polestar_Options":  {
+                             "purpose":  "Polestar module (options).",
+                             "feedsSite":  false,
+                             "collects":  [
+
+                                          ],
+                             "match":  [
+                                           "Polestar Settings"
+                                       ]
+                         },
+    "Polestar_QuestDB":  {
+                             "purpose":  "Polestar module (quest database).",
+                             "feedsSite":  false,
+                             "collects":  [
+
+                                          ],
+                             "match":  [
+                                           "Polestar Quest Database"
+                                       ]
+                         },
+    "Polestar_Recorder":  {
+                              "purpose":  "Polestar module (recorder).",
+                              "feedsSite":  false,
+                              "collects":  [
+
+                                           ],
+                              "match":  [
+                                            "Polestar Recorder"
+                                        ]
+                          },
+    "Polestar_Skins":  {
+                           "purpose":  "Polestar module (skins).",
+                           "feedsSite":  false,
+                           "collects":  [
+
+                                        ],
+                           "match":  [
+                                         "Polestar Skins"
+                                     ]
+                       },
+    "Polestar_deDE":  {
+                          "purpose":  "Locale pack for Polestar (German).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Polestar - German"
+                                    ]
+                      },
+    "Polestar_esES":  {
+                          "purpose":  "Locale pack for Polestar (Spanish).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Polestar - Spanish (Spain)"
+                                    ]
+                      },
+    "Polestar_esMX":  {
+                          "purpose":  "Locale pack for Polestar (Mexican Spanish).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Polestar - Spanish (Latin America)"
+                                    ]
+                      },
+    "Polestar_frFR":  {
+                          "purpose":  "Locale pack for Polestar (French).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Polestar - French"
+                                    ]
+                      },
+    "Polestar_koKR":  {
+                          "purpose":  "Locale pack for Polestar (Korean).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Polestar - Korean"
+                                    ]
+                      },
+    "Polestar_ptBR":  {
+                          "purpose":  "Locale pack for Polestar (Brazilian Portuguese).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Polestar - Portuguese (Brazil)"
+                                    ]
+                      },
+    "Polestar_ruRU":  {
+                          "purpose":  "Locale pack for Polestar (Russian).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Polestar - Russian"
+                                    ]
+                      },
+    "Polestar_trTR":  {
+                          "purpose":  "Locale pack for Polestar (Turkish).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Polestar - Turkish"
+                                    ]
+                      },
+    "Polestar_zhCN":  {
+                          "purpose":  "Locale pack for Polestar (Simplified Chinese).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Polestar - Chinese (simplified)"
+                                    ]
+                      },
+    "Polestar_zhTW":  {
+                          "purpose":  "Locale pack for Polestar (Traditional Chinese).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Polestar - Chinese (traditional)"
+                                    ]
+                      },
+    "PolestarPack_completionist-alliance":  {
+                                                "purpose":  "Content pack for Polestar (completionist, Alliance).",
+                                                "feedsSite":  false,
+                                                "collects":  [
+
+                                                             ],
+                                                "match":  [
+                                                              "Polestar Community: Completionist Guides (Alliance)"
+                                                          ]
+                                            },
+    "PolestarPack_completionist-horde":  {
+                                             "purpose":  "Content pack for Polestar (completionist, Horde).",
+                                             "feedsSite":  false,
+                                             "collects":  [
+
+                                                          ],
+                                             "match":  [
+                                                           "Polestar Community: Completionist Guides (Horde)"
+                                                       ]
+                                         },
+    "PolestarPack_dungeon-pre-quests":  {
+                                            "purpose":  "Content pack for Polestar (dungeon pre-quests).",
+                                            "feedsSite":  false,
+                                            "collects":  [
+
+                                                         ],
+                                            "match":  [
+                                                          "Polestar Community: Dungeon Pre-Quests"
+                                                      ]
+                                        },
+    "PolestarPack_flexusdev-protection-paladin":  {
+                                                      "purpose":  "Content pack for Polestar (protection paladin guide).",
+                                                      "feedsSite":  false,
+                                                      "collects":  [
+
+                                                                   ],
+                                                      "match":  [
+                                                                    "Polestar Community: Protection Paladin Guides"
+                                                                ]
+                                                  },
+    "PolestarPack_flexusdev-protection-paladin_deDE":  {
+                                                           "purpose":  "Locale pack for a Polestar content pack (German).",
+                                                           "feedsSite":  false,
+                                                           "collects":  [
+
+                                                                        ],
+                                                           "match":  [
+                                                                         "Protection Paladin Guides (deDE)"
+                                                                     ]
+                                                       },
+    "PolestarPack_flexusdev-protection-paladin_esES":  {
+                                                           "purpose":  "Locale pack for a Polestar content pack (Spanish).",
+                                                           "feedsSite":  false,
+                                                           "collects":  [
+
+                                                                        ],
+                                                           "match":  [
+                                                                         "Protection Paladin Guides (esES)"
+                                                                     ]
+                                                       },
+    "PolestarPack_flexusdev-protection-paladin_frFR":  {
+                                                           "purpose":  "Locale pack for a Polestar content pack (French).",
+                                                           "feedsSite":  false,
+                                                           "collects":  [
+
+                                                                        ],
+                                                           "match":  [
+                                                                         "Protection Paladin Guides (frFR)"
+                                                                     ]
+                                                       },
+    "PolestarPack_flight-path-collector":  {
+                                               "purpose":  "Content pack for Polestar (flight paths).",
+                                               "feedsSite":  false,
+                                               "collects":  [
+
+                                                            ],
+                                               "match":  [
+                                                             "Polestar Community: Flight Path Collector"
+                                                         ]
+                                           },
+    "PolestarPack_flight-path-collector_deDE":  {
+                                                    "purpose":  "Locale pack for a Polestar content pack (German).",
+                                                    "feedsSite":  false,
+                                                    "collects":  [
+
+                                                                 ],
+                                                    "match":  [
+                                                                  "Flight Path Collector (deDE)"
+                                                              ]
+                                                },
+    "PolestarPack_flight-path-collector_esES":  {
+                                                    "purpose":  "Locale pack for a Polestar content pack (Spanish).",
+                                                    "feedsSite":  false,
+                                                    "collects":  [
+
+                                                                 ],
+                                                    "match":  [
+                                                                  "Flight Path Collector (esES)"
+                                                              ]
+                                                },
+    "PolestarPack_flight-path-collector_esMX":  {
+                                                    "purpose":  "Locale pack for a Polestar content pack (Mexican Spanish).",
+                                                    "feedsSite":  false,
+                                                    "collects":  [
+
+                                                                 ],
+                                                    "match":  [
+                                                                  "Flight Path Collector (esMX)"
+                                                              ]
+                                                },
+    "PolestarPack_flight-path-collector_frFR":  {
+                                                    "purpose":  "Locale pack for a Polestar content pack (French).",
+                                                    "feedsSite":  false,
+                                                    "collects":  [
+
+                                                                 ],
+                                                    "match":  [
+                                                                  "Flight Path Collector (frFR)"
+                                                              ]
+                                                },
+    "PolestarPack_flight-path-collector_koKR":  {
+                                                    "purpose":  "Locale pack for a Polestar content pack (Korean).",
+                                                    "feedsSite":  false,
+                                                    "collects":  [
+
+                                                                 ],
+                                                    "match":  [
+                                                                  "Flight Path Collector (koKR)"
+                                                              ]
+                                                },
+    "PolestarPack_flight-path-collector_ptBR":  {
+                                                    "purpose":  "Locale pack for a Polestar content pack (Brazilian Portuguese).",
+                                                    "feedsSite":  false,
+                                                    "collects":  [
+
+                                                                 ],
+                                                    "match":  [
+                                                                  "Flight Path Collector (ptBR)"
+                                                              ]
+                                                },
+    "PolestarPack_flight-path-collector_ruRU":  {
+                                                    "purpose":  "Locale pack for a Polestar content pack (Russian).",
+                                                    "feedsSite":  false,
+                                                    "collects":  [
+
+                                                                 ],
+                                                    "match":  [
+                                                                  "Flight Path Collector (ruRU)"
+                                                              ]
+                                                },
+    "PolestarPack_flight-path-collector_zhCN":  {
+                                                    "purpose":  "Locale pack for a Polestar content pack (Simplified Chinese).",
+                                                    "feedsSite":  false,
+                                                    "collects":  [
+
+                                                                 ],
+                                                    "match":  [
+                                                                  "Flight Path Collector (zhCN)"
+                                                              ]
+                                                },
+    "PolestarPack_flight-path-collector_zhTW":  {
+                                                    "purpose":  "Locale pack for a Polestar content pack (Traditional Chinese).",
+                                                    "feedsSite":  false,
+                                                    "collects":  [
+
+                                                                 ],
+                                                    "match":  [
+                                                                  "Flight Path Collector (zhTW)"
+                                                              ]
+                                                },
+    "PolestarPack_forever-dungeon-quests":  {
+                                                "purpose":  "Content pack for Polestar (Forever dungeon quests).",
+                                                "feedsSite":  false,
+                                                "collects":  [
+
+                                                             ],
+                                                "match":  [
+                                                              "Polestar Community: Forever Dungeon Quests"
+                                                          ]
+                                            },
+    "PolestarPack_forever-dungeon-quests_ptBR":  {
+                                                     "purpose":  "Locale pack for a Polestar content pack (Brazilian Portuguese).",
+                                                     "feedsSite":  false,
+                                                     "collects":  [
+
+                                                                  ],
+                                                     "match":  [
+                                                                   "Forever Dungeon Quests (ptBR)"
+                                                               ]
+                                                 },
+    "PolestarPack_forever-professions":  {
+                                             "purpose":  "Content pack for Polestar (professions).",
+                                             "feedsSite":  false,
+                                             "collects":  [
+
+                                                          ],
+                                             "match":  [
+                                                           "Polestar Community: Forever Profession Guides"
+                                                       ]
+                                         },
+    "PolestarPack_gulliby-routes":  {
+                                        "purpose":  "Content pack for Polestar (routes).",
+                                        "feedsSite":  false,
+                                        "collects":  [
+
+                                                     ],
+                                        "match":  [
+                                                      "Polestar Community: Gulliby Routes"
+                                                  ]
+                                    },
+    "PolestarPack_horde-recipe-vendors":  {
+                                              "purpose":  "Content pack for Polestar (Horde recipe vendors).",
+                                              "feedsSite":  false,
+                                              "collects":  [
+
+                                                           ],
+                                              "match":  [
+                                                            "Polestar Community: Horde Recipe Vendors"
+                                                        ]
+                                          },
+    "PolestarPack_LochRoutes":  {
+                                    "purpose":  "Content pack for Polestar (Loch routes). New since the old catalog era.",
+                                    "feedsSite":  false,
+                                    "collects":  [
+
+                                                 ],
+                                    "match":  [
+                                                  "Polestar Pack: Loch Routes"
+                                              ]
+                                },
+    "PolestarPack_thmastin-professions":  {
+                                              "purpose":  "Content pack for Polestar: Catch & Cook (community addon by thmastin).",
+                                              "feedsSite":  false,
+                                              "collects":  [
+
+                                                           ],
+                                              "match":  [
+                                                            "Polestar Community: Catch & Cook"
+                                                        ]
+                                          },
+    "PolestarPack_tier05":  {
+                                "purpose":  "Content pack for Polestar (tier 0.5).",
+                                "feedsSite":  false,
+                                "collects":  [
+
+                                             ],
+                                "match":  [
+                                              "Polestar Community: Tier 0.5"
+                                          ]
+                            },
+    "PolestarPack_tier05_esES":  {
+                                     "purpose":  "Locale pack for a Polestar content pack (Spanish).",
+                                     "feedsSite":  false,
+                                     "collects":  [
+
+                                                  ],
+                                     "match":  [
+                                                   "Tier 0.5 (esES)"
+                                               ]
+                                 },
+    "PolestarPack_tier05_esMX":  {
+                                     "purpose":  "Locale pack for a Polestar content pack (Mexican Spanish).",
+                                     "feedsSite":  false,
+                                     "collects":  [
+
+                                                  ],
+                                     "match":  [
+                                                   "Tier 0.5 (esMX)"
+                                               ]
+                                 },
+    "PolestarPack_wow-forever-books":  {
+                                           "purpose":  "Content pack for Polestar (Forever books).",
+                                           "feedsSite":  false,
+                                           "collects":  [
+
+                                                        ],
+                                           "match":  [
+                                                         "Polestar Community: WoW Forever - Library Books"
+                                                     ]
+                                       },
+    "Rarity_Options":  {
+                           "purpose":  "Rarity configuration (loads on demand).",
+                           "feedsSite":  false,
+                           "collects":  [
+
+                                        ],
+                           "match":  [
+                                         "Rarity [Options]"
+                                     ]
+                       },
+    "RivergladesGuide":  {
+                             "purpose":  "Alliance Riverglades quest route and dungeon preparation.",
+                             "feedsSite":  false,
+                             "collects":  [
+
+                                          ],
+                             "match":  [
+                                           "RivergladesGuide",
+                                           "Riverglades Alliance Quest & Dungeon Guide"
+                                       ]
+                         },
+    "Scrap":  {
+                  "purpose":  "Sells junk at the merchant.",
+                  "feedsSite":  false,
+                  "collects":  [
+
+                               ],
+                  "match":  [
+                                "Scrap"
+                            ]
+              },
+    "Scrap_Config":  {
+                         "purpose":  "Scrap configuration menu (loads on demand).",
+                         "feedsSite":  false,
+                         "collects":  [
+
+                                      ],
+                         "match":  [
+                                       "Scrap Options"
+                                   ]
+                     },
+    "Scrap_Merchant":  {
+                           "purpose":  "Scrap merchant modifications (loads on demand).",
+                           "feedsSite":  false,
+                           "collects":  [
+
+                                        ],
+                           "match":  [
+                                         "Scrap Merchant"
+                                     ]
+                       },
+    "Spoken":  {
+                   "purpose":  "Reads the game aloud: quests, gossip, places, and readables.",
+                   "feedsSite":  false,
+                   "collects":  [
+
+                                ],
+                   "match":  [
+                                 "Spoken"
+                             ]
+               },
+    "Spoken_Bosses":  {
+                          "purpose":  "Spoken module (bosses).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Spoken Bosses"
+                                    ]
+                      },
+    "Spoken_Places":  {
+                          "purpose":  "Spoken module (places).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Spoken Places"
+                                    ]
+                      },
+    "Spoken_Quests":  {
+                          "purpose":  "Spoken module (quests).",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "Spoken Quests"
+                                    ]
+                      },
+    "Spoken_Readables":  {
+                             "purpose":  "Spoken module (readables).",
+                             "feedsSite":  false,
+                             "collects":  [
+
+                                          ],
+                             "match":  [
+                                           "Spoken Readables"
+                                       ]
+                         },
+    "SpokenAll":  {
+                      "purpose":  "Installs every Spoken addon with its English audio: quests, gossip, zone lore, books and boss stories.",
+                      "feedsSite":  false,
+                      "collects":  [
+
+                                   ],
+                      "match":  [
+                                    "Spoken: English"
+                                ]
+                  },
+    "SpokenContributions":  {
+                                "purpose":  "Spoken contribution credits; exact behaviour unconfirmed in this catalog.",
+                                "feedsSite":  false,
+                                "collects":  [
+
+                                             ],
+                                "match":  [
+                                              "Spoken Contributions"
+                                          ]
+                            },
+    "SpokenBossesAudio":  {
+                              "purpose":  "Audio pack for Spoken (bosses).",
+                              "feedsSite":  false,
+                              "collects":  [
+
+                                           ],
+                              "match":  [
+                                            "Spoken Audio: Bosses"
+                                        ]
+                          },
+    "SpokenPlacesAudio":  {
+                              "purpose":  "Audio pack for Spoken (places).",
+                              "feedsSite":  false,
+                              "collects":  [
+
+                                           ],
+                              "match":  [
+                                            "Spoken Audio: Places"
+                                        ]
+                          },
+    "SpokenQuestsAudioAlliance":  {
+                                      "purpose":  "Audio pack for Spoken (Alliance quests).",
+                                      "feedsSite":  false,
+                                      "collects":  [
+
+                                                   ],
+                                      "match":  [
+                                                    "Spoken Audio: Quests - Alliance"
+                                                ]
+                                  },
+    "SpokenQuestsAudioGossip":  {
+                                    "purpose":  "Audio pack for Spoken (gossip).",
+                                    "feedsSite":  false,
+                                    "collects":  [
+
+                                                 ],
+                                    "match":  [
+                                                  "Spoken Audio: Gossip"
+                                              ]
+                                },
+    "SpokenQuestsAudioHorde":  {
+                                   "purpose":  "Audio pack for Spoken (Horde quests).",
+                                   "feedsSite":  false,
+                                   "collects":  [
+
+                                                ],
+                                   "match":  [
+                                                 "Spoken Audio: Quests - Horde"
+                                             ]
+                               },
+    "SpokenQuestsAudioShared":  {
+                                    "purpose":  "Audio pack for Spoken (shared quests).",
+                                    "feedsSite":  false,
+                                    "collects":  [
+
+                                                 ],
+                                    "match":  [
+                                                  "Spoken Audio: Quests - Shared"
+                                              ]
+                                },
+    "SpokenReadablesAudio":  {
+                                 "purpose":  "Audio pack for Spoken (readables).",
+                                 "feedsSite":  false,
+                                 "collects":  [
+
+                                              ],
+                                 "match":  [
+                                               "Spoken Audio: Readables"
+                                           ]
+                             },
+    "totalRP3_Data":  {
+                          "purpose":  "Data storage for Total RP 3.",
+                          "feedsSite":  false,
+                          "collects":  [
+
+                                       ],
+                          "match":  [
+                                        "totalRP3_Data",
+                                        "Total RP 3: Data"
+                                    ]
+                      },
+    "Wowhead_CharacterExport":  {
+                                    "purpose":  "Character dump for Wowhead planners (needs the Wowhead Looter).",
+                                    "feedsSite":  false,
+                                    "collects":  [
+
+                                                 ],
+                                    "match":  [
+                                                  "Wowhead_CharacterExport",
+                                                  "Wowhead Character Exporter"
+                                              ]
+                                },
+    "Wowhead_Looter":  {
+                           "purpose":  "Gathers data for Wowhead while you play.",
+                           "feedsSite":  false,
+                           "collects":  [
+
+                                        ],
+                           "match":  [
+                                         "Wowhead_Looter",
+                                         "+Wowhead_Looter",
+                                         "Wowhead Looter"
+                                     ]
+                       },
+    "XPBarIsland":  {
+                        "purpose":  "XP, reputation, honor, pet XP, and skills in one top bar.",
+                        "feedsSite":  false,
+                        "collects":  [
+
+                                     ],
+                        "match":  [
+                                      "XPBarIsland",
+                                      "XPBar Island"
+                                  ]
+                    },
+    "QuestieTrace":  {
+                         "collects":  [
+
+                                      ],
+                         "match":  [
+                                       "QuestieTrace v1.15.0"
+                                   ],
+                         "purpose":  "Data collection addon for Questie.",
+                         "feedsSite":  false
+                     }
 }
