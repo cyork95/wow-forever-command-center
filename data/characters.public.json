@@ -1,6 +1,6 @@
 {
     "schemaVersion":  1,
-    "generatedAt":  "2026-12-19T00:06:33",
+    "generatedAt":  "2026-12-19T13:16:01",
     "characters":  [
                        {
                            "id":  "ferinis",
@@ -52,42 +52,18 @@
 
                                           ],
                            "collections":  {
-                                               "Count":  {
-                                                             "have":  null,
-                                                             "total":  null
-                                                         },
-                                               "IsReadOnly":  {
-                                                                  "have":  null,
-                                                                  "total":  null
-                                                              },
-                                               "Keys":  {
-                                                            "have":  null,
-                                                            "total":  null
-                                                        },
-                                               "Values":  {
-                                                              "have":  [
-                                                                           3,
-                                                                           12,
-                                                                           2
-                                                                       ],
-                                                              "total":  [
-                                                                            136,
-                                                                            85,
-                                                                            21
-                                                                        ]
+                                               "mounts":  {
+                                                              "have":  3,
+                                                              "total":  136
                                                           },
-                                               "IsFixedSize":  {
-                                                                   "have":  null,
-                                                                   "total":  null
-                                                               },
-                                               "SyncRoot":  {
-                                                                "have":  null,
-                                                                "total":  null
-                                                            },
-                                               "IsSynchronized":  {
-                                                                      "have":  null,
-                                                                      "total":  null
-                                                                  }
+                                               "battlePets":  {
+                                                                  "have":  12,
+                                                                  "total":  85
+                                                              },
+                                               "toys":  {
+                                                            "have":  2,
+                                                            "total":  21
+                                                        }
                                            },
                            "completedQuestCount":  82,
                            "totalKills":  376
@@ -123,42 +99,18 @@
 
                                           ],
                            "collections":  {
-                                               "Count":  {
-                                                             "have":  null,
-                                                             "total":  null
-                                                         },
-                                               "IsReadOnly":  {
-                                                                  "have":  null,
-                                                                  "total":  null
-                                                              },
-                                               "Keys":  {
-                                                            "have":  null,
-                                                            "total":  null
-                                                        },
-                                               "Values":  {
-                                                              "have":  [
-                                                                           3,
-                                                                           12,
-                                                                           2
-                                                                       ],
-                                                              "total":  [
-                                                                            136,
-                                                                            12,
-                                                                            21
-                                                                        ]
+                                               "mounts":  {
+                                                              "have":  3,
+                                                              "total":  136
                                                           },
-                                               "IsFixedSize":  {
-                                                                   "have":  null,
-                                                                   "total":  null
-                                                               },
-                                               "SyncRoot":  {
-                                                                "have":  null,
-                                                                "total":  null
-                                                            },
-                                               "IsSynchronized":  {
-                                                                      "have":  null,
-                                                                      "total":  null
-                                                                  }
+                                               "battlePets":  {
+                                                                  "have":  12,
+                                                                  "total":  12
+                                                              },
+                                               "toys":  {
+                                                            "have":  2,
+                                                            "total":  21
+                                                        }
                                            },
                            "completedQuestCount":  0,
                            "totalKills":  null
@@ -203,42 +155,18 @@
 
                                           ],
                            "collections":  {
-                                               "Count":  {
-                                                             "have":  null,
-                                                             "total":  null
-                                                         },
-                                               "IsReadOnly":  {
-                                                                  "have":  null,
-                                                                  "total":  null
-                                                              },
-                                               "Keys":  {
-                                                            "have":  null,
-                                                            "total":  null
-                                                        },
-                                               "Values":  {
-                                                              "have":  [
-                                                                           3,
-                                                                           12,
-                                                                           2
-                                                                       ],
-                                                              "total":  [
-                                                                            136,
-                                                                            12,
-                                                                            21
-                                                                        ]
+                                               "mounts":  {
+                                                              "have":  3,
+                                                              "total":  136
                                                           },
-                                               "IsFixedSize":  {
-                                                                   "have":  null,
-                                                                   "total":  null
-                                                               },
-                                               "SyncRoot":  {
-                                                                "have":  null,
-                                                                "total":  null
-                                                            },
-                                               "IsSynchronized":  {
-                                                                      "have":  null,
-                                                                      "total":  null
-                                                                  }
+                                               "battlePets":  {
+                                                                  "have":  12,
+                                                                  "total":  12
+                                                              },
+                                               "toys":  {
+                                                            "have":  2,
+                                                            "total":  21
+                                                        }
                                            },
                            "completedQuestCount":  0,
                            "totalKills":  null
@@ -332,42 +260,18 @@
                                               }
                                           ],
                            "collections":  {
-                                               "Count":  {
-                                                             "have":  null,
-                                                             "total":  null
-                                                         },
-                                               "IsReadOnly":  {
-                                                                  "have":  null,
-                                                                  "total":  null
-                                                              },
-                                               "Keys":  {
-                                                            "have":  null,
-                                                            "total":  null
-                                                        },
-                                               "Values":  {
-                                                              "have":  [
-                                                                           3,
-                                                                           12,
-                                                                           2
-                                                                       ],
-                                                              "total":  [
-                                                                            136,
-                                                                            85,
-                                                                            21
-                                                                        ]
+                                               "mounts":  {
+                                                              "have":  3,
+                                                              "total":  136
                                                           },
-                                               "IsFixedSize":  {
-                                                                   "have":  null,
-                                                                   "total":  null
-                                                               },
-                                               "SyncRoot":  {
-                                                                "have":  null,
-                                                                "total":  null
-                                                            },
-                                               "IsSynchronized":  {
-                                                                      "have":  null,
-                                                                      "total":  null
-                                                                  }
+                                               "battlePets":  {
+                                                                  "have":  12,
+                                                                  "total":  85
+                                                              },
+                                               "toys":  {
+                                                            "have":  2,
+                                                            "total":  21
+                                                        }
                                            },
                            "completedQuestCount":  549,
                            "totalKills":  6846
@@ -443,42 +347,18 @@
 
                                           ],
                            "collections":  {
-                                               "Count":  {
-                                                             "have":  null,
-                                                             "total":  null
-                                                         },
-                                               "IsReadOnly":  {
-                                                                  "have":  null,
-                                                                  "total":  null
-                                                              },
-                                               "Keys":  {
-                                                            "have":  null,
-                                                            "total":  null
-                                                        },
-                                               "Values":  {
-                                                              "have":  [
-                                                                           3,
-                                                                           12,
-                                                                           2
-                                                                       ],
-                                                              "total":  [
-                                                                            136,
-                                                                            12,
-                                                                            21
-                                                                        ]
+                                               "mounts":  {
+                                                              "have":  3,
+                                                              "total":  136
                                                           },
-                                               "IsFixedSize":  {
-                                                                   "have":  null,
-                                                                   "total":  null
-                                                               },
-                                               "SyncRoot":  {
-                                                                "have":  null,
-                                                                "total":  null
-                                                            },
-                                               "IsSynchronized":  {
-                                                                      "have":  null,
-                                                                      "total":  null
-                                                                  }
+                                               "battlePets":  {
+                                                                  "have":  12,
+                                                                  "total":  12
+                                                              },
+                                               "toys":  {
+                                                            "have":  2,
+                                                            "total":  21
+                                                        }
                                            },
                            "completedQuestCount":  150,
                            "totalKills":  410
@@ -533,42 +413,18 @@
 
                                           ],
                            "collections":  {
-                                               "Count":  {
-                                                             "have":  null,
-                                                             "total":  null
-                                                         },
-                                               "IsReadOnly":  {
-                                                                  "have":  null,
-                                                                  "total":  null
-                                                              },
-                                               "Keys":  {
-                                                            "have":  null,
-                                                            "total":  null
-                                                        },
-                                               "Values":  {
-                                                              "have":  [
-                                                                           3,
-                                                                           12,
-                                                                           2
-                                                                       ],
-                                                              "total":  [
-                                                                            136,
-                                                                            12,
-                                                                            21
-                                                                        ]
+                                               "mounts":  {
+                                                              "have":  3,
+                                                              "total":  136
                                                           },
-                                               "IsFixedSize":  {
-                                                                   "have":  null,
-                                                                   "total":  null
-                                                               },
-                                               "SyncRoot":  {
-                                                                "have":  null,
-                                                                "total":  null
-                                                            },
-                                               "IsSynchronized":  {
-                                                                      "have":  null,
-                                                                      "total":  null
-                                                                  }
+                                               "battlePets":  {
+                                                                  "have":  12,
+                                                                  "total":  12
+                                                              },
+                                               "toys":  {
+                                                            "have":  2,
+                                                            "total":  21
+                                                        }
                                            },
                            "completedQuestCount":  54,
                            "totalKills":  156
@@ -604,42 +460,18 @@
 
                                           ],
                            "collections":  {
-                                               "Count":  {
-                                                             "have":  null,
-                                                             "total":  null
-                                                         },
-                                               "IsReadOnly":  {
-                                                                  "have":  null,
-                                                                  "total":  null
-                                                              },
-                                               "Keys":  {
-                                                            "have":  null,
-                                                            "total":  null
-                                                        },
-                                               "Values":  {
-                                                              "have":  [
-                                                                           3,
-                                                                           12,
-                                                                           2
-                                                                       ],
-                                                              "total":  [
-                                                                            136,
-                                                                            12,
-                                                                            21
-                                                                        ]
+                                               "mounts":  {
+                                                              "have":  3,
+                                                              "total":  136
                                                           },
-                                               "IsFixedSize":  {
-                                                                   "have":  null,
-                                                                   "total":  null
-                                                               },
-                                               "SyncRoot":  {
-                                                                "have":  null,
-                                                                "total":  null
-                                                            },
-                                               "IsSynchronized":  {
-                                                                      "have":  null,
-                                                                      "total":  null
-                                                                  }
+                                               "battlePets":  {
+                                                                  "have":  12,
+                                                                  "total":  12
+                                                              },
+                                               "toys":  {
+                                                            "have":  2,
+                                                            "total":  21
+                                                        }
                                            },
                            "completedQuestCount":  0,
                            "totalKills":  null
@@ -717,6 +549,133 @@
                                               }
                                           ],
                            "collections":  {
+                                               "mounts":  {
+                                                              "have":  3,
+                                                              "total":  136
+                                                          },
+                                               "battlePets":  {
+                                                                  "have":  12,
+                                                                  "total":  12
+                                                              },
+                                               "toys":  {
+                                                            "have":  2,
+                                                            "total":  21
+                                                        }
+                                           },
+                           "completedQuestCount":  161,
+                           "totalKills":  407
+                       },
+                       {
+                           "id":  "sorinis",
+                           "name":  "Sorinis Starhollow",
+                           "level":  52,
+                           "race":  "Night Elf",
+                           "className":  "Druid",
+                           "professions":  [
+                                               {
+                                                   "name":  "Leatherworking",
+                                                   "current":  143,
+                                                   "max":  150
+                                               },
+                                               {
+                                                   "name":  "Skinning",
+                                                   "current":  283,
+                                                   "max":  300
+                                               },
+                                               {
+                                                   "name":  "First Aid",
+                                                   "current":  239,
+                                                   "max":  300
+                                               },
+                                               {
+                                                   "name":  "Fishing",
+                                                   "current":  1,
+                                                   "max":  75
+                                               },
+                                               {
+                                                   "name":  "Cooking",
+                                                   "current":  183,
+                                                   "max":  225
+                                               }
+                                           ],
+                           "reputations":  [
+                                               {
+                                                   "name":  "Argent Dawn",
+                                                   "standing":  "Neutral"
+                                               },
+                                               {
+                                                   "name":  "Azeroth Commerce Authority",
+                                                   "standing":  "Neutral"
+                                               },
+                                               {
+                                                   "name":  "Booty Bay",
+                                                   "standing":  "Honored"
+                                               },
+                                               {
+                                                   "name":  "Brotherhood of the Horse",
+                                                   "standing":  "Friendly"
+                                               },
+                                               {
+                                                   "name":  "Cenarion Circle",
+                                                   "standing":  "Neutral"
+                                               },
+                                               {
+                                                   "name":  "Darkmoon Faire",
+                                                   "standing":  "Neutral"
+                                               },
+                                               {
+                                                   "name":  "Darnassus",
+                                                   "standing":  "Revered"
+                                               },
+                                               {
+                                                   "name":  "Everlook",
+                                                   "standing":  "Friendly"
+                                               },
+                                               {
+                                                   "name":  "Gadgetzan",
+                                                   "standing":  "Friendly"
+                                               },
+                                               {
+                                                   "name":  "Gelkis Clan Centaur",
+                                                   "standing":  "Friendly"
+                                               },
+                                               {
+                                                   "name":  "Gnomeregan Exiles",
+                                                   "standing":  "Honored"
+                                               },
+                                               {
+                                                   "name":  "Ironforge",
+                                                   "standing":  "Honored"
+                                               },
+                                               {
+                                                   "name":  "Kirin Tor",
+                                                   "standing":  "Neutral"
+                                               },
+                                               {
+                                                   "name":  "Powderfuse",
+                                                   "standing":  "Friendly"
+                                               },
+                                               {
+                                                   "name":  "Ratchet",
+                                                   "standing":  "Friendly"
+                                               },
+                                               {
+                                                   "name":  "Stormwind",
+                                                   "standing":  "Revered"
+                                               }
+                                           ],
+                           "currencies":  [
+                                              {
+                                                  "name":  "Miscellaneous"
+                                              },
+                                              {
+                                                  "name":  "Player vs. Player"
+                                              },
+                                              {
+                                                  "name":  "Professions \u0026 Tradeskills"
+                                              }
+                                          ],
+                           "collections":  {
                                                "Count":  {
                                                              "have":  null,
                                                              "total":  null
@@ -737,7 +696,7 @@
                                                                        ],
                                                               "total":  [
                                                                             136,
-                                                                            12,
+                                                                            85,
                                                                             21
                                                                         ]
                                                           },
@@ -754,8 +713,83 @@
                                                                       "total":  null
                                                                   }
                                            },
-                           "completedQuestCount":  161,
-                           "totalKills":  407
+                           "completedQuestCount":  1096,
+                           "totalKills":  4074
+                       },
+                       {
+                           "id":  "malavus",
+                           "name":  "Malavus Blackwell",
+                           "level":  7,
+                           "race":  "Human",
+                           "className":  "Warlock",
+                           "professions":  [
+                                               {
+                                                   "name":  "Cooking",
+                                                   "current":  1,
+                                                   "max":  75
+                                               }
+                                           ],
+                           "reputations":  [
+                                               {
+                                                   "name":  "Darnassus",
+                                                   "standing":  "Friendly"
+                                               },
+                                               {
+                                                   "name":  "Gnomeregan Exiles",
+                                                   "standing":  "Friendly"
+                                               },
+                                               {
+                                                   "name":  "Ironforge",
+                                                   "standing":  "Friendly"
+                                               },
+                                               {
+                                                   "name":  "Stormwind",
+                                                   "standing":  "Friendly"
+                                               }
+                                           ],
+                           "currencies":  [
+
+                                          ],
+                           "collections":  {
+                                               "Count":  {
+                                                             "have":  null,
+                                                             "total":  null
+                                                         },
+                                               "IsReadOnly":  {
+                                                                  "have":  null,
+                                                                  "total":  null
+                                                              },
+                                               "Keys":  {
+                                                            "have":  null,
+                                                            "total":  null
+                                                        },
+                                               "Values":  {
+                                                              "have":  [
+                                                                           3,
+                                                                           12,
+                                                                           2
+                                                                       ],
+                                                              "total":  [
+                                                                            136,
+                                                                            85,
+                                                                            21
+                                                                        ]
+                                                          },
+                                               "IsFixedSize":  {
+                                                                   "have":  null,
+                                                                   "total":  null
+                                                               },
+                                               "SyncRoot":  {
+                                                                "have":  null,
+                                                                "total":  null
+                                                            },
+                                               "IsSynchronized":  {
+                                                                      "have":  null,
+                                                                      "total":  null
+                                                                  }
+                                           },
+                           "completedQuestCount":  45,
+                           "totalKills":  127
                        }
                    ]
 }
