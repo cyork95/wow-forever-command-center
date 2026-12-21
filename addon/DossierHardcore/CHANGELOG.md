@@ -1,5 +1,21 @@
 # Dossier Hardcore Changelog
 
+## 1.1.0
+
+- The Hardcore tab: registers through Dossier 4.2's variant platform and
+  docks after the content tabs. The question at the top, the verdict big
+  and plain, the five checks as pass/flag rows worst first, Run check and
+  Export the answer buttons. Last run renders on open; a fresh character
+  sees an honest empty state.
+- Home card registration, a settings section on Core's Options page, and
+  `/dossier hardcore` (plus `/dossier hardcore check` to run it) — with
+  `/dhc` and `/dossierhardcore` working exactly as before.
+- Update-either-way promise: works with Dossier 4.1 and newer; the
+  Hardcore tab appears with Dossier 4.2+. Without the platform the addon
+  behaves exactly as 1.0 — no errors, no nagging.
+- No check or threshold changes. The export keeps its structure; only the
+  version line reads 1.1.0.
+
 ## 1.0.0
 
 - First release: survival-state checks for WoW Forever Hardcore.

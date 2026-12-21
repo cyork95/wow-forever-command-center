@@ -208,4 +208,230 @@ do
     say(SlashCmdList["DHARDCORE"] == nil, "no slash registered while disabled")
 end
 
+-- 14+. Variant registration through Core's platform (fake Core).
+local registeredSpec = nil
+local registerCalls = 0
+local exportShown = nil
+local tabShown = nil
+local createdButtons = {}
+
+local function stubWidget(extra)
+    local w = extra or {}
+    w.SetText = function(self, v)
+        self._text = v
+    end
+    w.GetText = function(self)
+        return self._text
+    end
+    w.SetPoint = function()
+    end
+    w.SetWordWrap = function()
+    end
+    w.SetFontObject = function()
+    end
+    w.SetHeight = function(self, h)
+        self._h = h
+    end
+    w.SetSize = function()
+    end
+    w.Hide = function(self)
+        self._hidden = true
+    end
+    w.Show = function(self)
+        self._hidden = false
+    end
+    w.HookScript = function(self, ev, fn)
+        self._hooks = self._hooks or {}
+        self._hooks[ev] = fn
+    end
+    w.IsVisible = function()
+        return true
+    end
+    return w
+end
+
+local fakeTheme = {
+    CreateText = function(parent, template, color)
+        return stubWidget()
+    end,
+    CreateButton = function(parent, label, width, height, style, handler)
+        local b = stubWidget({ _label = label, _handler = handler })
+        b.Click = function(self)
+            self._handler()
+        end
+        createdButtons[#createdButtons + 1] = b
+        return b
+    end,
+    TryLoadTexture = function(parent, path, width, height)
+        local t = stubWidget({ _path = path })
+        t.SetTexture = function()
+        end
+        return t
+    end,
+}
+
+local fakeSlots = {
+    { slot = "Head", item = { itemLevel = 22, equipLoc = "INVTYPE_HEAD", durabilityCurrent = 100, durabilityMax = 100 } },
+    { slot = "Chest", item = { itemLevel = 22, equipLoc = "INVTYPE_CHEST", durabilityCurrent = 100, durabilityMax = 100 } },
+    { slot = "Main Hand", item = { itemLevel = 22, equipLoc = "INVTYPE_WEAPON", durabilityCurrent = 100, durabilityMax = 100 } },
+}
+
+local fakeDossier = {
+    PLATFORM_API = 1,
+    RegisterVariant = function(self, spec)
+        registerCalls = registerCalls + 1
+        if registerCalls > 1 then
+            return false
+        end
+        registeredSpec = spec
+        return true
+    end,
+    GetModule = function(self, name)
+        if name == "Data.Equipment" then
+            return { Collect = function()
+                return { slots = fakeSlots }
+            end }
+        end
+        if name == "Data.Bags" then
+            return { Collect = function()
+                return { sections = { { items = {
+                    { itemID = 929, count = 5 },
+                    { itemID = 1251, count = 8 },
+                    { itemID = 4540, count = 10 },
+                    { itemID = 15954, count = 6 },
+                } } } }
+            end }
+        end
+        if name == "Data.CharacterStats" then
+            return { Identity = function()
+                return { name = "Hardcorin", realm = "Forever", level = 24, class = "Hunter" }
+            end }
+        end
+        return nil
+    end,
+    UI = {
+        Theme = fakeTheme,
+        MainFrame = {
+            ShowTab = function(_, tabId)
+                tabShown = tabId
+            end,
+        },
+        ExportFrame = {
+            ShowText = function(_, text, title)
+                exportShown = { text = text, title = title }
+                return true
+            end,
+        },
+    },
+}
+
+_G.Dossier = fakeDossier
+NS:Initialize()
+
+-- 14. Guard present: registration carries the spec.
+say(NS.registered == true, "platform present selects the tab path")
+say(registeredSpec ~= nil, "registration reached Core")
+say(registeredSpec.id == "hardcore", "spec id is hardcore")
+say(registeredSpec.label == "Hardcore", "spec label is rail-short")
+say(registeredSpec.order == 2, "spec takes the second family slot")
+say(string.find(registeredSpec.icon, "emblem-hardcore.tga", 1, true) ~= nil,
+    "spec icon is the addon emblem texture")
+say(type(registeredSpec.buildPage) == "function", "spec carries the page builder")
+say(type(registeredSpec.buildSettings) == "function", "spec carries the settings builder")
+say(type(registeredSpec.homeCard) == "table"
+    and type(registeredSpec.homeCard.route) == "function", "spec carries the home card")
+say(type(registeredSpec.onSlash) == "function", "spec carries the slash handler")
+
+-- 15. Tab page model: question, verdict, five rows from a fixture run.
+local fakePage = stubWidget()
+registeredSpec.buildPage(fakePage)
+local ui = fakePage.HardcoreUI
+say(ui ~= nil, "page builder stores its widgets")
+say(ui.question ~= nil and ui.question._text == NS.QUESTION, "question prints verbatim")
+
+DossierHardcoreDBChar.lastResult = NS.Evaluate(baseInputs())
+NS:RenderTabPage(fakePage)
+say(ui.verdict._text == "Verdict: READY", "clean run renders READY")
+local rowText = ""
+for _, id in ipairs({ "gear", "zone", "consumables", "talents", "durability" }) do
+    rowText = rowText .. tostring(ui.rows[id]._text) .. "\n"
+end
+say(string.find(rowText, "Pass:", 1, true) ~= nil, "clean rows read Pass")
+say(string.find(rowText, "FLAGGED:", 1, true) == nil, "clean rows raise no flag")
+
+local badInputs = baseInputs({ unspent = 3 })
+DossierHardcoreDBChar.lastResult = NS.Evaluate(badInputs)
+NS:RenderTabPage(fakePage)
+say(ui.verdict._text == "Verdict: FIX BEFORE CONTINUING", "flagged run renders FIX")
+local flagged = tostring(ui.rows.talents._text)
+say(string.find(flagged, "FLAGGED:", 1, true) ~= nil
+    and string.find(flagged, "Unspent talent points: 3", 1, true) ~= nil,
+    "talent row names the flag")
+
+-- Empty state: no fake verdict.
+DossierHardcoreDBChar.lastResult = nil
+NS:RenderTabPage(fakePage)
+say(string.find(tostring(ui.verdict._text), "No check has run yet", 1, true) ~= nil,
+    "fresh character sees an honest empty state")
+
+-- 1.0 saves (flags without check tags) render verdict plus a rerun note.
+local legacy = NS.Evaluate(baseInputs({ unspent = 1 }))
+for _, flag in ipairs(legacy.flags) do
+    flag.check = nil
+end
+DossierHardcoreDBChar.lastResult = legacy
+NS:RenderTabPage(fakePage)
+say(ui.verdict._text == "Verdict: FIX BEFORE CONTINUING", "legacy save keeps its verdict")
+say(string.find(tostring(ui.rows.gear._text), "1.0", 1, true) ~= nil,
+    "legacy save asks for a fresh run instead of guessing rows")
+
+-- 16. Run + Export buttons use the real paths.
+say(#createdButtons == 2, "tab wires Run check and Export the answer")
+createdButtons[1]:Click()
+say(DossierHardcoreDBChar.lastResult ~= nil
+    and DossierHardcoreDBChar.lastResult.verdict == "READY",
+    "Run check runs the fixture through Core's collectors")
+createdButtons[2]:Click()
+say(exportShown ~= nil
+    and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
+    "Export the answer shows the verdict")
+say(exportShown ~= nil and string.find(exportShown.title, "1.1.0", 1, true) ~= nil,
+    "export window titles the 1.1 version")
+
+-- 17. Settings builder renders without error and advances the cursor.
+do
+    local card = stubWidget()
+    local nextY = registeredSpec.buildSettings(card, 600, -30)
+    say(type(nextY) == "number" and nextY < -30, "settings builder advances the card cursor")
+end
+
+-- 18. onSlash + home route.
+exportShown = nil
+tabShown = nil
+say(registeredSpec.onSlash("check") == true, "slash check is consumed")
+say(exportShown ~= nil, "slash check shows the export")
+exportShown = nil
+tabShown = nil
+say(registeredSpec.onSlash("") == true, "bare variant arg is consumed")
+say(tabShown == "hardcore", "bare variant arg opens the Hardcore tab")
+exportShown = nil
+tabShown = nil
+registeredSpec.homeCard.route()
+say(tabShown == "hardcore", "home card routes to the Hardcore tab")
+say(exportShown ~= nil, "home card runs and shows the check")
+
+-- 19. Guard absent: no PLATFORM_API means the 1.0 path, never RegisterVariant.
+do
+    local callsBefore = registerCalls
+    _G.Dossier = {}
+    say(NS:TryRegisterVariant() == false, "old Core selects the 1.0 fallback")
+    say(NS.registered == false, "failed registration leaves the 1.0 path")
+    say(registerCalls == callsBefore, "absent platform never reaches RegisterVariant")
+    _G.Dossier = { PLATFORM_API = 1 }
+    say(NS:TryRegisterVariant() == false, "missing RegisterVariant falls back cleanly")
+    _G.Dossier = fakeDossier
+    say(NS:TryRegisterVariant() == false, "duplicate registration falls back to 1.0 UX")
+    say(NS.registered == false, "duplicate keeps the interim UX")
+end
+
 print("passed: " .. tostring(passed))

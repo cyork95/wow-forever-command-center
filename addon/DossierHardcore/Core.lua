@@ -1,8 +1,9 @@
 local addonName, ns = ...
 
-ns.VERSION = "1.0.0"
+ns.VERSION = "1.1.0"
 ns.QUESTION = "Am I in a good state to keep going with Hardcore, or do I need to fix something?"
 ns.disabled = false
+ns.registered = false
 
 _G.DossierHardcore = ns
 
@@ -66,6 +67,7 @@ function ns:RunCheck(levelOverride)
     local result = ns.Evaluate(inputs)
     local _, dbChar = EnsureState()
     dbChar.lastResult = result
+    dbChar.lastInputs = inputs
     dbChar.lastRunAt = inputs.timestamp
     return result, inputs
 end
@@ -96,6 +98,10 @@ function ns:ShowExportFor(result, inputs)
     return ShowExport(text, title)
 end
 
+local function InCombat()
+    return type(InCombatLockdown) == "function" and InCombatLockdown()
+end
+
 local function OnLevelUp(newLevel)
     local result, inputs = ns:RunCheck(newLevel)
 
@@ -103,9 +109,18 @@ local function OnLevelUp(newLevel)
         return
     end
 
-    if result.verdict ~= "READY" then
-        ns:Report(result, inputs)
+    if result.verdict == "READY" then
+        return
     end
+
+    if ns.registered and not InCombat() then
+        ns:RenderActiveTab()
+        if ns:OpenHardcoreTab() then
+            return
+        end
+    end
+
+    ns:Report(result, inputs)
 end
 
 local function PrintHelp()
@@ -137,7 +152,12 @@ function ns:Initialize()
         return
     end
 
+    self.disabled = false
     EnsureState()
+
+    if type(self.TryRegisterVariant) == "function" then
+        self:TryRegisterVariant()
+    end
 
     if type(SlashCmdList) == "table" then
         SLASH_DHARDCORE1 = "/dhc"

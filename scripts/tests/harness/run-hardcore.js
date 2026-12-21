@@ -21,6 +21,8 @@ const ADDON_FILES = [
     "Checks.lua",
     "Collect.lua",
     "Export.lua",
+    "Register.lua",
+    "HardcoreTab.lua",
     "Core.lua",
 ];
 

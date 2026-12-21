@@ -10,7 +10,7 @@ Dossier answers "what is my character." Dossier Hardcore answers one question:
 - Verdict is READY or FIX BEFORE CONTINUING; the last run persists per character.
 - `/dhc check` shows the targeted export in Dossier's copy window.
 
-Status: v1 runs checks, verdict, export, and slash command. The Core window
-tab (plus home card, settings panel, and `/dossier hardcore`) docks through
-Dossier's 5.0 variant tab registration, which is a separate Core prep step.
-Until then the flagged level-up surfaces in chat.
+Status: with Dossier 4.2+ the Hardcore tab, home card, settings panel,
+and `/dossier hardcore` dock through Core's variant platform. Against
+Dossier 4.1 the addon behaves exactly as 1.0: checks, verdict, `/dhc
+check`, and chat-print on flagged level-ups.

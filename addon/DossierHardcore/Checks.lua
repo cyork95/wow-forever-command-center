@@ -30,9 +30,12 @@ local COSMETIC_SLOTS = {
     Tabard = true,
 }
 
-local function AddFlag(flags, order, severity, text)
+-- Each flag also names its check ("gear", "zone", "consumables", "talents",
+-- "durability") for the tab page rows. Display metadata only: verdict,
+-- ordering, and export text are unchanged from 1.0.
+local function AddFlag(flags, order, severity, text, check)
     order[1] = order[1] + 1
-    flags[#flags + 1] = { severity = severity, text = text, index = order[1] }
+    flags[#flags + 1] = { severity = severity, text = text, index = order[1], check = check }
 end
 
 local function CountedSlots(slots, mainHandTwoHanded)
@@ -87,7 +90,7 @@ local function CheckGear(inputs, flags, order, details)
     if averageLag > ns.GEAR_AVG_LAG_MAX then
         AddFlag(flags, order, averageLag, string.format(
             "Gear average item level %.1f lags level %d by %.1f (more than %d).",
-            average, inputs.level, averageLag, ns.GEAR_AVG_LAG_MAX))
+            average, inputs.level, averageLag, ns.GEAR_AVG_LAG_MAX), "gear")
     end
 
     if worstLag ~= nil and worstLag > ns.GEAR_SLOT_LAG_MAX and worstLabel ~= nil then
@@ -99,7 +102,7 @@ local function CheckGear(inputs, flags, order, details)
             what = string.format("%s lags level %d by %d (more than %d).",
                 worstLabel, inputs.level, worstLag, ns.GEAR_SLOT_LAG_MAX)
         end
-        AddFlag(flags, order, worstLag, what)
+        AddFlag(flags, order, worstLag, what, "gear")
     end
 end
 
@@ -130,11 +133,11 @@ local function CheckZone(inputs, flags, order, details)
     if inputs.level < entry.min then
         AddFlag(flags, order, SEV_ZONE_BELOW + (entry.min - inputs.level), string.format(
             "%s expects level %d-%d; level %d is below the minimum.",
-            zone, entry.min, entry.max, inputs.level))
+            zone, entry.min, entry.max, inputs.level), "zone")
     elseif inputs.level <= entry.min + 1 then
         AddFlag(flags, order, SEV_ZONE_THIN, string.format(
             "%s expects level %d-%d; level %d has a thin %d-level margin.",
-            zone, entry.min, entry.max, inputs.level, inputs.level - entry.min))
+            zone, entry.min, entry.max, inputs.level, inputs.level - entry.min), "zone")
     else
         details.zoneNote = string.format(
             "%s expects level %d-%d; level %d is inside the range.",
@@ -181,7 +184,7 @@ local function CheckConsumables(inputs, flags, order, details)
         local have = counts[need.key] or 0
         if have < need.minimum then
             AddFlag(flags, order, SEV_CONSUMABLE + (need.minimum - have), string.format(
-                "%s: %d (need %d or more).", need.label, have, need.minimum))
+                "%s: %d (need %d or more).", need.label, have, need.minimum), "consumables")
         end
     end
 end
@@ -197,7 +200,7 @@ local function CheckTalents(inputs, flags, order, details)
     if inputs.unspent > 0 then
         AddFlag(flags, order, SEV_TALENT + inputs.unspent, string.format(
             "Unspent talent points: %d - spend them; banked survival is wasted.",
-            inputs.unspent))
+            inputs.unspent), "talents")
     end
 end
 
@@ -222,7 +225,7 @@ local function CheckDurability(inputs, flags, order, details)
                 AddFlag(flags, order, SEV_DURA_LOW + (1 - pct) * 100, string.format(
                     "%s durability is at %d%% (below %d%%).",
                     slot.label, math.floor(pct * 100),
-                    math.floor(ns.DURABILITY_MIN_PCT * 100)))
+                    math.floor(ns.DURABILITY_MIN_PCT * 100)), "durability")
             end
         end
     end
@@ -232,7 +235,7 @@ local function CheckDurability(inputs, flags, order, details)
 
     for _, slotLabel in ipairs(broken) do
         AddFlag(flags, order, SEV_BROKEN, string.format(
-            "%s is broken (0 durability) - repair before continuing.", slotLabel))
+            "%s is broken (0 durability) - repair before continuing.", slotLabel), "durability")
     end
 end
 
