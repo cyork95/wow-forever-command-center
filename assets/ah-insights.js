@@ -114,6 +114,25 @@ function tickLabel(date, mode) {
   return formatDay(date);
 }
 
+/* Compact axis step: 1/2/5 × 10^n gold for ~4 evenly spaced ticks. */
+function niceStep(rangeGold) {
+  const raw = Math.max(rangeGold / 3, 1e-9);
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / mag;
+  return (norm >= 5 ? 5 : norm >= 2 ? 2 : 1) * mag;
+}
+
+/* Decimal-gold axis ticks for a copper range: ordered, evenly spaced. */
+function yTicks(lo, hi) {
+  const step = niceStep((hi - lo) / 10000);
+  let ticks = [];
+  for (let v = Math.ceil(lo / 10000 / step) * step; v <= hi / 10000 + 1e-9; v += step) {
+    ticks.push(Math.round(v * 10000));
+  }
+  if (!ticks.length || ticks.length > 8) ticks = [Math.round((lo + hi) / 2)];
+  return ticks.map((value) => ({ value, label: (value / 10000).toFixed(1) + "g" }));
+}
+
 /* Split consecutive calendar steps into segments so gaps break the line. */
 function bucketsConsecutive(prevMs, nextMs, mode) {
   if (mode === "daily") return nextMs - prevMs === 86400000;
@@ -143,7 +162,7 @@ function segments(values, mode) {
 
 function renderChart(box, values, mode) {
   box.replaceChildren();
-  const W = 600, H = 220, padL = 64, padR = 10, padT = 10, padB = 26;
+  const W = 600, H = 220, padR = 10, padT = 10, padB = 26;
   const svg = svgEl("svg", {
     viewBox: `0 0 ${W} ${H}`, role: "img",
     "aria-label": `${mode} price history chart`
@@ -160,19 +179,21 @@ function renderChart(box, values, mode) {
   if (lo === hi) { lo -= 1; hi += 1; }
   const span = hi - lo;
   lo -= span * 0.1; hi += span * 0.1;
+  // Decimal-gold axis: evenly spaced round steps sized to the widest label.
+  const ticks = yTicks(lo, hi);
+  const padL = 12 + Math.max(...ticks.map((t) => t.label.length)) * 7;
   const t0 = parseDay(values[0].date).getTime();
   const t1 = parseDay(values[values.length - 1].date).getTime();
   const x = (date) => padL + (W - padL - padR) * (t1 === t0 ? 0.5
     : (parseDay(date).getTime() - t0) / (t1 - t0));
   const y = (value) => padT + (H - padT - padB) * (1 - (value - lo) / (hi - lo));
-  for (let i = 0; i <= 3; i++) {
-    const value = lo + (span * 1.2 * i) / 3 - span * 0.1;
-    const yy = y(Math.max(lo, Math.min(hi, value)));
+  for (const tick of ticks) {
+    const yy = y(tick.value);
     svg.append(svgEl("line", {
       x1: padL, x2: W - padR, y1: yy, y2: yy, class: "ah-grid"
     }));
     const label = svgEl("text", { x: padL - 6, y: yy + 4, class: "ah-tick", "text-anchor": "end" });
-    label.textContent = formatCopper(Math.round(value));
+    label.textContent = tick.label;
     svg.append(label);
   }
   const n = values.length;
