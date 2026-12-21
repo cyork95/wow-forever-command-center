@@ -1,0 +1,261 @@
+local _, ns = ...
+
+-- Survival-state checks (WP1-WP5). Pure evaluation over the inputs table
+-- built by Collect.lua: no WoW API calls here, so the harness can drive
+-- every check with fixtures. Precondition: inputs.level is a number
+-- (Collect aborts the run otherwise).
+--
+-- Thresholds live here, next to the checks, easy to tune.
+ns.GEAR_AVG_LAG_MAX = 10
+ns.GEAR_SLOT_LAG_MAX = 15
+ns.POTION_MIN = 3
+ns.BANDAGE_MIN = 5
+ns.FOOD_MIN = 5
+ns.WATER_MIN = 5
+ns.DURABILITY_MIN_PCT = 0.20
+
+-- Flags sort worst-first by severity. Scheme: broken gear 1000, zone
+-- below minimum 200 + levels short, low durability 100 + percent short,
+-- thin zone margin 50, unspent points 20 + count, consumable shortfall
+-- 10 + items short, gear lag the lag amount itself.
+local SEV_BROKEN = 1000
+local SEV_ZONE_BELOW = 200
+local SEV_DURA_LOW = 100
+local SEV_ZONE_THIN = 50
+local SEV_TALENT = 20
+local SEV_CONSUMABLE = 10
+
+local COSMETIC_SLOTS = {
+    Shirt = true,
+    Tabard = true,
+}
+
+local function AddFlag(flags, order, severity, text)
+    order[1] = order[1] + 1
+    flags[#flags + 1] = { severity = severity, text = text, index = order[1] }
+end
+
+local function CountedSlots(slots, mainHandTwoHanded)
+    local counted = {}
+    for _, slot in ipairs(slots or {}) do
+        if not COSMETIC_SLOTS[slot.label] then
+            if slot.label ~= "Off Hand" or not mainHandTwoHanded then
+                counted[#counted + 1] = slot
+            end
+        end
+    end
+    return counted
+end
+
+local function CheckGear(inputs, flags, order, details)
+    local mainHandTwoHanded = false
+    for _, slot in ipairs(inputs.gearSlots or {}) do
+        if slot.label == "Main Hand"
+            and slot.item
+            and slot.item.equipLoc == "INVTYPE_2HWEAPON"
+        then
+            mainHandTwoHanded = true
+        end
+    end
+
+    local counted = CountedSlots(inputs.gearSlots, mainHandTwoHanded)
+    local total, worstLag, worstLabel, worstEmpty = 0, -1, nil, false
+
+    for _, slot in ipairs(counted) do
+        local itemLevel = (slot.item and slot.item.itemLevel) or 0
+        local lag = inputs.level - itemLevel
+        total = total + itemLevel
+
+        if lag > worstLag then
+            worstLag = lag
+            worstLabel = slot.label
+            worstEmpty = slot.item == nil
+        end
+    end
+
+    local average = 0
+    if #counted > 0 then
+        average = total / #counted
+    end
+
+    local averageLag = inputs.level - average
+    details.gearAverage = average
+    details.gearCountedSlots = #counted
+    details.gearWorstSlot = worstLabel
+    details.gearWorstLag = worstLag
+
+    if averageLag > ns.GEAR_AVG_LAG_MAX then
+        AddFlag(flags, order, averageLag, string.format(
+            "Gear average item level %.1f lags level %d by %.1f (more than %d).",
+            average, inputs.level, averageLag, ns.GEAR_AVG_LAG_MAX))
+    end
+
+    if worstLag ~= nil and worstLag > ns.GEAR_SLOT_LAG_MAX and worstLabel ~= nil then
+        local what
+        if worstEmpty then
+            what = string.format("%s is empty - counts as item level 0, %d behind level %d.",
+                worstLabel, worstLag, inputs.level)
+        else
+            what = string.format("%s lags level %d by %d (more than %d).",
+                worstLabel, inputs.level, worstLag, ns.GEAR_SLOT_LAG_MAX)
+        end
+        AddFlag(flags, order, worstLag, what)
+    end
+end
+
+local function CheckZone(inputs, flags, order, details)
+    local zone = inputs.zone
+    details.zone = zone
+
+    if type(zone) ~= "string" or zone == "" then
+        details.zoneNote = "zone unreadable - no zone verdict."
+        return
+    end
+
+    local entry = ns.ZONES and ns.ZONES[zone]
+
+    if entry == nil then
+        details.zoneNote = string.format("Unknown zone %q - no verdict.", zone)
+        return
+    end
+
+    if entry.safe then
+        details.zoneNote = string.format("%s is a safe capital - pass.", zone)
+        return
+    end
+
+    details.zoneMin = entry.min
+    details.zoneMax = entry.max
+
+    if inputs.level < entry.min then
+        AddFlag(flags, order, SEV_ZONE_BELOW + (entry.min - inputs.level), string.format(
+            "%s expects level %d-%d; level %d is below the minimum.",
+            zone, entry.min, entry.max, inputs.level))
+    elseif inputs.level <= entry.min + 1 then
+        AddFlag(flags, order, SEV_ZONE_THIN, string.format(
+            "%s expects level %d-%d; level %d has a thin %d-level margin.",
+            zone, entry.min, entry.max, inputs.level, inputs.level - entry.min))
+    else
+        details.zoneNote = string.format(
+            "%s expects level %d-%d; level %d is inside the range.",
+            zone, entry.min, entry.max, inputs.level)
+    end
+end
+
+local function CountCategory(bags, ids)
+    local total = 0
+    for _, id in ipairs(ids) do
+        total = total + (tonumber(bags and bags[id]) or 0)
+    end
+    return total
+end
+
+local function CheckConsumables(inputs, flags, order, details)
+    local lists = ns.CONSUMABLES or {}
+    local counts = {
+        potion = CountCategory(inputs.bags, lists.potion or {}),
+        bandage = CountCategory(inputs.bags, lists.bandage or {}),
+        food = CountCategory(inputs.bags, lists.food or {}),
+        water = CountCategory(inputs.bags, lists.water or {}),
+    }
+    details.consumables = counts
+
+    local needs = {
+        { key = "potion", label = "Health potions", minimum = ns.POTION_MIN },
+        { key = "bandage", label = "Bandages", minimum = ns.BANDAGE_MIN },
+        { key = "food", label = "Food", minimum = ns.FOOD_MIN },
+    }
+
+    local usesMana = inputs.class ~= nil
+        and ns.MANA_CLASSES
+        and ns.MANA_CLASSES[inputs.class] == true
+    if usesMana then
+        needs[#needs + 1] = { key = "water", label = "Water/drink", minimum = ns.WATER_MIN }
+    elseif inputs.class == nil then
+        details.waterSkipped = "class unknown"
+    else
+        details.waterSkipped = "not a mana class"
+    end
+
+    for _, need in ipairs(needs) do
+        local have = counts[need.key] or 0
+        if have < need.minimum then
+            AddFlag(flags, order, SEV_CONSUMABLE + (need.minimum - have), string.format(
+                "%s: %d (need %d or more).", need.label, have, need.minimum))
+        end
+    end
+end
+
+local function CheckTalents(inputs, flags, order, details)
+    details.unspent = inputs.unspent
+
+    if inputs.unspent == nil then
+        details.talentNote = "unspent points unreadable - no talent verdict."
+        return
+    end
+
+    if inputs.unspent > 0 then
+        AddFlag(flags, order, SEV_TALENT + inputs.unspent, string.format(
+            "Unspent talent points: %d - spend them; banked survival is wasted.",
+            inputs.unspent))
+    end
+end
+
+local function CheckDurability(inputs, flags, order, details)
+    local lowestPct, lowestSlot, broken = nil, nil, {}
+
+    for _, slot in ipairs(inputs.gearSlots or {}) do
+        local item = slot.item
+        if item
+            and type(item.durabilityMax) == "number"
+            and item.durabilityMax > 0
+            and type(item.durabilityCurrent) == "number"
+        then
+            local pct = item.durabilityCurrent / item.durabilityMax
+            if lowestPct == nil or pct < lowestPct then
+                lowestPct = pct
+                lowestSlot = slot.label
+            end
+            if item.durabilityCurrent <= 0 then
+                broken[#broken + 1] = slot.label
+            elseif pct < ns.DURABILITY_MIN_PCT then
+                AddFlag(flags, order, SEV_DURA_LOW + (1 - pct) * 100, string.format(
+                    "%s durability is at %d%% (below %d%%).",
+                    slot.label, math.floor(pct * 100),
+                    math.floor(ns.DURABILITY_MIN_PCT * 100)))
+            end
+        end
+    end
+
+    details.lowestDurabilitySlot = lowestSlot
+    details.lowestDurabilityPct = lowestPct
+
+    for _, slotLabel in ipairs(broken) do
+        AddFlag(flags, order, SEV_BROKEN, string.format(
+            "%s is broken (0 durability) - repair before continuing.", slotLabel))
+    end
+end
+
+function ns.Evaluate(inputs)
+    local flags, order, details = {}, { 0 }, {}
+
+    CheckGear(inputs, flags, order, details)
+    CheckZone(inputs, flags, order, details)
+    CheckConsumables(inputs, flags, order, details)
+    CheckTalents(inputs, flags, order, details)
+    CheckDurability(inputs, flags, order, details)
+
+    table.sort(flags, function(a, b)
+        if a.severity ~= b.severity then
+            return a.severity > b.severity
+        end
+        return a.index < b.index
+    end)
+
+    local verdict = "READY"
+    if #flags > 0 then
+        verdict = "FIX BEFORE CONTINUING"
+    end
+
+    return { verdict = verdict, flags = flags, details = details }
+end
