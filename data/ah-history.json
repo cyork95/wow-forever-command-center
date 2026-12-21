@@ -1,0 +1,1178 @@
+{
+ "source": "wowfah daily Americas auction house reports (https://wowfah.com)",
+ "metric": "Average price from the Top sellers in Americas table (items with 20+ units sold)",
+ "range": {
+  "start": "2026-11-15",
+  "end": "2026-12-20"
+ },
+ "updated": "2026-12-21",
+ "items": {
+  "Black Lotus": [
+   {
+    "date": "2026-11-15",
+    "avg_price_copper": 90401,
+    "units_sold": 399,
+    "gold_traded": 36070200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-17",
+    "avg_price_copper": 97036,
+    "units_sold": 745,
+    "gold_traded": 72292300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-20",
+    "avg_price_copper": 86652,
+    "units_sold": 1284,
+    "gold_traded": 111262400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-21",
+    "avg_price_copper": 87125,
+    "units_sold": 1384,
+    "gold_traded": 120581300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-23",
+    "avg_price_copper": 82179,
+    "units_sold": 1782,
+    "gold_traded": 146443700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-24",
+    "avg_price_copper": 85304,
+    "units_sold": 1749,
+    "gold_traded": 149197700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-25",
+    "avg_price_copper": 85985,
+    "units_sold": 2177,
+    "gold_traded": 187189600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-26",
+    "avg_price_copper": 84503,
+    "units_sold": 2536,
+    "gold_traded": 214301900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-27",
+    "avg_price_copper": 84369,
+    "units_sold": 2268,
+    "gold_traded": 191350600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-29",
+    "avg_price_copper": 91223,
+    "units_sold": 3784,
+    "gold_traded": 345189300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-30",
+    "avg_price_copper": 96513,
+    "units_sold": 3049,
+    "gold_traded": 294269300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-01",
+    "avg_price_copper": 117400,
+    "units_sold": 2366,
+    "gold_traded": 277980600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-02",
+    "avg_price_copper": 137000,
+    "units_sold": 3607,
+    "gold_traded": 494497700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-03",
+    "avg_price_copper": 141800,
+    "units_sold": 3155,
+    "gold_traded": 447670900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-04",
+    "avg_price_copper": 143200,
+    "units_sold": 3491,
+    "gold_traded": 500070200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-05",
+    "avg_price_copper": 136200,
+    "units_sold": 3593,
+    "gold_traded": 489660700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-06",
+    "avg_price_copper": 130600,
+    "units_sold": 4360,
+    "gold_traded": 569605100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-07",
+    "avg_price_copper": 138400,
+    "units_sold": 4521,
+    "gold_traded": 625956200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-08",
+    "avg_price_copper": 147500,
+    "units_sold": 3835,
+    "gold_traded": 565709900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-09",
+    "avg_price_copper": 140200,
+    "units_sold": 4325,
+    "gold_traded": 606465600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-10",
+    "avg_price_copper": 132400,
+    "units_sold": 5798,
+    "gold_traded": 767669000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-11",
+    "avg_price_copper": 128500,
+    "units_sold": 6980,
+    "gold_traded": 897305400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-12",
+    "avg_price_copper": 106900,
+    "units_sold": 8067,
+    "gold_traded": 862407100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-13",
+    "avg_price_copper": 119700,
+    "units_sold": 8539,
+    "gold_traded": 1022665900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-14",
+    "avg_price_copper": 136200,
+    "units_sold": 8141,
+    "gold_traded": 1108865600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-15",
+    "avg_price_copper": 151100,
+    "units_sold": 6706,
+    "gold_traded": 1013530600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-16",
+    "avg_price_copper": 149900,
+    "units_sold": 7293,
+    "gold_traded": 1093407000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-17",
+    "avg_price_copper": 157700,
+    "units_sold": 7424,
+    "gold_traded": 1171009000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-18",
+    "avg_price_copper": 98875,
+    "units_sold": 10830,
+    "gold_traded": 1070818300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-19",
+    "avg_price_copper": 86431,
+    "units_sold": 8958,
+    "gold_traded": 774257100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-20",
+    "avg_price_copper": 75275,
+    "units_sold": 10490,
+    "gold_traded": 789637800,
+    "source": "americas"
+   }
+  ],
+  "Flask of the Titans": [
+   {
+    "date": "2026-12-09",
+    "avg_price_copper": 403100,
+    "units_sold": 1415,
+    "gold_traded": 570472000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-10",
+    "avg_price_copper": 417600,
+    "units_sold": 1294,
+    "gold_traded": 540441400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-11",
+    "avg_price_copper": 418400,
+    "units_sold": 1283,
+    "gold_traded": 536810500,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-12",
+    "avg_price_copper": 290500,
+    "units_sold": 1590,
+    "gold_traded": 461928800,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-13",
+    "avg_price_copper": 295700,
+    "units_sold": 1550,
+    "gold_traded": 458352000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-14",
+    "avg_price_copper": 324200,
+    "units_sold": 1386,
+    "gold_traded": 449453500,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-15",
+    "avg_price_copper": 330900,
+    "units_sold": 1445,
+    "gold_traded": 478157600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-16",
+    "avg_price_copper": 319600,
+    "units_sold": 1386,
+    "gold_traded": 443018900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-17",
+    "avg_price_copper": 311800,
+    "units_sold": 1521,
+    "gold_traded": 474260600,
+    "source": "americas"
+   }
+  ],
+  "Flask of Supreme Power": [
+   {
+    "date": "2026-11-15",
+    "avg_price_copper": 415900,
+    "units_sold": 100,
+    "gold_traded": 41595100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-29",
+    "avg_price_copper": 225200,
+    "units_sold": 915,
+    "gold_traded": 206075500,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-01",
+    "avg_price_copper": 282600,
+    "units_sold": 869,
+    "gold_traded": 245634000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-02",
+    "avg_price_copper": 304400,
+    "units_sold": 884,
+    "gold_traded": 269160800,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-06",
+    "avg_price_copper": 290400,
+    "units_sold": 1333,
+    "gold_traded": 387130300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-07",
+    "avg_price_copper": 323500,
+    "units_sold": 1627,
+    "gold_traded": 526362800,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-08",
+    "avg_price_copper": 355900,
+    "units_sold": 1454,
+    "gold_traded": 517507000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-09",
+    "avg_price_copper": 371700,
+    "units_sold": 2114,
+    "gold_traded": 785903200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-10",
+    "avg_price_copper": 373000,
+    "units_sold": 2125,
+    "gold_traded": 792728000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-11",
+    "avg_price_copper": 376800,
+    "units_sold": 1713,
+    "gold_traded": 645595400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-12",
+    "avg_price_copper": 281400,
+    "units_sold": 2575,
+    "gold_traded": 724777100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-13",
+    "avg_price_copper": 313300,
+    "units_sold": 2742,
+    "gold_traded": 859329500,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-14",
+    "avg_price_copper": 348100,
+    "units_sold": 1899,
+    "gold_traded": 661213400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-15",
+    "avg_price_copper": 360100,
+    "units_sold": 2355,
+    "gold_traded": 848139600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-16",
+    "avg_price_copper": 352800,
+    "units_sold": 2027,
+    "gold_traded": 715192100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-17",
+    "avg_price_copper": 349600,
+    "units_sold": 2477,
+    "gold_traded": 865999400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-18",
+    "avg_price_copper": 243500,
+    "units_sold": 2537,
+    "gold_traded": 617796300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-19",
+    "avg_price_copper": 198700,
+    "units_sold": 2317,
+    "gold_traded": 460529900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-20",
+    "avg_price_copper": 176600,
+    "units_sold": 3269,
+    "gold_traded": 577370400,
+    "source": "americas"
+   }
+  ],
+  "Flask of Distilled Wisdom": [
+   {
+    "date": "2026-12-08",
+    "avg_price_copper": 367700,
+    "units_sold": 905,
+    "gold_traded": 332830300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-09",
+    "avg_price_copper": 393500,
+    "units_sold": 1508,
+    "gold_traded": 593432000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-10",
+    "avg_price_copper": 399200,
+    "units_sold": 1184,
+    "gold_traded": 472707400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-11",
+    "avg_price_copper": 404000,
+    "units_sold": 1447,
+    "gold_traded": 584647800,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-12",
+    "avg_price_copper": 290800,
+    "units_sold": 1660,
+    "gold_traded": 482862100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-13",
+    "avg_price_copper": 317600,
+    "units_sold": 1817,
+    "gold_traded": 577198300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-14",
+    "avg_price_copper": 350600,
+    "units_sold": 1341,
+    "gold_traded": 470209300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-15",
+    "avg_price_copper": 366100,
+    "units_sold": 1479,
+    "gold_traded": 541492200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-16",
+    "avg_price_copper": 360900,
+    "units_sold": 1196,
+    "gold_traded": 431747300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-17",
+    "avg_price_copper": 357600,
+    "units_sold": 1302,
+    "gold_traded": 465656600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-18",
+    "avg_price_copper": 253600,
+    "units_sold": 1829,
+    "gold_traded": 463880300,
+    "source": "americas"
+   }
+  ],
+  "Flask of Chromatic Resistance": [],
+  "Arcanite Bar": [
+   {
+    "date": "2026-11-15",
+    "avg_price_copper": 478600,
+    "units_sold": 192,
+    "gold_traded": 91900400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-16",
+    "avg_price_copper": 468100,
+    "units_sold": 472,
+    "gold_traded": 220978600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-17",
+    "avg_price_copper": 452400,
+    "units_sold": 617,
+    "gold_traded": 279186700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-18",
+    "avg_price_copper": 436300,
+    "units_sold": 762,
+    "gold_traded": 332486600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-19",
+    "avg_price_copper": 452100,
+    "units_sold": 852,
+    "gold_traded": 385209900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-20",
+    "avg_price_copper": 438700,
+    "units_sold": 926,
+    "gold_traded": 406327400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-21",
+    "avg_price_copper": 417400,
+    "units_sold": 1050,
+    "gold_traded": 438333600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-22",
+    "avg_price_copper": 423800,
+    "units_sold": 1335,
+    "gold_traded": 565785100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-23",
+    "avg_price_copper": 415800,
+    "units_sold": 1398,
+    "gold_traded": 581388300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-24",
+    "avg_price_copper": 391900,
+    "units_sold": 1375,
+    "gold_traded": 538889200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-25",
+    "avg_price_copper": 360200,
+    "units_sold": 1736,
+    "gold_traded": 625420400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-26",
+    "avg_price_copper": 344900,
+    "units_sold": 1692,
+    "gold_traded": 583640500,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-27",
+    "avg_price_copper": 331300,
+    "units_sold": 2437,
+    "gold_traded": 807493300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-28",
+    "avg_price_copper": 336400,
+    "units_sold": 2569,
+    "gold_traded": 864313300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-29",
+    "avg_price_copper": 344600,
+    "units_sold": 2805,
+    "gold_traded": 966747600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-30",
+    "avg_price_copper": 354000,
+    "units_sold": 2673,
+    "gold_traded": 946390400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-01",
+    "avg_price_copper": 349400,
+    "units_sold": 2517,
+    "gold_traded": 879562500,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-02",
+    "avg_price_copper": 341100,
+    "units_sold": 2954,
+    "gold_traded": 1007845200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-03",
+    "avg_price_copper": 347200,
+    "units_sold": 2991,
+    "gold_traded": 1038558200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-04",
+    "avg_price_copper": 336600,
+    "units_sold": 3355,
+    "gold_traded": 1129479500,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-05",
+    "avg_price_copper": 338300,
+    "units_sold": 3764,
+    "gold_traded": 1273718300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-06",
+    "avg_price_copper": 344200,
+    "units_sold": 3473,
+    "gold_traded": 1195568600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-07",
+    "avg_price_copper": 347300,
+    "units_sold": 3573,
+    "gold_traded": 1240934500,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-08",
+    "avg_price_copper": 333000,
+    "units_sold": 3350,
+    "gold_traded": 1115875300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-09",
+    "avg_price_copper": 314800,
+    "units_sold": 4031,
+    "gold_traded": 1269019700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-10",
+    "avg_price_copper": 283600,
+    "units_sold": 4295,
+    "gold_traded": 1218072300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-11",
+    "avg_price_copper": 264600,
+    "units_sold": 4762,
+    "gold_traded": 1260321600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-12",
+    "avg_price_copper": 262700,
+    "units_sold": 4675,
+    "gold_traded": 1228193400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-13",
+    "avg_price_copper": 269200,
+    "units_sold": 5301,
+    "gold_traded": 1427171600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-14",
+    "avg_price_copper": 267900,
+    "units_sold": 4458,
+    "gold_traded": 1194675800,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-15",
+    "avg_price_copper": 259400,
+    "units_sold": 3735,
+    "gold_traded": 969030500,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-16",
+    "avg_price_copper": 252300,
+    "units_sold": 5189,
+    "gold_traded": 1309451700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-17",
+    "avg_price_copper": 248400,
+    "units_sold": 5088,
+    "gold_traded": 1264219300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-18",
+    "avg_price_copper": 243300,
+    "units_sold": 4870,
+    "gold_traded": 1184947900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-19",
+    "avg_price_copper": 245000,
+    "units_sold": 5648,
+    "gold_traded": 1384001400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-20",
+    "avg_price_copper": 247400,
+    "units_sold": 5495,
+    "gold_traded": 1359588400,
+    "source": "americas"
+   }
+  ],
+  "Dreamfoil": [
+   {
+    "date": "2026-12-02",
+    "avg_price_copper": 3937,
+    "units_sold": 74172,
+    "gold_traded": 292019900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-03",
+    "avg_price_copper": 3805,
+    "units_sold": 77689,
+    "gold_traded": 295653100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-04",
+    "avg_price_copper": 3823,
+    "units_sold": 84762,
+    "gold_traded": 324062700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-05",
+    "avg_price_copper": 3798,
+    "units_sold": 78070,
+    "gold_traded": 296513600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-06",
+    "avg_price_copper": 3952,
+    "units_sold": 99485,
+    "gold_traded": 393226600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-07",
+    "avg_price_copper": 4660,
+    "units_sold": 109987,
+    "gold_traded": 512642300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-08",
+    "avg_price_copper": 5470,
+    "units_sold": 108300,
+    "gold_traded": 592462500,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-09",
+    "avg_price_copper": 6197,
+    "units_sold": 139247,
+    "gold_traded": 862926600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-10",
+    "avg_price_copper": 6493,
+    "units_sold": 117933,
+    "gold_traded": 765786700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-11",
+    "avg_price_copper": 6582,
+    "units_sold": 137192,
+    "gold_traded": 903125200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-12",
+    "avg_price_copper": 6202,
+    "units_sold": 138730,
+    "gold_traded": 860427100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-13",
+    "avg_price_copper": 7311,
+    "units_sold": 123841,
+    "gold_traded": 905506900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-14",
+    "avg_price_copper": 7773,
+    "units_sold": 110130,
+    "gold_traded": 856121400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-15",
+    "avg_price_copper": 8089,
+    "units_sold": 103980,
+    "gold_traded": 841142600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-16",
+    "avg_price_copper": 7758,
+    "units_sold": 110434,
+    "gold_traded": 856747300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-17",
+    "avg_price_copper": 7496,
+    "units_sold": 121664,
+    "gold_traded": 912031800,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-18",
+    "avg_price_copper": 4709,
+    "units_sold": 151540,
+    "gold_traded": 713655700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-19",
+    "avg_price_copper": 3967,
+    "units_sold": 141374,
+    "gold_traded": 560943500,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-20",
+    "avg_price_copper": 3751,
+    "units_sold": 189628,
+    "gold_traded": 711368000,
+    "source": "americas"
+   }
+  ],
+  "Icecap": [],
+  "Gromsblood": [
+   {
+    "date": "2026-12-09",
+    "avg_price_copper": 6852,
+    "units_sold": 80451,
+    "gold_traded": 551267400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-10",
+    "avg_price_copper": 7915,
+    "units_sold": 65706,
+    "gold_traded": 520128200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-11",
+    "avg_price_copper": 7905,
+    "units_sold": 66357,
+    "gold_traded": 524595700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-13",
+    "avg_price_copper": 6777,
+    "units_sold": 78072,
+    "gold_traded": 529112400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-14",
+    "avg_price_copper": 7308,
+    "units_sold": 65394,
+    "gold_traded": 477946400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-15",
+    "avg_price_copper": 7169,
+    "units_sold": 67469,
+    "gold_traded": 483692400,
+    "source": "americas"
+   }
+  ],
+  "Mountain Silverbell": [],
+  "Mooncloth": [
+   {
+    "date": "2026-11-18",
+    "avg_price_copper": 346100,
+    "units_sold": 335,
+    "gold_traded": 115969200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-19",
+    "avg_price_copper": 438800,
+    "units_sold": 409,
+    "gold_traded": 179484000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-20",
+    "avg_price_copper": 458100,
+    "units_sold": 501,
+    "gold_traded": 229541600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-21",
+    "avg_price_copper": 497000,
+    "units_sold": 526,
+    "gold_traded": 261440800,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-22",
+    "avg_price_copper": 538200,
+    "units_sold": 592,
+    "gold_traded": 318649800,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-23",
+    "avg_price_copper": 565300,
+    "units_sold": 596,
+    "gold_traded": 336937900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-24",
+    "avg_price_copper": 552200,
+    "units_sold": 794,
+    "gold_traded": 438465400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-25",
+    "avg_price_copper": 538000,
+    "units_sold": 1020,
+    "gold_traded": 548815100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-26",
+    "avg_price_copper": 551500,
+    "units_sold": 977,
+    "gold_traded": 538875900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-27",
+    "avg_price_copper": 553700,
+    "units_sold": 1170,
+    "gold_traded": 647853300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-28",
+    "avg_price_copper": 560700,
+    "units_sold": 1263,
+    "gold_traded": 708179200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-29",
+    "avg_price_copper": 606800,
+    "units_sold": 1238,
+    "gold_traded": 751226600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-11-30",
+    "avg_price_copper": 596400,
+    "units_sold": 1312,
+    "gold_traded": 782534200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-01",
+    "avg_price_copper": 606900,
+    "units_sold": 1209,
+    "gold_traded": 733755100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-02",
+    "avg_price_copper": 606700,
+    "units_sold": 1695,
+    "gold_traded": 1028366200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-03",
+    "avg_price_copper": 603100,
+    "units_sold": 1384,
+    "gold_traded": 834713000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-04",
+    "avg_price_copper": 573100,
+    "units_sold": 1717,
+    "gold_traded": 984136300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-05",
+    "avg_price_copper": 586800,
+    "units_sold": 1950,
+    "gold_traded": 1144338300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-06",
+    "avg_price_copper": 609200,
+    "units_sold": 1888,
+    "gold_traded": 1150268300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-07",
+    "avg_price_copper": 594200,
+    "units_sold": 1609,
+    "gold_traded": 956184000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-08",
+    "avg_price_copper": 549100,
+    "units_sold": 1776,
+    "gold_traded": 975373400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-09",
+    "avg_price_copper": 515700,
+    "units_sold": 2004,
+    "gold_traded": 1033575400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-10",
+    "avg_price_copper": 453200,
+    "units_sold": 2363,
+    "gold_traded": 1070977700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-11",
+    "avg_price_copper": 430300,
+    "units_sold": 2722,
+    "gold_traded": 1171484800,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-12",
+    "avg_price_copper": 442200,
+    "units_sold": 2830,
+    "gold_traded": 1251490500,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-13",
+    "avg_price_copper": 481000,
+    "units_sold": 2424,
+    "gold_traded": 1166135600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-14",
+    "avg_price_copper": 472100,
+    "units_sold": 2209,
+    "gold_traded": 1042899000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-15",
+    "avg_price_copper": 446000,
+    "units_sold": 2626,
+    "gold_traded": 1171372700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-16",
+    "avg_price_copper": 434500,
+    "units_sold": 2635,
+    "gold_traded": 1145147800,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-17",
+    "avg_price_copper": 432100,
+    "units_sold": 2531,
+    "gold_traded": 1093808400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-18",
+    "avg_price_copper": 419300,
+    "units_sold": 3133,
+    "gold_traded": 1313970300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-19",
+    "avg_price_copper": 415800,
+    "units_sold": 3388,
+    "gold_traded": 1408755900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-20",
+    "avg_price_copper": 421400,
+    "units_sold": 3110,
+    "gold_traded": 1310639600,
+    "source": "americas"
+   }
+  ]
+ }
+}
