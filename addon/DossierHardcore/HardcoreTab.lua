@@ -6,6 +6,7 @@ local _, ns = ...
 -- degrades to a plainer page, never an error.
 ns.HARDCORE_TAB_ID = "hardcore"
 ns.ART_EMBLEM = "Interface\\AddOns\\DossierHardcore\\Textures\\emblem-hardcore.tga"
+ns.ART_WATERMARK = "Interface\\AddOns\\DossierHardcore\\Textures\\watermark-hardcore.tga"
 
 ns.tabPages = ns.tabPages or {}
 
@@ -141,6 +142,19 @@ end
 function ns:BuildTabPage(page)
     local theme = CoreTheme()
     local ui = { rows = {} }
+
+    -- Pressed-in background motif, drawn first so it stays behind the
+    -- content. Renders only when the art file loads; a missing file stays
+    -- hidden with no error, mirroring Core's watermark slot.
+    ui.watermark = nil
+    if theme ~= nil and type(theme.TryLoadTexture) == "function" then
+        local ok, watermark = pcall(theme.TryLoadTexture, page, self.ART_WATERMARK, 256, 256)
+        if ok and watermark ~= nil then
+            pcall(watermark.ClearAllPoints, watermark)
+            pcall(watermark.SetPoint, watermark, "CENTER", page, "CENTER", 0, -40)
+            ui.watermark = watermark
+        end
+    end
 
     local emblem = nil
     if theme ~= nil and type(theme.TryLoadTexture) == "function" then
