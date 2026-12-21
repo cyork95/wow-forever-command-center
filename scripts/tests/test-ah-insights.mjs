@@ -76,7 +76,7 @@ assert(!/googleapis|cdn\.|unpkg|chart\.js/i.test(source), "insights script uses 
 const context = vm.createContext({ document: { createElement: () => ({}) }, console });
 const stripped = source.replace(/\nmain\(\);\s*$/, "");
 assert(stripped !== source, "main() auto-run stripped for vm load");
-vm.runInContext(`${stripped}\nthis.__ah = { formatCopper, segments, bucketize, dailyWindow, sevenDayChange };`, context, { filename: "ah-insights.js" });
+vm.runInContext(`${stripped}\nthis.__ah = { formatCopper, segments, bucketize, dailyWindow, sevenDayChange, yTicks, niceStep };`, context, { filename: "ah-insights.js" });
 const ah = vm.runInContext("__ah", context);
 assert(ah.formatCopper(247400) === "24g 74s", "copper formats gold and silver");
 assert(ah.formatCopper(3751) === "37s 51c", "copper formats silver and copper");
@@ -101,6 +101,14 @@ const buckets = ah.bucketize([
 assert(buckets.length === 2 && buckets[0].value === 150 && buckets[1].value === 400,
   "weekly view averages each calendar week");
 assert(ah.sevenDayChange(solid) === null, "7-day change stays blank without a week of history");
+const axis = ah.yTicks(70000, 160000);
+assert(axis.length >= 3 && axis.length <= 6, `axis carries a readable handful of ticks (got ${axis.length})`);
+const axisGold = axis.map((t) => parseFloat(t.label));
+assert(axisGold.every((v, i) => i === 0 || v > axisGold[i - 1]), "axis labels read in order");
+const gaps = axisGold.slice(1).map((v, i) => v - axisGold[i]);
+assert(gaps.every((g) => Math.abs(g - gaps[0]) < 1e-9), "axis ticks stay evenly spaced");
+assert(axis.every((t) => /^\d+\.\d+g$/.test(t.label)), "axis labels use compact decimal gold");
+assert(ah.niceStep(9) === 2 && ah.niceStep(0.9) === 0.2, "axis steps snap to round values");
 
 if (failures) {
   console.error(`FAIL test-ah-insights (${failures} assertions)`);
