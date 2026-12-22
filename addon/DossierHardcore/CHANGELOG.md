@@ -1,5 +1,10 @@
 # Dossier Hardcore Changelog
 
+## 2.1.1
+
+- Section list renders its labels: group headers CHECK and SURVIVAL, rows Survival Check, Records, Survival Guide, Prompt Builder. The paint wrote through native button text, which has no visible sink on the client's buttons; it now writes the label FontString child, the way Core paints its own rail.
+- Nothing else changes: panels, switching, the builder, the check, the export, and the settings work exactly as 2.1.0.
+
 ## 2.1.0
 
 - Section navigation: the Hardcore page is now two collapsible groups (Check, Survival) with four sections - Survival Check, Records, Survival Guide, Prompt Builder - one visible at a time. Records holds all four bands (Fallen, close calls, Long Life, ledger), and the guide gets the full page at last (no more fixed-height slot). The old single-page render still works underneath.

@@ -220,8 +220,20 @@ local function PaintNavRow(row, label, selected)
     if row == nil then
         return
     end
-    if type(row.SetText) == "function" then
-        pcall(row.SetText, row, (selected and "> " or "") .. label)
+    local text = (selected and "> " or "") .. label
+    if type(row) == "table" and row.label ~= nil
+        and type(row.label.SetText) == "function"
+    then
+        -- Theme buttons: the visible sink is the label FontString
+        -- child (Core paints its own rail headers the same way).
+        -- Native Button:SetText has no registered font string to act
+        -- on, so it leaves the visible label untouched: borders with
+        -- no text, exactly the 2.1 client symptom.
+        pcall(row.label.SetText, row.label, text)
+    elseif type(row.SetLabel) == "function" then
+        pcall(row.SetLabel, row, text)
+    elseif type(row.SetText) == "function" then
+        pcall(row.SetText, row, text)
     end
     if type(row.SetSelected) == "function" then
         pcall(row.SetSelected, row, selected == true)

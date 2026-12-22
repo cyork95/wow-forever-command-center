@@ -303,6 +303,131 @@ function ns.RunSelftest()
 
             say(switchOk, "every section button selects and shows only its panel")
             ns:SelectHardcoreSection("check")
+
+            -- Rendered state (2.1.1): the visible label of every group
+            -- header and section row, and one line per section proving
+            -- that selecting it shows exactly its panel. The client
+            -- reads the label FontString child (real Theme buttons);
+            -- harness stubs carry no label child, so those lines skip
+            -- there - the harness faithful-button block is the proof
+            -- on that side. Panel lines pass on 2.1.0 too: they pin
+            -- the behavior as guards, not as proof.
+            local navPage = nil
+
+            if type(ns.tabPages) == "table" then
+                for page in pairs(ns.tabPages) do
+                    if type(page) == "table" and page.HardcoreUI == navUi then
+                        navPage = page
+                        break
+                    end
+                end
+            end
+
+            local pageShown = true
+
+            if type(navPage) == "table" and type(navPage.IsShown) == "function" then
+                local ok, value = pcall(navPage.IsShown, navPage)
+                pageShown = ok and value == true
+            end
+
+            local function clickWidget(widget)
+                if type(widget) ~= "table" then
+                    return false
+                end
+
+                if type(widget.Click) == "function" then
+                    return pcall(widget.Click, widget) == true
+                end
+
+                if type(widget.GetScript) == "function" then
+                    local ok, fn = pcall(widget.GetScript, widget, "OnMouseUp")
+                    if ok and type(fn) == "function" then
+                        return pcall(fn) == true
+                    end
+                end
+
+                return false
+            end
+
+            local function visibleText(widget)
+                if type(widget) ~= "table" then
+                    return nil, false
+                end
+
+                if type(widget.label) == "table" and type(widget.label.GetText) == "function" then
+                    local ok, text = pcall(widget.label.GetText, widget.label)
+                    if ok then
+                        return text, true
+                    end
+                end
+
+                return nil, false
+            end
+
+            for _, group in ipairs(ns.HARDCORE_SECTION_GROUPS or {}) do
+                if type(group) == "table" and type(group.id) == "string" then
+                    local header = navUi.navGroupButtons and navUi.navGroupButtons[group.id] or nil
+                    local text, readable = visibleText(header)
+
+                    if not readable then
+                        lines[#lines + 1] = "row labels skipped here - no label child (client proves this block)"
+                    else
+                        local openText = "- " .. string.upper(tostring(group.title or group.id))
+                        if text ~= openText and clickWidget(header) then
+                            text = visibleText(header)
+                        end
+                        say(text == openText, "group header reads " .. openText)
+                    end
+                end
+            end
+
+            for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do
+                local spec = (type(ns.HARDCORE_SECTIONS) == "table" and ns.HARDCORE_SECTIONS[sectionId]) or {}
+                local want = tostring(spec.title or sectionId)
+                local button = navUi.navSectionButtons and navUi.navSectionButtons[sectionId] or nil
+                local clicked = clickWidget(button)
+
+                local text, readable = visibleText(button)
+                local wantSelected = "> " .. want
+
+                if not readable then
+                    lines[#lines + 1] = "row label skipped for " .. tostring(sectionId)
+                        .. " - no label child (client proves this block)"
+                else
+                    say(clicked and text == wantSelected,
+                        "row label reads " .. wantSelected .. " (got " .. tostring(text) .. ")")
+                end
+
+                if pageShown then
+                    local shownCount, shownWhich = 0, nil
+
+                    for id, panel in pairs(navUi.sectionPanels) do
+                        local shown = false
+
+                        if type(panel) == "table" then
+                            if type(panel.IsShown) == "function" then
+                                local ok, value = pcall(panel.IsShown, panel)
+                                shown = ok and value == true
+                            else
+                                shown = panel._hidden ~= true
+                            end
+                        end
+
+                        if shown then
+                            shownCount = shownCount + 1
+                            shownWhich = id
+                        end
+                    end
+
+                    say(clicked and shownCount == 1 and shownWhich == sectionId,
+                        "selecting " .. tostring(sectionId) .. " shows only its panel")
+                else
+                    lines[#lines + 1] = "panel check skipped for " .. tostring(sectionId)
+                        .. " - tab not open (open the Hardcore tab and re-run)"
+                end
+            end
+
+            ns:SelectHardcoreSection("check")
         end
     end
 

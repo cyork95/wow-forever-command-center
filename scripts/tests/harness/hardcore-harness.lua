@@ -193,7 +193,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.1.0",
+        "Dossier Hardcore 2.1.1",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -571,8 +571,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.1.0", 1, true) ~= nil,
-    "export window titles the 2.1.0 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.1.1", 1, true) ~= nil,
+    "export window titles the 2.1.1 version")
 
 -- 16c. The 2.0 prompt builder: five type buttons in order, question box,
 -- prompt output, and Copy prompt through the export window.
@@ -939,6 +939,69 @@ do
     _G.Dossier = fakeDossier
     say(NS:TryRegisterVariant() == false, "duplicate registration falls back to 1.0 UX")
     say(NS.registered == false, "duplicate keeps the interim UX")
+end
+
+-- 16h. (2.1.1) Client-faithful buttons: real Theme buttons expose the
+-- label through the label FontString child, and native SetText has no
+-- visible sink - so the stub's storing SetText is swapped for a
+-- faithful double with none. Pre-fix paint misses the child, so
+-- these label lines fail on 2.1.0; panel lines pass on both and pin
+-- the switching behavior as guards.
+do
+    local savedCreateButton = fakeTheme.CreateButton
+    fakeTheme.CreateButton = function(parent, label, width, height, style, handler)
+        local text = stubWidget()
+        local b = stubWidget()
+        b.label = text
+        b.SetLabel = function(self, value)
+            text._text = tostring(value or "")
+        end
+        b.IsObjectType = function(self, objectType)
+            return objectType == "Button"
+        end
+        b.Click = function(self)
+            if self._handler ~= nil then
+                self._handler()
+            end
+        end
+        b._handler = handler
+        return b
+    end
+    NS:SelectHardcoreSection("check")
+    local fakePage3 = stubWidget()
+    registeredSpec.buildPage(fakePage3)
+    local ui3 = fakePage3.HardcoreUI
+    local function childText(widget)
+        if type(widget) ~= "table" then
+            return nil
+        end
+        if type(widget.label) == "table" then
+            return widget.label._text
+        end
+        return nil
+    end
+    say(childText(ui3.navGroupButtons.check) == "- CHECK", "faithful group header reads CHECK")
+    say(childText(ui3.navGroupButtons.survival) == "- SURVIVAL", "faithful group header reads SURVIVAL")
+    say(childText(ui3.navSectionButtons.check) == "> Survival Check",
+        "faithful check row reads selected")
+    say(childText(ui3.navSectionButtons.records) == "Records", "faithful records row reads plain")
+    say(childText(ui3.navSectionButtons.guide) == "Survival Guide", "faithful guide row reads plain")
+    say(childText(ui3.navSectionButtons.builder) == "Prompt Builder", "faithful builder row reads plain")
+    ui3.navSectionButtons.records:Click()
+    say(NS._hardcoreSection == "records", "faithful row click switches section")
+    say(childText(ui3.navSectionButtons.records) == "> Records", "faithful row repaints selected")
+    say(childText(ui3.navSectionButtons.check) == "Survival Check", "faithful row repaints plain")
+    local shown = 0
+    local which = nil
+    for id, panel in pairs(ui3.sectionPanels or {}) do
+        if type(panel) == "table" and panel._hidden ~= true then
+            shown = shown + 1
+            which = id
+        end
+    end
+    say(shown == 1 and which == "records", "faithful click shows only its panel")
+    NS:SelectHardcoreSection("check")
+    fakeTheme.CreateButton = savedCreateButton
 end
 
 print("passed: " .. tostring(passed))

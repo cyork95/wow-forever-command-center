@@ -1,6 +1,6 @@
 local addonName, ns = ...
 
-ns.VERSION = "2.1.0"
+ns.VERSION = "2.1.1"
 ns.QUESTION = "Am I in a good state to keep going with Hardcore, or do I need to fix something?"
 ns.disabled = false
 ns.registered = false
