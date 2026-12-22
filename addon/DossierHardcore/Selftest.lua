@@ -225,71 +225,294 @@ function ns.RunSelftest()
 
     say(promptOk, "prompt builder assembles all five types")
 
-    -- Layout (2.0.1): with the Hardcore tab built, the Guide region's
-    -- bottom edge must sit at or above the page's bottom edge. Measured
-    -- through the shared anchor-walk (real heights in the client, so the
-    -- number is pixels on screen). Reports margin or overflow in px.
-    -- Skips honestly where no live geometry exists. Old code has no
-    -- guide region: the last guide line stands in, which is exactly the
-    -- widget that poured past the frame.
+    -- Nav (2.1): four section pages, exactly one visible. Clicking each
+    -- stored section button selects it and shows only its panel.
+    -- Skips honestly when the tab was never built.
     do
-        local target = nil
+        local navUi = nil
+
+        if type(ns.tabPages) == "table" then
+            for page in pairs(ns.tabPages) do
+                if type(page) == "table" and type(page.HardcoreUI) == "table" then
+                    navUi = page.HardcoreUI
+                    break
+                end
+            end
+        end
+
+        if navUi == nil or type(navUi.sectionPanels) ~= "table" then
+            lines[#lines + 1] = "section nav skipped - tab never built (open the Hardcore tab and re-run)"
+        else
+            local panelCount = 0
+
+            for _ in pairs(navUi.sectionPanels) do
+                panelCount = panelCount + 1
+            end
+
+            say(panelCount == 4, "four section pages exist")
+
+            local function visiblePanels()
+                local count, which = 0, nil
+
+                for id, panel in pairs(navUi.sectionPanels) do
+                    local shown = false
+
+                    if type(panel) == "table" then
+                        if type(panel.IsShown) == "function" then
+                            local ok, value = pcall(panel.IsShown, panel)
+                            shown = ok and value == true
+                        else
+                            shown = panel._hidden ~= true
+                        end
+                    end
+
+                    if shown then
+                        count = count + 1
+                        which = id
+                    end
+                end
+
+                return count, which
+            end
+
+            local startCount = visiblePanels()
+            say(startCount == 1, "exactly one section panel shows")
+
+            local switchOk = true
+
+            for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do
+                local button = navUi.navSectionButtons and navUi.navSectionButtons[sectionId] or nil
+                local clicked = false
+
+                if type(button) == "table" and type(button.Click) == "function" then
+                    local ok = pcall(button.Click, button)
+                    clicked = ok == true
+                elseif type(button) == "table" and type(button.GetScript) == "function" then
+                    local ok, fn = pcall(button.GetScript, button, "OnMouseUp")
+                    if ok and type(fn) == "function" then
+                        clicked = pcall(fn) == true
+                    end
+                end
+
+                local count, which = visiblePanels()
+
+                if not clicked or ns._hardcoreSection ~= sectionId or count ~= 1 or which ~= sectionId then
+                    switchOk = false
+                end
+            end
+
+            say(switchOk, "every section button selects and shows only its panel")
+            ns:SelectHardcoreSection("check")
+        end
+    end
+
+    -- B1 (2.1): one line per builder type. Clicking the stored type
+    -- button assembles that type; the line quotes the output's
+    -- character count (over 0) and the current character's name.
+    -- On a 5.1 client the loop variable used to be shared, so every
+    -- button assembled next_session instead.
+    do
+        local typeUi = nil
+
+        if type(ns.tabPages) == "table" then
+            for page in pairs(ns.tabPages) do
+                if type(page) == "table" and type(page.HardcoreUI) == "table" then
+                    typeUi = page.HardcoreUI
+                    break
+                end
+            end
+        end
+
+        if typeUi == nil or type(typeUi.typeButtons) ~= "table" or type(typeUi.builderOutput) ~= "table" then
+            lines[#lines + 1] = "builder buttons skipped - tab never built (open the Hardcore tab and re-run)"
+        else
+            local liveName = nil
+            if type(ns.CollectInputs) == "function" then
+                local okIn, liveInputs = pcall(ns.CollectInputs)
+                if okIn and type(liveInputs) == "table" then
+                    liveName = liveInputs.name
+                end
+            end
+
+            local markers = {
+                level_route = "safest way",
+                gear_survival = "put me at risk",
+                nearly_died = "What nearly killed me",
+                next_session = "Plan my next session",
+            }
+
+            for _, typeId in ipairs(ns.PROMPT_TYPE_ORDER or {}) do
+                local button = typeUi.typeButtons[typeId]
+                local text = nil
+
+                if type(button) == "table" and type(button.Click) == "function" then
+                    pcall(button.Click, button)
+
+                    if type(typeUi.builderOutput.GetText) == "function" then
+                        local ok, value = pcall(typeUi.builderOutput.GetText, typeUi.builderOutput)
+                        if ok and type(value) == "string" then
+                            text = value
+                        end
+                    end
+                end
+
+                local count = (type(text) == "string") and #text or 0
+                local good = count > 0
+
+                if good and typeId == "keep_going" then
+                    good = text:find("Verdict:", 1, true) ~= nil
+                    for _, other in pairs(markers) do
+                        if text:find(other, 1, true) ~= nil then
+                            good = false
+                        end
+                    end
+                elseif good then
+                    local marker = markers[typeId]
+                    if marker == nil or text:find(marker, 1, true) == nil then
+                        good = false
+                    end
+                end
+
+                local nameShown = "no name read"
+                if type(liveName) == "string" and liveName ~= "" then
+                    nameShown = liveName
+                    if good then
+                        good = text:find(liveName, 1, true) ~= nil
+                    end
+                end
+
+                say(good, "builder fills " .. tostring(typeId) .. ": "
+                    .. tostring(count) .. " chars for " .. tostring(nameShown))
+            end
+        end
+    end
+
+    -- V1 (2.1): the parent zone resolves a subzone-named zone text; an
+    -- unmapped parent keeps the unknown note; the subzone never feeds a
+    -- lookup and never promotes a threat.
+    do
+        local function zoneBase(over)
+            local slots = {}
+            for _, label in ipairs({ "Head", "Neck", "Shoulder", "Back", "Chest", "Wrist", "Hands",
+                "Waist", "Legs", "Feet", "Finger 1", "Finger 2", "Trinket 1", "Trinket 2", "Main Hand", "Off Hand" }) do
+                slots[#slots + 1] = { label = label,
+                    item = { itemLevel = 28, equipLoc = "INVTYPE_WEAPON", durabilityCurrent = 100, durabilityMax = 100 } }
+            end
+            local t = { name = "T", realm = "R", level = 28, class = "Hunter", timestamp = "t",
+                gearSlots = slots, zone = "Redridge Mountains",
+                bags = { [929] = 5, [1251] = 8, [4540] = 10, [15954] = 6 }, unspent = 0 }
+            for k, v in pairs(over or {}) do
+                t[k] = v
+            end
+            return t
+        end
+
+        local resolved = ns.Evaluate(zoneBase({ zone = "Lakeshire Inn", parentZone = "Redridge Mountains", subzone = "Lakeshire Inn" }))
+        say(resolved.verdict == "READY" and resolved.details.zone == "Redridge Mountains"
+            and (resolved.details.zoneNote == nil or resolved.details.zoneNote:find("Unknown", 1, true) == nil),
+            "parent zone resolves the inn")
+
+        local badParent = ns.Evaluate(zoneBase({ zone = "The Twilight Zone", parentZone = "Azeroth" }))
+        say(badParent.details.zoneNote ~= nil
+            and badParent.details.zoneNote:find("Unknown zone", 1, true) ~= nil
+            and badParent.verdict == "READY",
+            "unmapped parent keeps the unknown note, never a flag")
+
+        local withSub = ns.Evaluate(zoneBase({ unspent = 3, zone = "Lakeshire Inn", parentZone = "Redridge Mountains", subzone = "Lakeshire Inn" }))
+        local withoutSub = ns.Evaluate(zoneBase({ unspent = 3, zone = "Lakeshire Inn", parentZone = "Redridge Mountains" }))
+        say(withSub.verdict == withoutSub.verdict
+            and #withSub.flags == #withoutSub.flags
+            and withSub.flags[1].text == withoutSub.flags[1].text,
+            "subzone never promotes a threat")
+    end
+
+    -- V2 (2.1): unspent talent points resolve in tiers. The client API
+    -- answers first when present; else earned-minus-spent derives it
+    -- from Dossier's per-tab points; else the honest generic line.
+    do
+        if type(ns.ResolveUnspentTalentPoints) ~= "function" then
+            say(false, "unspent resolver missing")
+        else
+            local apiPresent = type(GetUnspentTalentPoints) == "function"
+            local apiValue = nil
+            if apiPresent then
+                local ok, value = pcall(GetUnspentTalentPoints)
+                if ok then
+                    apiValue = tonumber(value)
+                end
+            end
+
+            local trees = { trees = { { points = 5 }, { points = 5 }, { points = 2 } } }
+            local value, source = ns.ResolveUnspentTalentPoints(24, trees)
+            if apiPresent and apiValue ~= nil then
+                say(value == apiValue and source == "client", "client API answers first when present")
+            else
+                say(value == 3 and source == "derived", "earned-minus-spent derives 3 without the API")
+            end
+
+            local emptyValue, emptySource = ns.ResolveUnspentTalentPoints(24, { trees = {} })
+            if apiPresent and apiValue ~= nil then
+                say(emptyValue == apiValue and emptySource == "client", "empty trees still defer to the client API")
+            else
+                say(emptyValue == nil and emptySource == "unreadable", "empty trees stay unreadable without the API")
+            end
+        end
+
+        local searched = nil
+        if type(ns.SearchTalentPointAPIs) == "function" then
+            local ok, list = pcall(ns.SearchTalentPointAPIs)
+            if ok and type(list) == "table" then
+                searched = list
+            end
+        end
+        local apiPresentNow = type(GetUnspentTalentPoints) == "function"
+        local namesApi = false
+        if type(searched) == "table" then
+            for _, name in ipairs(searched) do
+                if name == "GetUnspentTalentPoints" then
+                    namesApi = true
+                end
+            end
+        end
+        say(type(searched) == "table" and namesApi == apiPresentNow,
+            "talent API search quotes " .. tostring(searched and #searched or 0) .. " candidate(s)")
+    end
+
+    -- Layout (2.1): with the Hardcore tab built, the guide owns the
+    -- full page - no fixed-height slot remains, and every raw line
+    -- renders a widget. Overflow rides the page-level scroll, so no
+    -- frame fit is measured here. Skips honestly when the tab was
+    -- never built. Old code keeps the fixed 110px region instead.
+    do
+        local layoutUi = nil
 
         if type(ns.tabPages) == "table" then
             for page in pairs(ns.tabPages) do
                 if type(page) == "table"
                     and type(page.HardcoreUI) == "table"
                 then
-                    target = page
+                    layoutUi = page.HardcoreUI
                     break
                 end
             end
         end
 
-        if target == nil then
+        if layoutUi == nil then
             lines[#lines + 1] = "layout check skipped - tab never built (open the Hardcore tab and re-run)"
         else
-            local ui = target.HardcoreUI
-            local region = ui.guideScroll
+            say(layoutUi.guideScroll == nil, "no fixed-height guide slot remains")
 
-            if region == nil
-                and type(ui.guideWidgets) == "table"
-                and #ui.guideWidgets > 0
-            then
-                region = ui.guideWidgets[#ui.guideWidgets]
-            end
-
-            local pageH = nil
-
-            if type(target.GetHeight) == "function" then
-                local ok, height = pcall(target.GetHeight, target)
-
-                if ok and tonumber(height) ~= nil and tonumber(height) > 0 then
-                    pageH = tonumber(height)
+            local rawCount = (type(layoutUi.guideRaw) == "table") and #layoutUi.guideRaw or 0
+            local widgetCount = 0
+            if type(layoutUi.guideWidgets) == "table" then
+                for _, widget in ipairs(layoutUi.guideWidgets) do
+                    if widget ~= nil then
+                        widgetCount = widgetCount + 1
+                    end
                 end
             end
-
-            local bottom = nil
-
-            if region ~= nil and type(ns.BottomOffset) == "function" then
-                local ok, offset = pcall(ns.BottomOffset, region, target)
-
-                if ok and tonumber(offset) ~= nil then
-                    bottom = tonumber(offset)
-                end
-            end
-
-            if bottom ~= nil and pageH ~= nil then
-                local margin = math.floor(pageH - bottom)
-
-                if margin >= 0 then
-                    say(true, "guide region inside frame (" .. tostring(margin) .. "px margin)")
-                else
-                    say(false, "guide region past frame edge (" .. tostring(-margin) .. "px overflow)")
-                end
-            else
-                lines[#lines + 1] = "layout check skipped - no live geometry in this environment"
-            end
+            say(rawCount > 0 and widgetCount == rawCount,
+                "guide renders every line on the full page (" .. tostring(widgetCount) .. "/" .. tostring(rawCount) .. ")")
         end
     end
 

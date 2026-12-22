@@ -193,7 +193,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.0.1",
+        "Dossier Hardcore 2.1.0",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -321,6 +321,14 @@ local function stubWidget(extra)
         self._hooks = self._hooks or {}
         self._hooks[ev] = fn
     end
+    -- Every client widget has SetScript; the text stub was missing it.
+    w.SetScript = function(self, ev, fn)
+        self._scripts = self._scripts or {}
+        self._scripts[ev] = fn
+    end
+    w.GetScript = function(self, ev)
+        return self._scripts ~= nil and self._scripts[ev] or nil
+    end
     w.IsVisible = function()
         return true
     end
@@ -405,6 +413,11 @@ local fakeSlots = {
     { slot = "Main Hand", item = { itemLevel = 22, equipLoc = "INVTYPE_WEAPON", durabilityCurrent = 100, durabilityMax = 100 } },
 }
 
+-- Controllable collector routes for the 2.1 data fixes. Both default to
+-- "no data", which preserves every pre-2.1 fixture exactly.
+fakeLocationParent = nil
+fakeTalentTrees = {}
+
 local fakeDossier = {
     PLATFORM_API = 1,
     RegisterVariant = function(self, spec)
@@ -434,6 +447,16 @@ local fakeDossier = {
         if name == "Data.CharacterStats" then
             return { Identity = function()
                 return { name = "Hardcorin", realm = "Forever", level = 24, class = "Hunter" }
+            end }
+        end
+        if name == "Data.Location" then
+            return { Collect = function()
+                return { parentMap = fakeLocationParent }
+            end }
+        end
+        if name == "Data.Talents" then
+            return { Collect = function()
+                return { trees = fakeTalentTrees }
             end }
         end
         return nil
@@ -519,7 +542,8 @@ say(string.find(tostring(ui.rows.gear._text), "1.0", 1, true) ~= nil,
 
 -- 16. Run + Export buttons use the real paths. The 2.0 prompt builder
 -- adds five type buttons, Update prompt, and Copy prompt after them.
-say(#createdButtons == 9, "tab wires Run check and Export the answer")
+-- 2.1 appends the section nav (two group headers, four section rows).
+say(#createdButtons == 15, "tab wires Run check and Export the answer")
 
 -- 16b. The 1.1.1 button fix: fixed-size buttons take TOPLEFT only, so
 -- they keep their CreateButton widths (140 / 160) instead of stretching
@@ -547,8 +571,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.0.1", 1, true) ~= nil,
-    "export window titles the 2.0.0 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.1.0", 1, true) ~= nil,
+    "export window titles the 2.1.0 version")
 
 -- 16c. The 2.0 prompt builder: five type buttons in order, question box,
 -- prompt output, and Copy prompt through the export window.
@@ -617,31 +641,236 @@ say(string.find(tostring(ui.builderOutput._text), "is STV safe at 32?", 1, true)
     "Update prompt rebuilds from the entry box")
 createdButtons[9]:Click()
 
--- 16d. (2.0.1) Bounded layout: page-level scroll, a fixed-height guide
--- region, and no watermark under the text.
+-- 16d. (2.1) Full-page guide: page-level scroll, no fixed-height
+-- guide slot, every raw line rendered, and no watermark under text.
 say(ui.pageScroll ~= nil and ui.pageContent ~= nil, "tab content rides a page-level scroll")
 say(ui.watermark == nil, "watermark stays off the tab body")
-say(ui.guideScroll ~= nil, "guide lives in a bounded region")
-say(ui.guideScroll ~= nil and ui.guideScroll._h == 110, "guide region is fixed at 110px")
-say(ui.guideScroll ~= nil and ui.guideScroll._template == nil, "guide region has no slider template")
-say(ui.guideScroll ~= nil and ui.guideScroll._scrollChild == ui.guideInner,
-    "guide text rides the region child")
+say(ui.guideScroll == nil, "no fixed-height guide slot remains")
+say(type(ui.guideRaw) == "table" and #ui.guideRaw > 0
+    and type(ui.guideWidgets) == "table" and #ui.guideWidgets == #ui.guideRaw,
+    "guide renders every line on the full page")
 do
     local lines, failed = NS.RunSelftest()
     local layoutLine = nil
     for _, line in ipairs(lines or {}) do
-        if string.find(line, "guide region", 1, true) ~= nil then
+        if string.find(line, "no fixed-height guide slot", 1, true) ~= nil then
             layoutLine = line
         end
     end
     say(layoutLine ~= nil and string.sub(tostring(layoutLine), 1, 2) == "ok",
-        "selftest guide region inside frame: " .. tostring(layoutLine))
+        "selftest full-page guide: " .. tostring(layoutLine))
 end
 say(exportShown ~= nil
     and string.find(exportShown.text, "is STV safe at 32?", 1, true) ~= nil,
     "Copy prompt shows the assembled prompt")
 say(exportShown ~= nil and string.find(tostring(exportShown.title), "prompt", 1, true) ~= nil,
     "copied prompt titles the export window")
+
+-- 16e. (2.1) Section nav: two groups, four sections, one panel
+-- visible. Every lookup tolerates a missing structure so pre-fix
+-- code fails these lines instead of aborting the suite.
+do
+    local panels = ui.sectionPanels or {}
+    local navGroups = ui.navGroupButtons or {}
+    local navRows = ui.navSectionButtons or {}
+    local panelCount = 0
+    for _ in pairs(panels) do
+        panelCount = panelCount + 1
+    end
+    say(panelCount == 4, "four section pages exist")
+    local function shownPanels()
+        local count, which = 0, nil
+        for id, panel in pairs(panels) do
+            if type(panel) == "table" and panel._hidden ~= true then
+                count = count + 1
+                which = id
+            end
+        end
+        return count, which
+    end
+    local startCount = shownPanels()
+    say(startCount == 1, "exactly one section panel shows")
+    -- Group headers toggle both ways: collapse hides the rows, expand brings them back.
+    local survival = navGroups.survival
+    say(survival ~= nil and string.find(tostring(survival._text or ""), "SURVIVAL", 1, true) ~= nil,
+        "survival group header names the group")
+    if survival ~= nil then
+        survival:Click()
+    end
+    say(navRows.records ~= nil and navRows.records._hidden == true, "collapsing a group hides its rows")
+    say(survival ~= nil and string.find(tostring(survival._text or ""), "+ SURVIVAL", 1, true) ~= nil,
+        "collapsed header marks itself shut")
+    if survival ~= nil then
+        survival:Click()
+    end
+    say(navRows.records ~= nil and navRows.records._hidden ~= true, "expanding a group shows its rows again")
+    -- Selecting a row shows only its panel; selecting inside a closed
+    -- group opens the group first. The lone Check row lives in its
+    -- own group to prove single-row groups work too.
+    if navGroups.check ~= nil then
+        navGroups.check:Click()
+    end
+    if navRows.check ~= nil then
+        navRows.check:Click()
+    end
+    local count0, which0 = shownPanels()
+    say(NS._hardcoreSection == "check" and count0 == 1 and which0 == "check",
+        "the lone check row selects its panel")
+    say(navGroups.survival ~= nil and navGroups.survival._hidden ~= true, "the other group stays open")
+    if navGroups.survival ~= nil then
+        navGroups.survival:Click()
+    end
+    if navRows.records ~= nil then
+        navRows.records:Click()
+    end
+    local count, which = shownPanels()
+    say(NS._hardcoreSection == "records" and count == 1 and which == "records",
+        "selecting a row shows only its panel")
+    say(navRows.guide ~= nil and navRows.guide._hidden ~= true, "selecting opens its group")
+    say(panels.check ~= nil and panels.check._hidden == true, "the previous panel hides")
+    if navGroups.survival ~= nil then
+        navGroups.survival:Click()
+    end
+    if navGroups.survival ~= nil then
+        navGroups.survival:Click()
+    end
+    local count2, which2 = shownPanels()
+    say(count2 == 1 and which2 == "records", "the records panel survives a group toggle")
+    if navRows.check ~= nil then
+        navRows.check:Click()
+    end
+    local count3, which3 = shownPanels()
+    say(count3 == 1 and which3 == "check", "switching back restores the check panel")
+    say(type(NS.SelectHardcoreSection) == "function" and NS:SelectHardcoreSection("nope") == false,
+        "unknown sections are refused")
+end
+
+-- 16f. (2.1) The no-buttons fallback: text rows with mouse-up scripts
+-- select through the same path. Built on a fresh page so the content
+-- button order above never shifts.
+do
+    local savedCreateButton = fakeTheme.CreateButton
+    fakeTheme.CreateButton = nil
+    local fakePage2 = stubWidget()
+    registeredSpec.buildPage(fakePage2)
+    local ui2 = fakePage2.HardcoreUI
+    local fallbackRow = ui2.navSectionButtons and ui2.navSectionButtons.guide or nil
+    say(fallbackRow ~= nil and fallbackRow.IsObjectType ~= nil
+        and fallbackRow:IsObjectType("Button") == false,
+        "fallback rows are not buttons")
+    local fn = fallbackRow ~= nil and type(fallbackRow.GetScript) == "function"
+        and fallbackRow:GetScript("OnMouseUp") or nil
+    say(type(fn) == "function", "fallback rows carry a mouse-up script")
+    if type(fn) == "function" then
+        fn()
+    end
+    say(NS._hardcoreSection == "guide", "fallback rows select through the same path")
+    if type(NS.SelectHardcoreSection) == "function" then
+        NS:SelectHardcoreSection("check")
+    end
+    fakeTheme.CreateButton = savedCreateButton
+end
+
+-- 16g. (2.1) B1: every stored type button builds its own type and name.
+do
+    local buttons = ui.typeButtons or {}
+    local markers = {
+        level_route = "safest way",
+        gear_survival = "put me at risk",
+        nearly_died = "What nearly killed me",
+        next_session = "Plan my next session",
+    }
+    local b1ok = true
+    for _, typeId in ipairs(NS.PROMPT_TYPE_ORDER or {}) do
+        local button = buttons[typeId]
+        local text = nil
+        if button ~= nil then
+            button:Click()
+            text = ui.builderOutput and ui.builderOutput._text or nil
+        end
+        local good = type(text) == "string" and #text > 0
+            and string.find(text, "Hardcorin", 1, true) ~= nil
+        if good and typeId == "keep_going" then
+            good = string.find(text, "Verdict:", 1, true) ~= nil
+            for _, other in pairs(markers) do
+                if string.find(text, other, 1, true) ~= nil then
+                    good = false
+                end
+            end
+        elseif good then
+            local marker = markers[typeId]
+            if marker == nil or string.find(text, marker, 1, true) == nil then
+                good = false
+            end
+        end
+        if not good then
+            b1ok = false
+        end
+        -- probe removed
+    end
+    say(b1ok, "every type button fills the builder with its own type and name")
+    -- The client selftest carries the same proof as one line per type;
+    -- all five must read ok here, none may on the pre-fix code.
+    local selfLines = NS.RunSelftest()
+    local typeLines = 0
+    for _, line in ipairs(type(selfLines) == "table" and selfLines or {}) do
+        if string.sub(tostring(line), 1, 19) == "ok - builder fills " then
+            typeLines = typeLines + 1
+        end
+    end
+    say(typeLines == 5, "selftest quotes one ok fill line per type (" .. tostring(typeLines) .. "/5)")
+end
+
+-- V1 (2.1): parent zone resolves the inn; unknown parent keeps the
+-- note; subzone never promotes a threat.
+fakeLocationParent = "Redridge Mountains"
+do
+    local innReady = NS.Evaluate(baseInputs({ zone = "Lakeshire Inn", parentZone = "Redridge Mountains", subzone = "Lakeshire Inn" }))
+    say(innReady.verdict == "READY" and innReady.details.zone == "Redridge Mountains",
+        "parent zone resolves the inn")
+    local fallbackZone = NS.Evaluate(baseInputs({ zone = "Redridge Mountains", parentZone = "Azeroth" }))
+    say(fallbackZone.verdict == "READY" and fallbackZone.details.zone == "Redridge Mountains",
+        "unmapped parent falls back to the zone text")
+    local badParent = NS.Evaluate(baseInputs({ zone = "The Twilight Zone", parentZone = "Azeroth" }))
+    say(badParent.details.zoneNote ~= nil
+        and string.find(badParent.details.zoneNote, "Unknown zone", 1, true) ~= nil
+        and badParent.verdict == "READY",
+        "unmapped parent keeps the unknown note, never a flag")
+    local withSub = NS.Evaluate(baseInputs({ unspent = 3, zone = "Lakeshire Inn", parentZone = "Redridge Mountains", subzone = "Lakeshire Inn" }))
+    local withoutSub = NS.Evaluate(baseInputs({ unspent = 3, zone = "Lakeshire Inn", parentZone = "Redridge Mountains" }))
+    say(withSub.verdict == withoutSub.verdict and flagText(withSub) == flagText(withoutSub),
+        "subzone never promotes a threat")
+end
+fakeLocationParent = nil
+
+-- V2 (2.1): tiers resolve in order; derived math is exact; empty stays
+-- unreadable; the search reports without calling.
+do
+    if type(NS.ResolveUnspentTalentPoints) ~= "function" then
+        say(false, "unspent resolver present")
+    else
+        _G.GetUnspentTalentPoints = function() return 7 end
+        local v, src = NS.ResolveUnspentTalentPoints(24, { trees = {} })
+        say(v == 7 and src == "client", "client API answers first")
+        _G.GetUnspentTalentPoints = nil
+        local dv, dsrc = NS.ResolveUnspentTalentPoints(24, { trees = { { points = 5 }, { points = 5 }, { points = 2 } } })
+        say(dv == 3 and dsrc == "derived", "earned-minus-spent derives 3")
+        local zv = NS.ResolveUnspentTalentPoints(10, { trees = { { points = 5 } } })
+        say(zv == 0, "overspend floors at zero")
+        local nv, nsrc = NS.ResolveUnspentTalentPoints(24, { trees = {} })
+        say(nv == nil and nsrc == "unreadable", "empty trees stay unreadable")
+        local nv2 = NS.ResolveUnspentTalentPoints(24, nil)
+        say(nv2 == nil, "missing collector stays unreadable")
+        local searched = NS.SearchTalentPointAPIs()
+        say(type(searched) == "table", "API search returns its candidate list")
+        fakeTalentTrees = { { points = 5 }, { points = 5 }, { points = 2 } }
+        local collected = NS.CollectInputs()
+        say(collected ~= nil and collected.unspent == 3, "collection derives unspent through the collector")
+        fakeTalentTrees = {}
+        local collected2 = NS.CollectInputs()
+        say(collected2 ~= nil and collected2.unspent == nil, "collection stays unreadable without tree data")
+    end
+end
 
 -- 17. Settings builder renders without error and advances the cursor.
 do

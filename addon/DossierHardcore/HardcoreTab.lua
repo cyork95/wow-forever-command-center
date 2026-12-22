@@ -5,6 +5,30 @@ local _, ns = ...
 -- Theme and MainFrame tables; every call is guarded, so a missing piece
 -- degrades to a plainer page, never an error.
 ns.HARDCORE_TAB_ID = "hardcore"
+
+local NAV_WIDTH = 156
+
+-- Section navigation (HC2): Hardcore stays a single tab on the host rail
+-- and gets its own section list inside the page, styled like Core's rail
+-- groups (uppercase toggle headers, indented rows, one section visible
+-- at a time). Four sections in two groups; the platform is untouched.
+-- Records holds all four bands (Fallen, close calls, Long Life, ledger).
+ns.HARDCORE_SECTION_ORDER = { "check", "records", "guide", "builder" }
+
+ns.HARDCORE_SECTIONS = {
+    check = { title = "Survival Check" },
+    records = { title = "Records" },
+    guide = { title = "Survival Guide" },
+    builder = { title = "Prompt Builder" },
+}
+
+ns.HARDCORE_SECTION_GROUPS = {
+    { id = "check", title = "Check", sections = { "check" } },
+    { id = "survival", title = "Survival", sections = { "records", "guide", "builder" } },
+}
+
+ns._hardcoreSection = ns._hardcoreSection or "check"
+ns._hardcoreGroups = ns._hardcoreGroups or { check = true, survival = true }
 ns.ART_EMBLEM = "Interface\\AddOns\\DossierHardcore\\Textures\\emblem-hardcore.tga"
 ns.ART_WATERMARK = "Interface\\AddOns\\DossierHardcore\\Textures\\watermark-hardcore.tga"
 
@@ -153,6 +177,57 @@ local function MakeText(theme, parent, template, color, sizeFix)
     return widget
 end
 
+-- One section-list row: a Theme button when the Theme has buttons, else
+-- a text row with a mouse-up script. The click still selects through
+-- the same SelectHardcoreSection path, so the fallback is behavior,
+-- not just paint.
+local function MakeNavRow(theme, parent, label, width, onClick)
+    if theme ~= nil and type(theme.CreateButton) == "function" then
+        local ok, button = pcall(theme.CreateButton, parent, label, width, 22, nil, onClick)
+        if ok and button ~= nil then
+            return button
+        end
+    end
+    local row = nil
+    if theme ~= nil and type(theme.CreateText) == "function" then
+        local ok, text = pcall(theme.CreateText, parent, "GameFontHighlightSmall", "text")
+        if ok then
+            row = text
+        end
+    end
+    if row ~= nil then
+        if type(row.SetScript) == "function" then
+            pcall(row.SetScript, row, "OnMouseUp", function()
+                if onClick then
+                    onClick()
+                end
+            end)
+        end
+        SetText(row, label)
+    end
+    return row
+end
+
+local function NavSectionTitle(sectionId)
+    local spec = ns.HARDCORE_SECTIONS and ns.HARDCORE_SECTIONS[sectionId] or nil
+    if type(spec) == "table" and type(spec.title) == "string" then
+        return spec.title
+    end
+    return tostring(sectionId)
+end
+
+local function PaintNavRow(row, label, selected)
+    if row == nil then
+        return
+    end
+    if type(row.SetText) == "function" then
+        pcall(row.SetText, row, (selected and "> " or "") .. label)
+    end
+    if type(row.SetSelected) == "function" then
+        pcall(row.SetSelected, row, selected == true)
+    end
+end
+
 function ns:BuildTabPage(page)
     local theme = CoreTheme()
     local ui = { rows = {} }
@@ -207,6 +282,40 @@ function ns:BuildTabPage(page)
     end
 
     local root = ui.pageContent or page
+    local panelW = math.max(200, pageWidth - NAV_WIDTH - 16)
+    local wideW = math.min(520, math.max(200, panelW - 12))
+
+    -- Section panels: one container per section, parented to the scroll
+    -- content; the nav shows exactly one. The fixed left nav lives on
+    -- the page itself so it never scrolls away.
+    ui.sectionPanels = {}
+    ui.sectionBottom = {}
+    ui.navGroupButtons = {}
+    ui.navSectionButtons = {}
+    ui.typeButtons = {}
+    local navPanel = nil
+    if type(CreateFrame) == "function" then
+        local okNav, nav = pcall(CreateFrame, "Frame", nil, page)
+        if okNav and nav ~= nil then
+            pcall(nav.SetPoint, nav, "TOPLEFT", page, "TOPLEFT", 0, 0)
+            pcall(nav.SetPoint, nav, "BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
+            pcall(nav.SetWidth, nav, NAV_WIDTH)
+            navPanel = nav
+        end
+        for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do
+            local okPanel, panel = pcall(CreateFrame, "Frame", nil, ui.pageContent or page)
+            if okPanel and panel ~= nil then
+                pcall(panel.SetPoint, panel, "TOPLEFT", ui.pageContent or page, "TOPLEFT", NAV_WIDTH + 8, 0)
+                pcall(panel.SetWidth, panel, panelW)
+                ui.sectionPanels[sectionId] = panel
+            end
+        end
+    end
+    ui.navPanel = navPanel
+
+    -- Check section: emblem, question, verdict, the five check rows,
+    -- and the Run check / Export the answer buttons.
+    root = ui.sectionPanels.check or root
 
     local emblem = nil
     if theme ~= nil and type(theme.TryLoadTexture) == "function" then
@@ -286,11 +395,19 @@ function ns:BuildTabPage(page)
     end
 
     local below = exportButton or anchor
+    ui.sectionBottom.check = below
 
     local function SectionTitle(text)
         local title = MakeText(theme, root, "GameFontNormal", "text")
         if title ~= nil then
-            PlaceBelow(title, below, -18)
+            if below == nil then
+                -- First widget of a section anchors to the section
+                -- container explicitly: the anchor-walk (and any
+                -- harness without parent tracking) can follow it.
+                pcall(title.SetPoint, title, "TOPLEFT", root, "TOPLEFT", 8, -18)
+            else
+                PlaceBelow(title, below, -18)
+            end
             SetText(title, text)
             below = title
         end
@@ -306,16 +423,24 @@ function ns:BuildTabPage(page)
         return line
     end
 
-    -- Records: the Fallen, close calls, and banked Long Life time, with
-    -- honest empty states. Text refreshes in RenderTabPage.
+    -- Records: the Fallen, close calls, Long Life, and the Danger
+    -- Ledger, with honest empty states. Text refreshes in
+    -- RenderTabPage. All four bands share this one section.
+    root = ui.sectionPanels.records or root
+    below = nil
     SectionTitle("Records")
-    ui.recordWidgets = { BodyLine(), BodyLine(), BodyLine() }
+    ui.recordWidgets = { BodyLine(), BodyLine() }
+    ui.lifeWidget = BodyLine()
+    ui.ledgerWidgets = { BodyLine(), BodyLine(), BodyLine() }
+    ui.sectionBottom.records = below
 
-    -- Survival Guide: the full Guide.lua text in a bounded chromeless
-    -- wheel-scroll region (bare ScrollFrame, no slider template), with
-    -- the player's own band marked. Fixed height, so the guide can never
-    -- pour past the frame; all six bands stay reachable by wheel.
-    -- Raw lines are kept so the marker can move on re-render.
+    -- Survival Guide: the full Guide.lua text gets the whole page at
+    -- last (no more fixed-height slot) with the player's own band
+    -- marked. Overflow rides the page-level scroll, which the whole tab
+    -- already lives in. Raw lines are kept so the marker can move on
+    -- re-render.
+    root = ui.sectionPanels.guide or root
+    below = nil
     SectionTitle("Survival Guide")
     ui.guideRaw = {}
     ui.guideWidgets = {}
@@ -336,97 +461,33 @@ function ns:BuildTabPage(page)
                 guideString = text
             end
         end
-        local rawLines = {}
         for line in string.gmatch(guideString .. "\n", "([^\n]*)\n") do
-            rawLines[#rawLines + 1] = line
-        end
-        if type(CreateFrame) == "function" then
-            local okScroll, region = pcall(CreateFrame, "ScrollFrame", nil, root)
-            if okScroll and region ~= nil then
-                pcall(region.SetHeight, region, 110)
-                PlaceBelow(region, below, -6)
-                below = region
-                ui.guideScroll = region
-                if type(region.SetPoint) == "function" then
-                    pcall(region.SetPoint, region, "TOPRIGHT", root, "TOPRIGHT", -8, 0)
-                end
-                if type(region.EnableMouseWheel) == "function" then
-                    pcall(region.EnableMouseWheel, region, true)
-                    if type(region.SetScript) == "function" then
-                        pcall(region.SetScript, region, "OnMouseWheel", function(box, delta)
-                            if type(box.GetVerticalScroll) == "function"
-                                and type(box.SetVerticalScroll) == "function"
-                            then
-                                local current = box:GetVerticalScroll() or 0
-                                box:SetVerticalScroll(current - (tonumber(delta) or 0) * 20)
-                            end
-                        end)
-                    end
-                end
-                local okInner, inner = pcall(CreateFrame, "Frame", nil, region)
-                if okInner and inner ~= nil then
-                    pcall(inner.SetPoint, inner, "TOPLEFT", region, "TOPLEFT", 0, 0)
-                    pcall(inner.SetWidth, inner, pageWidth - 20)
-                    if type(region.SetScrollChild) == "function" then
-                        pcall(region.SetScrollChild, region, inner)
-                    end
-                    ui.guideInner = inner
-                    local cursor = nil
-                    for _, line in ipairs(rawLines) do
-                        ui.guideRaw[#ui.guideRaw + 1] = line
-                        local widget = MakeText(theme, inner, "GameFontHighlightSmall", "muted")
-                        if widget ~= nil then
-                            if cursor == nil then
-                                pcall(widget.SetPoint, widget, "TOPLEFT", inner, "TOPLEFT", 0, -4)
-                                pcall(widget.SetPoint, widget, "TOPRIGHT", inner, "TOPRIGHT", -8, -4)
-                            else
-                                PlaceBelow(widget, cursor, -6)
-                            end
-                            cursor = widget
-                        end
-                        ui.guideWidgets[#ui.guideWidgets + 1] = widget
-                        SetText(widget, line)
-                    end
-                    local innerH = #rawLines * 14 + 8
-                    if cursor ~= nil
-                        and type(inner.GetTop) == "function"
-                        and type(cursor.GetBottom) == "function"
-                    then
-                        local okT, top = pcall(inner.GetTop, inner)
-                        local okB, bottom = pcall(cursor.GetBottom, cursor)
-                        if okT and okB
-                            and tonumber(top) ~= nil
-                            and tonumber(bottom) ~= nil
-                            and tonumber(top) - tonumber(bottom) > 0
-                        then
-                            innerH = tonumber(top) - tonumber(bottom) + 8
-                        end
-                    end
-                    pcall(inner.SetHeight, inner, innerH)
-                end
-            end
-        end
-        if ui.guideScroll == nil then
-            for _, line in ipairs(rawLines) do
-                ui.guideRaw[#ui.guideRaw + 1] = line
-                local widget = BodyLine()
-                ui.guideWidgets[#ui.guideWidgets + 1] = widget
-                SetText(widget, line)
-            end
+            ui.guideRaw[#ui.guideRaw + 1] = line
+            local widget = BodyLine()
+            ui.guideWidgets[#ui.guideWidgets + 1] = widget
+            SetText(widget, line)
         end
     end
 
     -- Prompt builder: one button per prompt type, a question box, the
     -- assembled prompt, and a Copy button through the export window.
-    SectionTitle("Prompt builder")
+    ui.sectionBottom.guide = below
+    root = ui.sectionPanels.builder or root
+    below = nil
+    SectionTitle("Prompt Builder")
     if theme ~= nil and type(theme.CreateButton) == "function" then
         for _, typeId in ipairs(self.PROMPT_TYPE_ORDER or {}) do
-            local label = typeId
+            -- Fresh local per iteration: WoW runs Lua 5.1, where the loop
+            -- variable is shared across iterations, so every button
+            -- closure would otherwise capture the last type. The local
+            -- is new each pass on every client generation.
+            local id = typeId
+            local label = id
             if type(self.PROMPT_TYPES) == "table"
-                and type(self.PROMPT_TYPES[typeId]) == "table"
-                and type(self.PROMPT_TYPES[typeId].label) == "string"
+                and type(self.PROMPT_TYPES[id]) == "table"
+                and type(self.PROMPT_TYPES[id].label) == "string"
             then
-                label = self.PROMPT_TYPES[typeId].label
+                label = self.PROMPT_TYPES[id].label
             end
             local ok, button = pcall(theme.CreateButton, root, label, 200, 22, nil, function()
                 if ui.builderEntry ~= nil and type(ui.builderEntry.GetText) == "function" then
@@ -435,12 +496,13 @@ function ns:BuildTabPage(page)
                         ns._promptQuestion = text
                     end
                 end
-                ns._promptType = typeId
+                ns._promptType = id
                 self:RefreshPromptBuilder()
             end)
             if ok and button ~= nil then
                 PlaceBelow(button, below, -6)
                 below = button
+                ui.typeButtons[id] = button
             end
         end
     end
@@ -449,7 +511,7 @@ function ns:BuildTabPage(page)
     if type(CreateFrame) == "function" then
         local ok, entry = pcall(CreateFrame, "EditBox", nil, root, "InputBoxTemplate")
         if ok and entry ~= nil then
-            pcall(entry.SetSize, entry, 520, 28)
+            pcall(entry.SetSize, entry, wideW, 28)
             PlaceBelow(entry, below, -6)
             below = entry
             ui.builderEntry = entry
@@ -490,7 +552,7 @@ function ns:BuildTabPage(page)
     if type(CreateFrame) == "function" then
         local okScroll, scroll = pcall(CreateFrame, "ScrollFrame", nil, root, "UIPanelScrollFrameTemplate")
         if okScroll and scroll ~= nil then
-            pcall(scroll.SetSize, scroll, 520, 180)
+            pcall(scroll.SetSize, scroll, wideW, 180)
             PlaceBelow(scroll, below, -6)
             below = scroll
             local okEdit, edit = pcall(CreateFrame, "EditBox", nil, scroll)
@@ -498,7 +560,7 @@ function ns:BuildTabPage(page)
                 pcall(edit.SetMultiLine, edit, true)
                 pcall(edit.EnableMouse, edit, true)
                 pcall(edit.EnableKeyboard, edit, false)
-                pcall(edit.SetWidth, edit, 500)
+                pcall(edit.SetWidth, edit, math.max(180, wideW - 20))
                 if type(edit.SetFontObject) == "function" then
                     pcall(edit.SetFontObject, edit, "GameFontHighlightSmall")
                 end
@@ -537,26 +599,60 @@ function ns:BuildTabPage(page)
         end
     end
 
-    -- Danger Ledger: worst zones first, or an honest empty state.
-    SectionTitle("Danger Ledger")
-    ui.ledgerWidgets = { BodyLine(), BodyLine(), BodyLine() }
+    -- Records already holds the Danger Ledger above; the builder
+    -- closes the page.
+    ui.sectionBottom.builder = below
 
-    -- Size the scroll content to the last widget, measured live when the
-    -- client offers geometry. Falls back to roomy when it does not.
-    if ui.pageContent ~= nil then
-        local contentH = 1400
-
-        if type(page.GetTop) == "function" and type(below.GetBottom) == "function" then
-            local okT, top = pcall(page.GetTop, page)
-            local okB, bottom = pcall(below.GetBottom, below)
-
-            if okT and okB and tonumber(top) ~= nil and tonumber(bottom) ~= nil then
-                contentH = math.max(tonumber(top) - tonumber(bottom) + 24, 400)
+    -- Section nav, built last so the content buttons keep their order:
+    -- one collapsible group header plus one row per section, Core rail
+    -- style. Selecting a row shows exactly that section's panel.
+    if navPanel ~= nil then
+        local navBelow = nil
+        local function NavPlace(widget, indent)
+            if widget == nil then
+                return
+            end
+            local x = 8 + (tonumber(indent) or 0)
+            if navBelow == nil then
+                pcall(widget.SetPoint, widget, "TOPLEFT", navPanel, "TOPLEFT", x, -34)
+            else
+                pcall(widget.SetPoint, widget, "TOPLEFT", navBelow, "BOTTOMLEFT", x - 8, -2)
+            end
+            navBelow = widget
+        end
+        if theme ~= nil and type(theme.CreateText) == "function" then
+            local ok, head = pcall(theme.CreateText, navPanel, "GameFontNormal", "text")
+            if ok and head ~= nil then
+                SetText(head, "HARDCORE")
+                NavPlace(head, 0)
             end
         end
-
-        pcall(ui.pageContent.SetHeight, ui.pageContent, contentH)
+        for _, group in ipairs(ns.HARDCORE_SECTION_GROUPS or {}) do
+            if type(group) == "table" and type(group.id) == "string" then
+                local gid = group.id
+                local header = MakeNavRow(theme, navPanel, "", NAV_WIDTH - 16, function()
+                    self:ToggleHardcoreGroup(gid)
+                end)
+                if header ~= nil then
+                    NavPlace(header, 0)
+                    ui.navGroupButtons[gid] = header
+                end
+                for _, sectionId in ipairs(group.sections or {}) do
+                    local sid = sectionId
+                    local row = MakeNavRow(theme, navPanel, "", NAV_WIDTH - 32, function()
+                        self:SelectHardcoreSection(sid)
+                    end)
+                    if row ~= nil then
+                        NavPlace(row, 8)
+                        ui.navSectionButtons[sid] = row
+                    end
+                end
+            end
+        end
     end
+
+    -- Paint the list, show the selected panel, size the content.
+    self:RefreshHardcoreNavOn(ui, page)
 
     page.HardcoreUI = ui
     self.tabPages[page] = true
@@ -628,12 +724,13 @@ function ns:RefreshRecordWidgets(ui)
         end
     end
 
-    local recordLines = { fallenLine, callsLine, lifeLine }
+    local recordLines = { fallenLine, callsLine }
     if type(ui.recordWidgets) == "table" then
         for index, widget in ipairs(ui.recordWidgets) do
             SetText(widget, recordLines[index])
         end
     end
+    SetText(ui.lifeWidget, lifeLine)
 
     if type(ui.ledgerWidgets) == "table" then
         local top = nil
@@ -815,6 +912,10 @@ function ns:RenderTabPage(page)
             end
         end
     end
+
+    -- The old single-page render still works with the nav present: it
+    -- repaints the list, keeps the selected panel, and sizes to it.
+    self:RefreshHardcoreNavOn(ui, page)
 end
 
 function ns:RenderActiveTab()
@@ -921,6 +1022,134 @@ function ns:OpenHardcoreTab()
 
     local ok = pcall(mainFrame.ShowTab, mainFrame, self.HARDCORE_TAB_ID)
     return ok == true
+end
+
+-- Selects a section and shows its panel. Selecting a section opens its
+-- group, both ways like Core's rail; unknown ids are refused.
+function ns:SelectHardcoreSection(sectionId)
+    if type(ns.HARDCORE_SECTIONS) ~= "table" or ns.HARDCORE_SECTIONS[sectionId] == nil then
+        return false
+    end
+    ns._hardcoreSection = sectionId
+    ns._hardcoreGroups = ns._hardcoreGroups or {}
+    for _, group in ipairs(ns.HARDCORE_SECTION_GROUPS or {}) do
+        if type(group) == "table" then
+            for _, id in ipairs(group.sections or {}) do
+                if id == sectionId then
+                    ns._hardcoreGroups[group.id] = true
+                end
+            end
+        end
+    end
+    self:RefreshHardcoreNav()
+    return true
+end
+
+-- Toggles a section group open and closed.
+function ns:ToggleHardcoreGroup(groupId)
+    ns._hardcoreGroups = ns._hardcoreGroups or {}
+    ns._hardcoreGroups[groupId] = not ns._hardcoreGroups[groupId]
+    self:RefreshHardcoreNav()
+end
+
+function ns:RefreshHardcoreNav()
+    for page in pairs(self.tabPages or {}) do
+        if type(page) == "table" and type(page.HardcoreUI) == "table" then
+            self:RefreshHardcoreNavOn(page.HardcoreUI, page)
+        end
+    end
+end
+
+-- Repaints the section list, shows exactly the selected panel, and
+-- resizes the scroll content to it. Page is optional: without geometry
+-- the paint still lands.
+function ns:RefreshHardcoreNavOn(ui, page)
+    if type(ui) ~= "table" then
+        return
+    end
+    local selected = ns._hardcoreSection or "check"
+    if type(ns.HARDCORE_SECTIONS) ~= "table" or ns.HARDCORE_SECTIONS[selected] == nil then
+        selected = "check"
+        ns._hardcoreSection = selected
+    end
+    ns._hardcoreGroups = ns._hardcoreGroups or {}
+    if type(ui.navGroupButtons) == "table" then
+        for groupId, button in pairs(ui.navGroupButtons) do
+            local title = nil
+            for _, group in ipairs(ns.HARDCORE_SECTION_GROUPS or {}) do
+                if type(group) == "table" and group.id == groupId then
+                    title = group.title
+                end
+            end
+            title = type(title) == "string" and title or tostring(groupId)
+            local open = ns._hardcoreGroups[groupId] ~= false
+            PaintNavRow(button, (open and "- " or "+ ") .. string.upper(title), false)
+        end
+    end
+    if type(ui.navSectionButtons) == "table" then
+        for sectionId, button in pairs(ui.navSectionButtons) do
+            PaintNavRow(button, NavSectionTitle(sectionId), sectionId == selected)
+            if type(button.Show) == "function" and type(button.Hide) == "function" then
+                local visible = false
+                for _, group in ipairs(ns.HARDCORE_SECTION_GROUPS or {}) do
+                    if type(group) == "table" and ns._hardcoreGroups[group.id] ~= false then
+                        for _, id in ipairs(group.sections or {}) do
+                            if id == sectionId then
+                                visible = true
+                            end
+                        end
+                    end
+                end
+                if visible then
+                    pcall(button.Show, button)
+                else
+                    pcall(button.Hide, button)
+                end
+            end
+        end
+    end
+    if type(ui.sectionPanels) == "table" then
+        for sectionId, panel in pairs(ui.sectionPanels) do
+            if type(panel) == "table" then
+                if sectionId == selected then
+                    if type(panel.Show) == "function" then
+                        pcall(panel.Show, panel)
+                    end
+                else
+                    if type(panel.Hide) == "function" then
+                        pcall(panel.Hide, panel)
+                    end
+                end
+            end
+        end
+    end
+    if type(page) == "table" then
+        self:SizeSectionContent(page, ui)
+    end
+end
+
+-- Sizes the scroll content to the selected section, measured live when
+-- the client offers geometry. Falls back roomy when it does not.
+function ns:SizeSectionContent(page, ui)
+    if type(page) ~= "table" or type(ui) ~= "table" then
+        return
+    end
+    local selected = ns._hardcoreSection or "check"
+    local bottom = ui.sectionBottom and ui.sectionBottom[selected] or nil
+    local contentH = 1400
+    if type(page.GetTop) == "function"
+        and type(bottom) == "table"
+        and type(bottom.GetBottom) == "function"
+    then
+        local okT, top = pcall(page.GetTop, page)
+        local okB, bot = pcall(bottom.GetBottom, bottom)
+        if okT and okB and tonumber(top) ~= nil and tonumber(bot) ~= nil then
+            contentH = math.max(tonumber(top) - tonumber(bot) + 24, 400)
+        end
+    end
+    if ui.pageContent ~= nil then
+        pcall(ui.pageContent.SetHeight, ui.pageContent, contentH)
+    end
 end
 
 function ns:HomeRoute()

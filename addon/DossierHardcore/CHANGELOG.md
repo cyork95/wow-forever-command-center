@@ -1,5 +1,13 @@
 # Dossier Hardcore Changelog
 
+## 2.1.0
+
+- Section navigation: the Hardcore page is now two collapsible groups (Check, Survival) with four sections - Survival Check, Records, Survival Guide, Prompt Builder - one visible at a time. Records holds all four bands (Fallen, close calls, Long Life, ledger), and the guide gets the full page at last (no more fixed-height slot). The old single-page render still works underneath.
+- Prompt builder buttons fixed: each of the five ready-made prompts now fills the builder with its own question. (On the live client every button was assembling the last prompt instead.)
+- Inn checks now resolve the parent zone: an inn inside a subzone (a Lakeshire inn inside Redridge) checks against the parent zone's level band.
+- Unspent talent points are reported honestly: the client reading first, then earned-minus-spent, else a plain line saying the client could not be read.
+- Nothing else changes: the check, the records, the export, and the settings work exactly as 2.0.1.
+
 ## 2.0.1
 
 - The Hardcore tab fits the window now. The Survival Guide poured ~40 lines straight down the page, over the watermark and past the bottom edge. The guide lives in a fixed-height scroll box instead — all six bands stay reachable by mousewheel — and the whole tab scrolls, so every section is reachable at any window size. The center watermark is gone (the header emblem stays).

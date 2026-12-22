@@ -108,7 +108,19 @@ end
 
 local function CheckZone(inputs, flags, order, details)
     local zone = inputs.zone
+    -- The lookup uses the parent zone when the client resolves one the
+    -- table knows: zone text can name a subzone (Lakeshire Inn) while the
+    -- parent map names the real zone (Redridge Mountains). The subzone
+    -- rides along for flavor but never feeds this lookup. Thresholds and
+    -- wording below are unchanged; only this data route moved.
+    local parent = inputs.parentZone
+    if type(parent) == "string" and parent ~= "" and ns.ZONES and ns.ZONES[parent] ~= nil then
+        zone = parent
+    end
     details.zone = zone
+    if type(inputs.subzone) == "string" and inputs.subzone ~= "" then
+        details.subzone = inputs.subzone
+    end
 
     if type(zone) ~= "string" or zone == "" then
         details.zoneNote = "zone unreadable - no zone verdict."

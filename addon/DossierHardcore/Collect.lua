@@ -2,9 +2,10 @@ local _, ns = ...
 
 -- Builds the check inputs from Dossier's own collectors plus a few guarded
 -- live reads. Every route goes through Dossier where Dossier collects the
--- datum (equipment, bags, identity, durability via the equipment meta);
--- zone text and unspent talent points are Hardcore's own reads because
--- Dossier exposes no usable route to them.
+-- datum (equipment, bags, identity, durability via the equipment meta,
+-- the parent zone via the Location collector's map hierarchy); zone text,
+-- subzone text, and the client unspent-points API are Hardcore's own
+-- guarded reads.
 local function DossierModule(name)
     local core = _G.Dossier
     if type(core) ~= "table" or type(core.GetModule) ~= "function" then
@@ -53,8 +54,127 @@ local function ReadZone()
     return nil
 end
 
-local function ReadUnspentTalents()
-    return CallGuarded(GetUnspentTalentPoints)
+-- The subzone is display flavor only: it never feeds a check. The
+-- collectors' "unknown" missing marker is not a place, so it never
+-- survives this read.
+local function ReadSubZone()
+    if type(GetSubZoneText) ~= "function" then
+        return nil
+    end
+    local subzone = CallGuarded(GetSubZoneText)
+    if type(subzone) ~= "string" or subzone == "" then
+        return nil
+    end
+    if string.lower(subzone) == "unknown" or subzone == "?" then
+        return nil
+    end
+    return subzone
+end
+
+-- The client's real (parent) zone through Dossier's Location collector,
+-- which resolves the map hierarchy: zone text can name a subzone
+-- (Lakeshire Inn) while the parent map names the real zone (Redridge
+-- Mountains). Returns nil when the route is unavailable or unreadable,
+-- and the check then falls back to the zone text exactly as before.
+local function ReadParentZone()
+    local location = DossierModule("Data.Location")
+    local collected = SafeCollect(location)
+    if collected == nil then
+        return nil
+    end
+    local parent = collected.parentMap
+    if type(parent) ~= "string" or parent == "" then
+        return nil
+    end
+    if string.lower(parent) == "unknown" or parent == "?" then
+        return nil
+    end
+    return parent
+end
+
+-- Searches the obvious client APIs for an unspent-talent-points read
+-- without calling anything unverified: only the known getter is ever
+-- invoked; a _G name scan reports what else looks relevant so the
+-- selftest can quote the search. Returns the value (or nil) plus the
+-- list of candidate names found.
+local function SearchTalentPointAPIs()
+    local candidates = {}
+    local known = { "GetUnspentTalentPoints" }
+    for _, name in ipairs(known) do
+        if type(_G[name]) == "function" then
+            candidates[#candidates + 1] = name
+        end
+    end
+    if type(_G) == "table" then
+        for name, value in pairs(_G) do
+            if type(value) == "function" and type(name) == "string" then
+                local lowered = string.lower(name)
+                if string.find(lowered, "talent", 1, true) ~= nil
+                    and (string.find(lowered, "unspent", 1, true) ~= nil
+                        or string.find(lowered, "point", 1, true) ~= nil)
+                    and name ~= "GetUnspentTalentPoints"
+                then
+                    candidates[#candidates + 1] = name .. " (reported, never called)"
+                end
+            end
+        end
+    end
+    return candidates
+end
+
+-- Exposed so the selftest can quote the search.
+ns.SearchTalentPointAPIs = SearchTalentPointAPIs
+
+-- Resolves unspent talent points in tiers: the client API first, then
+-- the earned-minus-spent identity, else unreadable (nil). Pure:
+-- level and talentsData are arguments, so the selftest pins every tier.
+--
+-- Earned is max(0, level - 9) for level 10 and up (one point per level
+-- from 10). Spent is the sum of per-tab points from Dossier's Talents
+-- collector. The derived tier is reported only when at least one tree
+-- carries a numeric point count: an empty tree list cannot distinguish
+-- "nothing spent" from "no data", and guessing there would be worse
+-- than the honest generic line. Unspent floors at 0.
+function ns.ResolveUnspentTalentPoints(level, talentsData)
+    local apiNames = SearchTalentPointAPIs()
+    for _, name in ipairs(apiNames) do
+        if type(_G[name]) == "function" and not string.find(name, " ", 1, true) then
+            local value = CallGuarded(_G[name])
+            if tonumber(value) ~= nil then
+                return math.floor(tonumber(value)), "client"
+            end
+        end
+    end
+
+    local number = tonumber(level)
+    if number == nil then
+        return nil, "unreadable"
+    end
+    local earned = 0
+    if number >= 10 then
+        earned = math.max(0, number - 9)
+    end
+    local spent = 0
+    local contributed = false
+    if type(talentsData) == "table" and type(talentsData.trees) == "table" then
+        for _, tree in ipairs(talentsData.trees) do
+            if type(tree) == "table" and tonumber(tree.points) ~= nil then
+                spent = spent + tonumber(tree.points)
+                contributed = true
+            end
+        end
+    end
+    if not contributed then
+        return nil, "unreadable"
+    end
+    return math.max(0, math.floor(earned - spent)), "derived"
+end
+
+local function ReadUnspentTalents(level)
+    local talents = DossierModule("Data.Talents")
+    local collected = SafeCollect(talents)
+    local value = ns.ResolveUnspentTalentPoints(level, collected)
+    return value
 end
 
 local function ReadTimestamp()
@@ -127,7 +247,7 @@ function ns.CollectInputs(levelOverride)
         return nil, "character level unreadable"
     end
 
-    local unspent = ReadUnspentTalents()
+    local unspent = ReadUnspentTalents(level)
     if unspent ~= nil then
         unspent = tonumber(unspent)
     end
@@ -140,6 +260,8 @@ function ns.CollectInputs(levelOverride)
         timestamp = ReadTimestamp(),
         gearSlots = GearSlots(equipment),
         zone = ReadZone(),
+        parentZone = ReadParentZone(),
+        subzone = ReadSubZone(),
         bags = BagCounts(bags),
         unspent = unspent,
     }
