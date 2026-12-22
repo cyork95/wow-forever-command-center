@@ -223,7 +223,9 @@ local function stubWidget(extra)
     w.GetText = function(self)
         return self._text
     end
-    w.SetPoint = function()
+    w.SetPoint = function(self, point, relativeTo, relativePoint, x, y)
+        self._points = self._points or {}
+        self._points[#self._points + 1] = point
     end
     w.SetWordWrap = function()
     end
@@ -252,10 +254,17 @@ end
 
 local fakeTheme = {
     CreateText = function(parent, template, color)
-        return stubWidget()
+        local w = stubWidget()
+        w.IsObjectType = function(self, objectType)
+            return objectType == "FontString"
+        end
+        return w
     end,
     CreateButton = function(parent, label, width, height, style, handler)
-        local b = stubWidget({ _label = label, _handler = handler })
+        local b = stubWidget({ _label = label, _handler = handler, _width = width })
+        b.IsObjectType = function(self, objectType)
+            return objectType == "Button"
+        end
         b.Click = function(self)
             self._handler()
         end
@@ -387,6 +396,25 @@ say(string.find(tostring(ui.rows.gear._text), "1.0", 1, true) ~= nil,
 
 -- 16. Run + Export buttons use the real paths.
 say(#createdButtons == 2, "tab wires Run check and Export the answer")
+
+-- 16b. The 1.1.1 button fix: fixed-size buttons take TOPLEFT only, so
+-- they keep their CreateButton widths (140 / 160) instead of stretching
+-- to the anchor's full width. Text rows still take both anchors.
+do
+    local runButton, exportButton = createdButtons[1], createdButtons[2]
+    say(runButton ~= nil and #(runButton._points or {}) == 1
+        and runButton._points[1] == "TOPLEFT",
+        "Run check pins TOPLEFT only")
+    say(exportButton ~= nil and #(exportButton._points or {}) == 1
+        and exportButton._points[1] == "TOPLEFT",
+        "Export the answer pins TOPLEFT only")
+    say(runButton ~= nil and runButton._width == 140,
+        "Run check keeps its 140 width")
+    say(exportButton ~= nil and exportButton._width == 160,
+        "Export the answer keeps its 160 width")
+    say(ui.question ~= nil and #(ui.question._points or {}) == 2,
+        "text rows still take both anchors")
+end
 createdButtons[1]:Click()
 say(DossierHardcoreDBChar.lastResult ~= nil
     and DossierHardcoreDBChar.lastResult.verdict == "READY",
@@ -395,8 +423,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "1.1.0", 1, true) ~= nil,
-    "export window titles the 1.1 version")
+say(exportShown ~= nil and string.find(exportShown.title, "1.1.1", 1, true) ~= nil,
+    "export window titles the 1.1.1 version")
 
 -- 17. Settings builder renders without error and advances the cursor.
 do

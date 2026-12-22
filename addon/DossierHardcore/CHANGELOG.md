@@ -1,5 +1,9 @@
 # Dossier Hardcore Changelog
 
+## 1.1.1
+
+- Run check and Export the answer sit side by side inside the window again, at their intended sizes.
+
 ## 1.1.0
 
 - The Hardcore tab: registers through Dossier 4.2's variant platform and

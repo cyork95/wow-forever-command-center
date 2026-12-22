@@ -123,7 +123,21 @@ end
 local function PlaceBelow(widget, anchor, yGap)
     if widget ~= nil and type(widget.SetPoint) == "function" then
         pcall(widget.SetPoint, widget, "TOPLEFT", anchor, "BOTTOMLEFT", 0, yGap or -8)
-        pcall(widget.SetPoint, widget, "TOPRIGHT", anchor, "BOTTOMRIGHT", 0, yGap or -8)
+
+        -- Buttons keep their CreateButton size: pinning TOPRIGHT as well
+        -- would stretch a fixed-size button to the anchor's full width
+        -- (Run check) and push the next button off the frame (Export).
+        -- Text rows still take both anchors for full-width wrapping.
+        local isButton = false
+
+        if type(widget.IsObjectType) == "function" then
+            local ok, result = pcall(widget.IsObjectType, widget, "Button")
+            isButton = ok and result == true
+        end
+
+        if not isButton then
+            pcall(widget.SetPoint, widget, "TOPRIGHT", anchor, "BOTTOMRIGHT", 0, yGap or -8)
+        end
     end
 end
 
