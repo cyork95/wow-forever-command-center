@@ -1,5 +1,10 @@
 # Dossier Hardcore Changelog
 
+## 2.0.1
+
+- The Hardcore tab fits the window now. The Survival Guide poured ~40 lines straight down the page, over the watermark and past the bottom edge. The guide lives in a fixed-height scroll box instead — all six bands stay reachable by mousewheel — and the whole tab scrolls, so every section is reachable at any window size. The center watermark is gone (the header emblem stays).
+- Nothing else changes: the check, the records, the builder, and the export work exactly as 2.0.0.
+
 ## 2.0.0
 
 - Dossier Hardcore is now a survival companion, not just a checklist: it remembers your dead, counts your close calls, banks your time alive, and maps your most dangerous zones.

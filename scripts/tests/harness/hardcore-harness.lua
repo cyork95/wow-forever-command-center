@@ -193,7 +193,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.0.0",
+        "Dossier Hardcore 2.0.1",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -260,6 +260,25 @@ local function stubWidget(extra)
     w.SetPoint = function(self, point, relativeTo, relativePoint, x, y)
         self._points = self._points or {}
         self._points[#self._points + 1] = point
+        self._anchors = self._anchors or {}
+        self._anchors[#self._anchors + 1] = {
+            point = point,
+            relativeTo = relativeTo,
+            relativePoint = relativePoint,
+            x = x,
+            y = y,
+        }
+    end
+    w.GetPoint = function(self, index)
+        local list = self._anchors
+        local entry = type(list) == "table" and list[tonumber(index) or 1] or nil
+        if type(entry) ~= "table" then
+            return nil
+        end
+        return entry.point, entry.relativeTo, entry.relativePoint, entry.x, entry.y
+    end
+    w.GetParent = function(self)
+        return self._parent
     end
     w.SetWordWrap = function()
     end
@@ -268,7 +287,29 @@ local function stubWidget(extra)
     w.SetHeight = function(self, h)
         self._h = h
     end
-    w.SetSize = function()
+    w.SetSize = function(self, width, height)
+        self._w = width
+        self._h = height
+    end
+    w.GetWidth = function(self)
+        return self._w
+    end
+    w.GetHeight = function(self)
+        if tonumber(self._h) ~= nil then
+            return self._h
+        end
+        if type(self._text) == "string" then
+            -- A blank line still occupies one row, in the client and here.
+            local lineHeight = (self._template == "GameFontNormal") and 18 or 14
+            local rows = 0
+            for segment in string.gmatch(self._text .. "\n", "([^\n]*)\n") do
+                rows = rows + math.max(1, math.ceil(#segment / 72))
+            end
+            if rows > 0 then
+                return rows * lineHeight
+            end
+        end
+        return nil
     end
     w.Hide = function(self)
         self._hidden = true
@@ -288,6 +329,7 @@ end
 
 CreateFrame = function(frameType, name, parent, template)
     local w = stubWidget({ _frameType = frameType, _template = template })
+    w._parent = parent
     w.SetMultiLine = function()
     end
     w.EnableMouse = function()
@@ -321,13 +363,14 @@ end
 local fakeTheme = {
     CreateText = function(parent, template, color)
         local w = stubWidget()
+        w._template = template
         w.IsObjectType = function(self, objectType)
             return objectType == "FontString"
         end
         return w
     end,
     CreateButton = function(parent, label, width, height, style, handler)
-        local b = stubWidget({ _label = label, _handler = handler, _width = width })
+        local b = stubWidget({ _label = label, _handler = handler, _width = width, _h = height })
         b.IsObjectType = function(self, objectType)
             return objectType == "Button"
         end
@@ -430,6 +473,9 @@ say(type(registeredSpec.onSlash) == "function", "spec carries the slash handler"
 
 -- 15. Tab page model: question, verdict, five rows from a fixture run.
 local fakePage = stubWidget()
+-- Page height matches the client window math: 580 frame minus the 56px
+-- header, 14px chrome top and bottom (MainFrame content area).
+fakePage._h = 496
 registeredSpec.buildPage(fakePage)
 local ui = fakePage.HardcoreUI
 say(ui ~= nil, "page builder stores its widgets")
@@ -501,7 +547,7 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.0.0", 1, true) ~= nil,
+say(exportShown ~= nil and string.find(exportShown.title, "2.0.1", 1, true) ~= nil,
     "export window titles the 2.0.0 version")
 
 -- 16c. The 2.0 prompt builder: five type buttons in order, question box,
@@ -570,6 +616,27 @@ createdButtons[8]:Click()
 say(string.find(tostring(ui.builderOutput._text), "is STV safe at 32?", 1, true) ~= nil,
     "Update prompt rebuilds from the entry box")
 createdButtons[9]:Click()
+
+-- 16d. (2.0.1) Bounded layout: page-level scroll, a fixed-height guide
+-- region, and no watermark under the text.
+say(ui.pageScroll ~= nil and ui.pageContent ~= nil, "tab content rides a page-level scroll")
+say(ui.watermark == nil, "watermark stays off the tab body")
+say(ui.guideScroll ~= nil, "guide lives in a bounded region")
+say(ui.guideScroll ~= nil and ui.guideScroll._h == 110, "guide region is fixed at 110px")
+say(ui.guideScroll ~= nil and ui.guideScroll._template == nil, "guide region has no slider template")
+say(ui.guideScroll ~= nil and ui.guideScroll._scrollChild == ui.guideInner,
+    "guide text rides the region child")
+do
+    local lines, failed = NS.RunSelftest()
+    local layoutLine = nil
+    for _, line in ipairs(lines or {}) do
+        if string.find(line, "guide region", 1, true) ~= nil then
+            layoutLine = line
+        end
+    end
+    say(layoutLine ~= nil and string.sub(tostring(layoutLine), 1, 2) == "ok",
+        "selftest guide region inside frame: " .. tostring(layoutLine))
+end
 say(exportShown ~= nil
     and string.find(exportShown.text, "is STV safe at 32?", 1, true) ~= nil,
     "Copy prompt shows the assembled prompt")

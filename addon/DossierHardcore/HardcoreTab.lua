@@ -157,53 +157,91 @@ function ns:BuildTabPage(page)
     local theme = CoreTheme()
     local ui = { rows = {} }
 
-    -- Pressed-in background motif, drawn first so it stays behind the
-    -- content. Renders only when the art file loads; a missing file stays
-    -- hidden with no error, mirroring Core's watermark slot.
+    -- 2.0.1: the 256px center watermark is gone from the tab body. It sat
+    -- under ~35 lines of guide text marching straight through it, and no
+    -- region of this page is text-free. The 48px header emblem stays.
     ui.watermark = nil
-    if theme ~= nil and type(theme.TryLoadTexture) == "function" then
-        local ok, watermark = pcall(theme.TryLoadTexture, page, self.ART_WATERMARK, 256, 256)
-        if ok and watermark ~= nil then
-            pcall(watermark.ClearAllPoints, watermark)
-            pcall(watermark.SetPoint, watermark, "CENTER", page, "CENTER", 0, -40)
-            ui.watermark = watermark
+
+    -- 2.0.1: the whole tab lives in a page-level chromeless wheel-scroll
+    -- region (bare ScrollFrame, no slider template), so every section is
+    -- reachable at any window size instead of pouring past the frame.
+    local pageWidth = 550
+    if type(page.GetWidth) == "function" then
+        local ok, width = pcall(page.GetWidth, page)
+        if ok and tonumber(width) ~= nil and tonumber(width) > 0 then
+            pageWidth = tonumber(width)
         end
     end
 
+    ui.pageScroll = nil
+    ui.pageContent = nil
+    if type(CreateFrame) == "function" then
+        local okScroll, scroll = pcall(CreateFrame, "ScrollFrame", nil, page)
+        if okScroll and scroll ~= nil then
+            pcall(scroll.SetPoint, scroll, "TOPLEFT", 0, 0)
+            pcall(scroll.SetPoint, scroll, "BOTTOMRIGHT", 0, 0)
+            if type(scroll.EnableMouseWheel) == "function" then
+                pcall(scroll.EnableMouseWheel, scroll, true)
+                if type(scroll.SetScript) == "function" then
+                    pcall(scroll.SetScript, scroll, "OnMouseWheel", function(box, delta)
+                        if type(box.GetVerticalScroll) == "function"
+                            and type(box.SetVerticalScroll) == "function"
+                        then
+                            local current = box:GetVerticalScroll() or 0
+                            box:SetVerticalScroll(current - (tonumber(delta) or 0) * 20)
+                        end
+                    end)
+                end
+            end
+            local okContent, content = pcall(CreateFrame, "Frame", nil, scroll)
+            if okContent and content ~= nil then
+                pcall(content.SetPoint, content, "TOPLEFT", scroll, "TOPLEFT", 0, 0)
+                pcall(content.SetWidth, content, pageWidth)
+                if type(scroll.SetScrollChild) == "function" then
+                    pcall(scroll.SetScrollChild, scroll, content)
+                end
+                ui.pageScroll = scroll
+                ui.pageContent = content
+            end
+        end
+    end
+
+    local root = ui.pageContent or page
+
     local emblem = nil
     if theme ~= nil and type(theme.TryLoadTexture) == "function" then
-        local ok, texture = pcall(theme.TryLoadTexture, page, self.ART_EMBLEM, 48, 48)
+        local ok, texture = pcall(theme.TryLoadTexture, root, self.ART_EMBLEM, 48, 48)
         if ok and texture ~= nil then
             emblem = texture
-            pcall(texture.SetPoint, texture, "TOPLEFT", page, "TOPLEFT", 8, -8)
+            pcall(texture.SetPoint, texture, "TOPLEFT", root, "TOPLEFT", 8, -8)
         end
     end
     ui.emblem = emblem
 
-    local question = MakeText(theme, page, "GameFontNormal", "text")
+    local question = MakeText(theme, root, "GameFontNormal", "text")
     if question ~= nil then
         if emblem ~= nil then
             pcall(question.SetPoint, question, "TOPLEFT", emblem, "TOPRIGHT", 8, 0)
         else
-            pcall(question.SetPoint, question, "TOPLEFT", page, "TOPLEFT", 8, -8)
+            pcall(question.SetPoint, question, "TOPLEFT", root, "TOPLEFT", 8, -8)
         end
-        pcall(question.SetPoint, question, "TOPRIGHT", page, "TOPRIGHT", -8, -8)
+        pcall(question.SetPoint, question, "TOPRIGHT", root, "TOPRIGHT", -8, -8)
         SetText(question, self.QUESTION or "")
     end
     ui.question = question
 
-    local anchor = question or page
+    local anchor = question or root
     local anchorSide = (question ~= nil) and "BOTTOMLEFT" or "TOPLEFT"
-    local verdict = MakeText(theme, page, "GameFontNormal", "text")
+    local verdict = MakeText(theme, root, "GameFontNormal", "text")
     if verdict ~= nil then
         pcall(verdict.SetPoint, verdict, "TOPLEFT", anchor, anchorSide, (question ~= nil) and 0 or 8, -12)
-        pcall(verdict.SetPoint, verdict, "TOPRIGHT", page, "TOPRIGHT", -8, -12)
+        pcall(verdict.SetPoint, verdict, "TOPRIGHT", root, "TOPRIGHT", -8, -12)
     end
     ui.verdict = verdict
     anchor = verdict or anchor
 
     for _, row in ipairs(CHECK_ROWS) do
-        local line = MakeText(theme, page, "GameFontHighlightSmall", "muted")
+        local line = MakeText(theme, root, "GameFontHighlightSmall", "muted")
         if line ~= nil then
             PlaceBelow(line, anchor, -6)
         end
@@ -215,7 +253,7 @@ function ns:BuildTabPage(page)
 
     local runButton = nil
     if theme ~= nil and type(theme.CreateButton) == "function" then
-        local ok, button = pcall(theme.CreateButton, page, "Run check", 140, 28, nil, function()
+        local ok, button = pcall(theme.CreateButton, root, "Run check", 140, 28, nil, function()
             local result = self:RunCheck()
             if result ~= nil then
                 self:RenderActiveTab()
@@ -229,7 +267,7 @@ function ns:BuildTabPage(page)
 
     local exportButton = nil
     if theme ~= nil and type(theme.CreateButton) == "function" then
-        local ok, button = pcall(theme.CreateButton, page, "Export the answer", 160, 28, nil, function()
+        local ok, button = pcall(theme.CreateButton, root, "Export the answer", 160, 28, nil, function()
             local result, inputs = self:RunCheck()
             if result ~= nil and inputs ~= nil then
                 if not self:ShowExportFor(result, inputs) then
@@ -250,7 +288,7 @@ function ns:BuildTabPage(page)
     local below = exportButton or anchor
 
     local function SectionTitle(text)
-        local title = MakeText(theme, page, "GameFontNormal", "text")
+        local title = MakeText(theme, root, "GameFontNormal", "text")
         if title ~= nil then
             PlaceBelow(title, below, -18)
             SetText(title, text)
@@ -260,7 +298,7 @@ function ns:BuildTabPage(page)
     end
 
     local function BodyLine()
-        local line = MakeText(theme, page, "GameFontHighlightSmall", "muted")
+        local line = MakeText(theme, root, "GameFontHighlightSmall", "muted")
         if line ~= nil then
             PlaceBelow(line, below, -6)
             below = line
@@ -273,11 +311,16 @@ function ns:BuildTabPage(page)
     SectionTitle("Records")
     ui.recordWidgets = { BodyLine(), BodyLine(), BodyLine() }
 
-    -- Survival Guide: the full Guide.lua text, with the player's own band
-    -- marked. Raw lines are kept so the marker can move on re-render.
+    -- Survival Guide: the full Guide.lua text in a bounded chromeless
+    -- wheel-scroll region (bare ScrollFrame, no slider template), with
+    -- the player's own band marked. Fixed height, so the guide can never
+    -- pour past the frame; all six bands stay reachable by wheel.
+    -- Raw lines are kept so the marker can move on re-render.
     SectionTitle("Survival Guide")
     ui.guideRaw = {}
     ui.guideWidgets = {}
+    ui.guideScroll = nil
+    ui.guideInner = nil
     do
         local level = 1
         if type(UnitLevel) == "function" then
@@ -293,11 +336,83 @@ function ns:BuildTabPage(page)
                 guideString = text
             end
         end
+        local rawLines = {}
         for line in string.gmatch(guideString .. "\n", "([^\n]*)\n") do
-            ui.guideRaw[#ui.guideRaw + 1] = line
-            local widget = BodyLine()
-            ui.guideWidgets[#ui.guideWidgets + 1] = widget
-            SetText(widget, line)
+            rawLines[#rawLines + 1] = line
+        end
+        if type(CreateFrame) == "function" then
+            local okScroll, region = pcall(CreateFrame, "ScrollFrame", nil, root)
+            if okScroll and region ~= nil then
+                pcall(region.SetHeight, region, 110)
+                PlaceBelow(region, below, -6)
+                below = region
+                ui.guideScroll = region
+                if type(region.SetPoint) == "function" then
+                    pcall(region.SetPoint, region, "TOPRIGHT", root, "TOPRIGHT", -8, 0)
+                end
+                if type(region.EnableMouseWheel) == "function" then
+                    pcall(region.EnableMouseWheel, region, true)
+                    if type(region.SetScript) == "function" then
+                        pcall(region.SetScript, region, "OnMouseWheel", function(box, delta)
+                            if type(box.GetVerticalScroll) == "function"
+                                and type(box.SetVerticalScroll) == "function"
+                            then
+                                local current = box:GetVerticalScroll() or 0
+                                box:SetVerticalScroll(current - (tonumber(delta) or 0) * 20)
+                            end
+                        end)
+                    end
+                end
+                local okInner, inner = pcall(CreateFrame, "Frame", nil, region)
+                if okInner and inner ~= nil then
+                    pcall(inner.SetPoint, inner, "TOPLEFT", region, "TOPLEFT", 0, 0)
+                    pcall(inner.SetWidth, inner, pageWidth - 20)
+                    if type(region.SetScrollChild) == "function" then
+                        pcall(region.SetScrollChild, region, inner)
+                    end
+                    ui.guideInner = inner
+                    local cursor = nil
+                    for _, line in ipairs(rawLines) do
+                        ui.guideRaw[#ui.guideRaw + 1] = line
+                        local widget = MakeText(theme, inner, "GameFontHighlightSmall", "muted")
+                        if widget ~= nil then
+                            if cursor == nil then
+                                pcall(widget.SetPoint, widget, "TOPLEFT", inner, "TOPLEFT", 0, -4)
+                                pcall(widget.SetPoint, widget, "TOPRIGHT", inner, "TOPRIGHT", -8, -4)
+                            else
+                                PlaceBelow(widget, cursor, -6)
+                            end
+                            cursor = widget
+                        end
+                        ui.guideWidgets[#ui.guideWidgets + 1] = widget
+                        SetText(widget, line)
+                    end
+                    local innerH = #rawLines * 14 + 8
+                    if cursor ~= nil
+                        and type(inner.GetTop) == "function"
+                        and type(cursor.GetBottom) == "function"
+                    then
+                        local okT, top = pcall(inner.GetTop, inner)
+                        local okB, bottom = pcall(cursor.GetBottom, cursor)
+                        if okT and okB
+                            and tonumber(top) ~= nil
+                            and tonumber(bottom) ~= nil
+                            and tonumber(top) - tonumber(bottom) > 0
+                        then
+                            innerH = tonumber(top) - tonumber(bottom) + 8
+                        end
+                    end
+                    pcall(inner.SetHeight, inner, innerH)
+                end
+            end
+        end
+        if ui.guideScroll == nil then
+            for _, line in ipairs(rawLines) do
+                ui.guideRaw[#ui.guideRaw + 1] = line
+                local widget = BodyLine()
+                ui.guideWidgets[#ui.guideWidgets + 1] = widget
+                SetText(widget, line)
+            end
         end
     end
 
@@ -313,7 +428,7 @@ function ns:BuildTabPage(page)
             then
                 label = self.PROMPT_TYPES[typeId].label
             end
-            local ok, button = pcall(theme.CreateButton, page, label, 200, 22, nil, function()
+            local ok, button = pcall(theme.CreateButton, root, label, 200, 22, nil, function()
                 if ui.builderEntry ~= nil and type(ui.builderEntry.GetText) == "function" then
                     local got, text = pcall(ui.builderEntry.GetText, ui.builderEntry)
                     if got and type(text) == "string" then
@@ -332,7 +447,7 @@ function ns:BuildTabPage(page)
 
     ui.builderEntry = nil
     if type(CreateFrame) == "function" then
-        local ok, entry = pcall(CreateFrame, "EditBox", nil, page, "InputBoxTemplate")
+        local ok, entry = pcall(CreateFrame, "EditBox", nil, root, "InputBoxTemplate")
         if ok and entry ~= nil then
             pcall(entry.SetSize, entry, 520, 28)
             PlaceBelow(entry, below, -6)
@@ -347,7 +462,7 @@ function ns:BuildTabPage(page)
     -- Helper text sits below the question box. The prompt rebuilds from
     -- button clicks only - no EditBox script handlers on this panel.
     do
-        local helper = MakeText(theme, page, "GameFontHighlightSmall", "muted")
+        local helper = MakeText(theme, root, "GameFontHighlightSmall", "muted")
         if helper ~= nil then
             PlaceBelow(helper, below, -6)
             SetText(helper, "Type your own question above, then press a prompt type or Update prompt.")
@@ -356,7 +471,7 @@ function ns:BuildTabPage(page)
     end
 
     if theme ~= nil and type(theme.CreateButton) == "function" then
-        local ok, button = pcall(theme.CreateButton, page, "Update prompt", 160, 22, nil, function()
+        local ok, button = pcall(theme.CreateButton, root, "Update prompt", 160, 22, nil, function()
             if ui.builderEntry ~= nil and type(ui.builderEntry.GetText) == "function" then
                 local got, text = pcall(ui.builderEntry.GetText, ui.builderEntry)
                 if got and type(text) == "string" then
@@ -373,7 +488,7 @@ function ns:BuildTabPage(page)
 
     ui.builderOutput = nil
     if type(CreateFrame) == "function" then
-        local okScroll, scroll = pcall(CreateFrame, "ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
+        local okScroll, scroll = pcall(CreateFrame, "ScrollFrame", nil, root, "UIPanelScrollFrameTemplate")
         if okScroll and scroll ~= nil then
             pcall(scroll.SetSize, scroll, 520, 180)
             PlaceBelow(scroll, below, -6)
@@ -409,7 +524,7 @@ function ns:BuildTabPage(page)
     end
 
     if theme ~= nil and type(theme.CreateButton) == "function" then
-        local ok, button = pcall(theme.CreateButton, page, "Copy prompt", 160, 28, nil, function()
+        local ok, button = pcall(theme.CreateButton, root, "Copy prompt", 160, 28, nil, function()
             if type(ns._lastPrompt) == "string" and ns._lastPrompt ~= ""
                 and type(self.ShowPromptText) == "function"
             then
@@ -425,6 +540,23 @@ function ns:BuildTabPage(page)
     -- Danger Ledger: worst zones first, or an honest empty state.
     SectionTitle("Danger Ledger")
     ui.ledgerWidgets = { BodyLine(), BodyLine(), BodyLine() }
+
+    -- Size the scroll content to the last widget, measured live when the
+    -- client offers geometry. Falls back to roomy when it does not.
+    if ui.pageContent ~= nil then
+        local contentH = 1400
+
+        if type(page.GetTop) == "function" and type(below.GetBottom) == "function" then
+            local okT, top = pcall(page.GetTop, page)
+            local okB, bottom = pcall(below.GetBottom, below)
+
+            if okT and okB and tonumber(top) ~= nil and tonumber(bottom) ~= nil then
+                contentH = math.max(tonumber(top) - tonumber(bottom) + 24, 400)
+            end
+        end
+
+        pcall(ui.pageContent.SetHeight, ui.pageContent, contentH)
+    end
 
     page.HardcoreUI = ui
     self.tabPages[page] = true
