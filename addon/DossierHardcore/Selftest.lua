@@ -641,5 +641,39 @@ function ns.RunSelftest()
         end
     end
 
+    -- Events (2.1.2): the UNIT_HEALTH handler dispatches through its
+    -- real code path. A non-player token returns quietly without
+    -- touching state; a nil event returns quietly too (older code
+    -- indexed the handler table with it and threw outward). Real
+    -- client APIs are never stubbed here, so no chat and no saved
+    -- state change; the harness faithful block proves the
+    -- player-token path with client-like stubs plus fault injection.
+    do
+        if type(ns.HandleHardcoreEvent) ~= "function" then
+            lines[#lines + 1] = "event dispatch skipped - handler layer unavailable"
+        else
+            local function callCount()
+                if type(ns.GetCloseCalls) ~= "function" then
+                    return nil
+                end
+                local ok, calls = pcall(ns.GetCloseCalls)
+                if ok and type(calls) == "table" then
+                    return #calls
+                end
+                return nil
+            end
+
+            local before = callCount()
+            local okNonPlayer = pcall(ns.HandleHardcoreEvent, "UNIT_HEALTH", "party1")
+            say(okNonPlayer == true, "non-player health token returns quietly")
+            local okNil = pcall(ns.HandleHardcoreEvent, nil)
+            say(okNil == true, "nil event returns quietly")
+            local after = callCount()
+            if before ~= nil and after ~= nil then
+                say(before == after, "quiet dispatches record nothing")
+            end
+        end
+    end
+
     return lines, failed
 end

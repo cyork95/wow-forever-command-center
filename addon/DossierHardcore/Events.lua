@@ -82,8 +82,43 @@ local function Warn(text)
     end
 end
 
-local function GuardianRun(reason)
-    if type(ns.GuardianWanted) ~= "function" or ns.GuardianWanted() ~= true then
+-- Guard discipline (2.1.2): the "event problem" line prints at most
+-- once per distinct event per session. Repeat failures count
+-- silently and tracking continues, so a hot event like UNIT_HEALTH
+-- can never fill chat no matter what the client delivers.
+local eventErrorSeen = {}
+local eventErrorCount = {}
+
+local function NoteEventProblem(event)
+    local key = tostring(event)
+    eventErrorCount[key] = (eventErrorCount[key] or 0) + 1
+
+    if not eventErrorSeen[key] then
+        eventErrorSeen[key] = true
+        Warn("event problem (" .. key .. ") - tracking continues.")
+    end
+end
+
+function ns.EventErrorCount(event)
+    return eventErrorCount[tostring(event)] or 0
+end
+
+local function GuardianRun(event)
+    if type(ns.GuardianWanted) ~= "function" then
+        return
+    end
+
+    -- 2.1.2: same pattern as the health path - these used to call
+    -- straight through, so a client-only failure became per-event
+    -- chat spam through the dispatch guard.
+    local okWanted, wanted = pcall(ns.GuardianWanted)
+
+    if not okWanted then
+        NoteEventProblem(event)
+        return
+    end
+
+    if wanted ~= true then
         return
     end
 
@@ -101,7 +136,11 @@ local function GuardianRun(reason)
         return
     end
 
-    ns.GuardianEvaluate(result, Warn)
+    local okEval = pcall(ns.GuardianEvaluate, result, Warn)
+
+    if not okEval then
+        NoteEventProblem(event)
+    end
 end
 
 local function OnPlayerDead()
@@ -187,7 +226,7 @@ local function OnPlayerDead()
     end
 end
 
-local function OnHealth(unit)
+local function OnHealth(event, unit)
     if unit ~= "player" then
         return
     end
@@ -214,12 +253,20 @@ local function OnHealth(unit)
         return
     end
 
-    local entry = ns.CloseCallNote(
+    -- 2.1.2: the one direct addon-state call on this path. It runs on
+    -- every player-health tick, so any client-only failure here used
+    -- to become per-tick chat spam through the dispatch guard.
+    local noteOk, entry = pcall(ns.CloseCallNote,
         (health / maxHealth) * 100,
         SafeZone(),
         SafeLevel(),
         SafeDate(),
         InCombatNow())
+
+    if not noteOk then
+        NoteEventProblem(event)
+        return
+    end
 
     if entry ~= nil then
         if type(ns.DangerNote) == "function" then
@@ -232,7 +279,7 @@ local function OnHealth(unit)
 end
 
 local function OnZoneChanged()
-    GuardianRun("zone")
+    GuardianRun("ZONE_CHANGED_NEW_AREA")
 
     if type(ns.GuardianWanted) == "function"
         and ns.GuardianWanted() == true
@@ -262,16 +309,16 @@ local handlers = {
             pcall(ns.LongLifeLevelUp, tonumber(newLevel), SafeTime(), SafeDate())
         end
 
-        GuardianRun("level")
+        GuardianRun("PLAYER_LEVEL_UP")
     end,
     PLAYER_DEAD = function()
         OnPlayerDead()
     end,
     UNIT_HEALTH = function(unit)
-        OnHealth(unit)
+        OnHealth("UNIT_HEALTH", unit)
     end,
     UNIT_MAXHEALTH = function(unit)
-        OnHealth(unit)
+        OnHealth("UNIT_MAXHEALTH", unit)
     end,
     PLAYER_REGEN_DISABLED = function()
         ns._regenCombat = true
@@ -292,20 +339,24 @@ local handlers = {
             end
         end
 
-        GuardianRun("regen")
+        GuardianRun("PLAYER_REGEN_ENABLED")
     end,
     ZONE_CHANGED_NEW_AREA = function()
         OnZoneChanged()
     end,
     BAG_UPDATE = function()
-        GuardianRun("bags")
+        GuardianRun("BAG_UPDATE")
     end,
     UPDATE_INVENTORY_ALERTS = function()
-        GuardianRun("inventory")
+        GuardianRun("UPDATE_INVENTORY_ALERTS")
     end,
 }
 
 function ns.HandleHardcoreEvent(event, arg1)
+    if type(event) ~= "string" then
+        return nil
+    end
+
     local handler = handlers[event]
 
     if type(handler) ~= "function" then
@@ -315,7 +366,7 @@ function ns.HandleHardcoreEvent(event, arg1)
     local ok, result = pcall(handler, arg1)
 
     if not ok then
-        Warn("event problem (" .. tostring(event) .. ") - tracking continues.")
+        NoteEventProblem(event)
     end
 
     return result

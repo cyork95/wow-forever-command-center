@@ -1,5 +1,10 @@
 # Dossier Hardcore Changelog
 
+## 2.1.2
+
+- Event spam fixed: a failing health or Guardian handler used to print an "event problem" line on every event. The failure sites now run guarded, and the guard prints at most once per event per session - repeats count silently while tracking continues.
+- Nothing else changes: the five checks and verdict wording, close-call thresholds, Guardian transition rules, the builder, navigation, the parent-zone and unspent-points routes, and the export work exactly as 2.1.1.
+
 ## 2.1.1
 
 - Section list renders its labels: group headers CHECK and SURVIVAL, rows Survival Check, Records, Survival Guide, Prompt Builder. The paint wrote through native button text, which has no visible sink on the client's buttons; it now writes the label FontString child, the way Core paints its own rail.

@@ -193,7 +193,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.1.1",
+        "Dossier Hardcore 2.1.2",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -571,8 +571,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.1.1", 1, true) ~= nil,
-    "export window titles the 2.1.1 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.1.2", 1, true) ~= nil,
+    "export window titles the 2.1.2 version")
 
 -- 16c. The 2.0 prompt builder: five type buttons in order, question box,
 -- prompt output, and Copy prompt through the export window.
@@ -1002,6 +1002,88 @@ do
     say(shown == 1 and which == "records", "faithful click shows only its panel")
     NS:SelectHardcoreSection("check")
     fakeTheme.CreateButton = savedCreateButton
+end
+
+-- 16i. (2.1.2) Event guard discipline: UNIT_HEALTH dispatches through
+-- its real path with client-faithful API stubs (numeric health,
+-- combat on, zero edges, unflagged character), then forced handler
+-- errors prove the guard prints exactly once per event while the
+-- silent count keeps every failure. Pre-fix the forced errors print
+-- on every dispatch, so the once-only lines fail on 2.1.1.
+do
+    local savedUnitHealth, savedUnitHealthMax = _G.UnitHealth, _G.UnitHealthMax
+    local savedAffecting = _G.UnitAffectingCombat
+    local savedZoneFn, savedLevelFn = _G.GetZoneText, _G.UnitLevel
+    local savedSay, savedNote, savedWanted = NS.Say, NS.CloseCallNote, NS.GuardianWanted
+    local sayLog = {}
+    local healthNow, maxNow, combatNow = 3200, 4000, true
+    _G.UnitHealth = function(unit) return healthNow end
+    _G.UnitHealthMax = function(unit) return maxNow end
+    _G.UnitAffectingCombat = function(unit) return combatNow end
+    _G.GetZoneText = function() return "The Deadmines" end
+    _G.UnitLevel = function(unit) return 24 end
+    NS.Say = function(text) sayLog[#sayLog + 1] = tostring(text) end
+    local function guardPrints()
+        local count = 0
+        for _, line in ipairs(sayLog) do
+            if string.find(line, "event problem", 1, true) ~= nil then
+                count = count + 1
+            end
+        end
+        return count
+    end
+    local function dispatch(event, arg)
+        return pcall(NS.HandleHardcoreEvent, event, arg)
+    end
+    -- Edge inputs the client can deliver: none may throw outward.
+    say(dispatch("UNIT_HEALTH", "player") == true, "in-combat dip dispatches clean")
+    healthNow = 200
+    say(dispatch("UNIT_HEALTH", "player") == true, "sub-10 percent dip dispatches clean")
+    healthNow = 0
+    say(dispatch("UNIT_HEALTH", "player") == true, "zero health dispatches clean")
+    maxNow = 0
+    say(dispatch("UNIT_HEALTH", "player") == true, "zero max health returns early")
+    healthNow, maxNow = 3200, 4000
+    say(dispatch("UNIT_HEALTH", "party1") == true, "non-player token returns quietly")
+    combatNow = false
+    say(dispatch("UNIT_HEALTH", "player") == true, "leaving combat seals without error")
+    say(guardPrints() == 0, "edge dispatches print no guard line")
+    -- Forced error on the health path: the note call is the lone
+    -- unguarded addon-state call there.
+    NS.CloseCallNote = function(...) error("forced note failure") end
+    local before = (type(NS.EventErrorCount) == "function") and NS.EventErrorCount("UNIT_MAXHEALTH") or -1
+    for _ = 1, 4 do
+        dispatch("UNIT_MAXHEALTH", "player")
+    end
+    say(guardPrints() == 1, "forced health error prints the guard line exactly once")
+    if type(NS.EventErrorCount) == "function" then
+        say(NS.EventErrorCount("UNIT_MAXHEALTH") - before == 4,
+            "forced health errors count every failure silently")
+    else
+        say(false, "silent count keeps every health failure")
+    end
+    NS.CloseCallNote = savedNote
+    -- Sibling path with the same pattern: GuardianWanted used to
+    -- call straight through on the bag path.
+    NS.GuardianWanted = function() error("forced guardian failure") end
+    local beforeBags = (type(NS.EventErrorCount) == "function") and NS.EventErrorCount("BAG_UPDATE") or -1
+    for _ = 1, 3 do
+        dispatch("BAG_UPDATE")
+    end
+    say(guardPrints() == 2, "forced guardian error prints once for its own event")
+    if type(NS.EventErrorCount) == "function" then
+        say(NS.EventErrorCount("BAG_UPDATE") - beforeBags == 3,
+            "forced guardian errors count every failure silently")
+    else
+        say(false, "silent count keeps every guardian failure")
+    end
+    NS.GuardianWanted = savedWanted
+    -- A nil event never reaches the handler table.
+    say(dispatch(nil) == true, "nil event returns quietly")
+    _G.UnitHealth, _G.UnitHealthMax = savedUnitHealth, savedUnitHealthMax
+    _G.UnitAffectingCombat = savedAffecting
+    _G.GetZoneText, _G.UnitLevel = savedZoneFn, savedLevelFn
+    NS.Say = savedSay
 end
 
 print("passed: " .. tostring(passed))
