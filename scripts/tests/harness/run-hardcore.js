@@ -18,11 +18,21 @@ const ADDON_DIR = path.join(REPO, "addon", "DossierHardcore");
 const ADDON_FILES = [
     "Zones.lua",
     "Consumables.lua",
+    "Guide.lua",
+    "Mode.lua",
+    "Fallen.lua",
+    "CloseCalls.lua",
+    "LongLife.lua",
     "Checks.lua",
     "Collect.lua",
+    "Danger.lua",
+    "Guardian.lua",
+    "PromptBuilder.lua",
     "Export.lua",
     "Register.lua",
     "HardcoreTab.lua",
+    "Events.lua",
+    "Selftest.lua",
     "Core.lua",
 ];
 

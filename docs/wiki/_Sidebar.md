@@ -7,6 +7,7 @@
 - [[Biography]]
 - [[Kills]]
 - [[Combat pet]]
+- [[Hardcore]]
 - [[Session]]
 - [[Shopping list]]
 - [[Screenshotter]]

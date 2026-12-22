@@ -247,6 +247,185 @@ function ns:BuildTabPage(page)
         end
     end
 
+    local below = exportButton or anchor
+
+    local function SectionTitle(text)
+        local title = MakeText(theme, page, "GameFontNormal", "text")
+        if title ~= nil then
+            PlaceBelow(title, below, -18)
+            SetText(title, text)
+            below = title
+        end
+        return title
+    end
+
+    local function BodyLine()
+        local line = MakeText(theme, page, "GameFontHighlightSmall", "muted")
+        if line ~= nil then
+            PlaceBelow(line, below, -6)
+            below = line
+        end
+        return line
+    end
+
+    -- Records: the Fallen, close calls, and banked Long Life time, with
+    -- honest empty states. Text refreshes in RenderTabPage.
+    SectionTitle("Records")
+    ui.recordWidgets = { BodyLine(), BodyLine(), BodyLine() }
+
+    -- Survival Guide: the full Guide.lua text, with the player's own band
+    -- marked. Raw lines are kept so the marker can move on re-render.
+    SectionTitle("Survival Guide")
+    ui.guideRaw = {}
+    ui.guideWidgets = {}
+    do
+        local level = 1
+        if type(UnitLevel) == "function" then
+            local ok, value = pcall(UnitLevel, "player")
+            if ok and tonumber(value) ~= nil then
+                level = tonumber(value)
+            end
+        end
+        local guideString = ""
+        if type(self.GuideText) == "function" then
+            local ok, text = pcall(self.GuideText, level)
+            if ok and type(text) == "string" then
+                guideString = text
+            end
+        end
+        for line in string.gmatch(guideString .. "\n", "([^\n]*)\n") do
+            ui.guideRaw[#ui.guideRaw + 1] = line
+            local widget = BodyLine()
+            ui.guideWidgets[#ui.guideWidgets + 1] = widget
+            SetText(widget, line)
+        end
+    end
+
+    -- Prompt builder: one button per prompt type, a question box, the
+    -- assembled prompt, and a Copy button through the export window.
+    SectionTitle("Prompt builder")
+    if theme ~= nil and type(theme.CreateButton) == "function" then
+        for _, typeId in ipairs(self.PROMPT_TYPE_ORDER or {}) do
+            local label = typeId
+            if type(self.PROMPT_TYPES) == "table"
+                and type(self.PROMPT_TYPES[typeId]) == "table"
+                and type(self.PROMPT_TYPES[typeId].label) == "string"
+            then
+                label = self.PROMPT_TYPES[typeId].label
+            end
+            local ok, button = pcall(theme.CreateButton, page, label, 200, 22, nil, function()
+                if ui.builderEntry ~= nil and type(ui.builderEntry.GetText) == "function" then
+                    local got, text = pcall(ui.builderEntry.GetText, ui.builderEntry)
+                    if got and type(text) == "string" then
+                        ns._promptQuestion = text
+                    end
+                end
+                ns._promptType = typeId
+                self:RefreshPromptBuilder()
+            end)
+            if ok and button ~= nil then
+                PlaceBelow(button, below, -6)
+                below = button
+            end
+        end
+    end
+
+    ui.builderEntry = nil
+    if type(CreateFrame) == "function" then
+        local ok, entry = pcall(CreateFrame, "EditBox", nil, page, "InputBoxTemplate")
+        if ok and entry ~= nil then
+            pcall(entry.SetSize, entry, 520, 28)
+            PlaceBelow(entry, below, -6)
+            below = entry
+            ui.builderEntry = entry
+            if ns._promptQuestion ~= nil and type(entry.SetText) == "function" then
+                pcall(entry.SetText, entry, tostring(ns._promptQuestion))
+            end
+        end
+    end
+
+    -- Helper text sits below the question box. The prompt rebuilds from
+    -- button clicks only - no EditBox script handlers on this panel.
+    do
+        local helper = MakeText(theme, page, "GameFontHighlightSmall", "muted")
+        if helper ~= nil then
+            PlaceBelow(helper, below, -6)
+            SetText(helper, "Type your own question above, then press a prompt type or Update prompt.")
+            below = helper
+        end
+    end
+
+    if theme ~= nil and type(theme.CreateButton) == "function" then
+        local ok, button = pcall(theme.CreateButton, page, "Update prompt", 160, 22, nil, function()
+            if ui.builderEntry ~= nil and type(ui.builderEntry.GetText) == "function" then
+                local got, text = pcall(ui.builderEntry.GetText, ui.builderEntry)
+                if got and type(text) == "string" then
+                    ns._promptQuestion = text
+                end
+            end
+            self:RefreshPromptBuilder()
+        end)
+        if ok and button ~= nil then
+            PlaceBelow(button, below, -6)
+            below = button
+        end
+    end
+
+    ui.builderOutput = nil
+    if type(CreateFrame) == "function" then
+        local okScroll, scroll = pcall(CreateFrame, "ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
+        if okScroll and scroll ~= nil then
+            pcall(scroll.SetSize, scroll, 520, 180)
+            PlaceBelow(scroll, below, -6)
+            below = scroll
+            local okEdit, edit = pcall(CreateFrame, "EditBox", nil, scroll)
+            if okEdit and edit ~= nil then
+                pcall(edit.SetMultiLine, edit, true)
+                pcall(edit.EnableMouse, edit, true)
+                pcall(edit.EnableKeyboard, edit, false)
+                pcall(edit.SetWidth, edit, 500)
+                if type(edit.SetFontObject) == "function" then
+                    pcall(edit.SetFontObject, edit, "GameFontHighlightSmall")
+                end
+                if type(scroll.SetScrollChild) == "function" then
+                    pcall(scroll.SetScrollChild, scroll, edit)
+                end
+                if type(scroll.EnableMouseWheel) == "function" then
+                    pcall(scroll.EnableMouseWheel, scroll, true)
+                    if type(scroll.SetScript) == "function" then
+                        pcall(scroll.SetScript, scroll, "OnMouseWheel", function(box, delta)
+                            if type(box.GetVerticalScroll) == "function"
+                                and type(box.SetVerticalScroll) == "function"
+                            then
+                                local current = box:GetVerticalScroll() or 0
+                                box:SetVerticalScroll(current - (tonumber(delta) or 0) * 20)
+                            end
+                        end)
+                    end
+                end
+                ui.builderOutput = edit
+            end
+        end
+    end
+
+    if theme ~= nil and type(theme.CreateButton) == "function" then
+        local ok, button = pcall(theme.CreateButton, page, "Copy prompt", 160, 28, nil, function()
+            if type(ns._lastPrompt) == "string" and ns._lastPrompt ~= ""
+                and type(self.ShowPromptText) == "function"
+            then
+                self:ShowPromptText(ns._lastPrompt, "Dossier Hardcore prompt")
+            end
+        end)
+        if ok and button ~= nil then
+            PlaceBelow(button, below, -12)
+            below = button
+        end
+    end
+
+    -- Danger Ledger: worst zones first, or an honest empty state.
+    SectionTitle("Danger Ledger")
+    ui.ledgerWidgets = { BodyLine(), BodyLine(), BodyLine() }
+
     page.HardcoreUI = ui
     self.tabPages[page] = true
 
@@ -260,11 +439,195 @@ function ns:BuildTabPage(page)
     return ui
 end
 
+function ns:RefreshRecordWidgets(ui)
+    if type(ui) ~= "table" then
+        return
+    end
+
+    local fallen = nil
+    if type(self.GetFallen) == "function" then
+        local ok, list = pcall(self.GetFallen)
+        if ok and type(list) == "table" then
+            fallen = list
+        end
+    end
+
+    local fallenLine = "The Fallen: none recorded yet."
+    if fallen ~= nil and #fallen > 0 then
+        local latest = fallen[#fallen]
+        local detail = ""
+        if type(self.FormatFallenCompact) == "function" then
+            local ok, text = pcall(self.FormatFallenCompact, latest)
+            if ok and type(text) == "string" and text ~= "" then
+                detail = " Latest: " .. text
+            end
+        end
+        fallenLine = "The Fallen (" .. tostring(#fallen) .. ")." .. detail
+    end
+
+    local calls = nil
+    if type(self.GetCloseCalls) == "function" then
+        local ok, list = pcall(self.GetCloseCalls)
+        if ok and type(list) == "table" then
+            calls = list
+        end
+    end
+
+    local callsLine = "Close calls: none recorded yet."
+    if calls ~= nil and #calls > 0 then
+        local detail = ""
+        if type(self.FormatCloseCallCompact) == "function" then
+            local ok, text = pcall(self.FormatCloseCallCompact, calls[#calls])
+            if ok and type(text) == "string" and text ~= "" then
+                detail = " Latest: " .. text
+            end
+        end
+        callsLine = "Close calls (" .. tostring(#calls) .. ")." .. detail
+    end
+
+    local lifeLine = "Long Life: no time banked yet - the clock runs while you play."
+    if type(self.LongLifeTotal) == "function" and type(self.FormatDuration) == "function" then
+        local okTotal, total = pcall(self.LongLifeTotal)
+        if okTotal and tonumber(total) ~= nil and tonumber(total) > 0 then
+            local okDur, duration = pcall(self.FormatDuration, total)
+            if okDur and type(duration) == "string" and duration ~= "" then
+                lifeLine = "Time alive banked: " .. duration .. "."
+            end
+        end
+    end
+
+    local recordLines = { fallenLine, callsLine, lifeLine }
+    if type(ui.recordWidgets) == "table" then
+        for index, widget in ipairs(ui.recordWidgets) do
+            SetText(widget, recordLines[index])
+        end
+    end
+
+    if type(ui.ledgerWidgets) == "table" then
+        local top = nil
+        if type(self.DangerTop) == "function" then
+            local ok, list = pcall(self.DangerTop, 3)
+            if ok and type(list) == "table" then
+                top = list
+            end
+        end
+
+        local ledgerLines = {}
+        if top == nil or #top == 0 then
+            ledgerLines[1] = "Danger Ledger: no zones recorded yet - deaths and close calls will pin this map."
+        else
+            for index, row in ipairs(top) do
+                if type(row) == "table" then
+                    ledgerLines[#ledgerLines + 1] = tostring(index) .. ". "
+                        .. tostring(row.zone or "?") .. " (" .. tostring(tonumber(row.count) or 0) .. ")"
+                end
+            end
+        end
+
+        for index, widget in ipairs(ui.ledgerWidgets) do
+            SetText(widget, ledgerLines[index])
+        end
+    end
+
+    if type(ui.guideRaw) == "table" and type(ui.guideWidgets) == "table" then
+        local level = 1
+        if type(UnitLevel) == "function" then
+            local ok, value = pcall(UnitLevel, "player")
+            if ok and tonumber(value) ~= nil then
+                level = tonumber(value)
+            end
+        end
+        local mineLabel = nil
+        if type(self.BandForLevel) == "function" and type(self.BandLabel) == "function" then
+            local okBand, band = pcall(self.BandForLevel, level)
+            if okBand and band ~= nil then
+                local okLabel, label = pcall(self.BandLabel, band)
+                if okLabel and type(label) == "string" then
+                    mineLabel = label
+                end
+            end
+        end
+        for index, raw in ipairs(ui.guideRaw) do
+            local widget = ui.guideWidgets[index]
+            if widget ~= nil then
+                local text = tostring(raw or "")
+                if mineLabel ~= nil
+                    and string.sub(text, 1, 7) == "Levels "
+                    and string.find(text, mineLabel, 1, true) ~= nil
+                then
+                    text = ">> " .. text
+                end
+                SetText(widget, text)
+            end
+        end
+    end
+end
+
+function ns:RefreshPromptBuilder()
+    local ui = nil
+    for page in pairs(self.tabPages or {}) do
+        if type(page) == "table" and type(page.HardcoreUI) == "table" then
+            ui = page.HardcoreUI
+            break
+        end
+    end
+    if type(ui) ~= "table" or ui.builderOutput == nil then
+        return
+    end
+
+    local result, inputs = self:RunCheck()
+    if result == nil or inputs == nil then
+        return
+    end
+
+    local data = nil
+    if type(self.BuildPromptData) == "function" then
+        local ok, built = pcall(self.BuildPromptData)
+        if ok and type(built) == "table" then
+            data = built
+        end
+    end
+    if data == nil then
+        return
+    end
+
+    local checkText = nil
+    if type(self.CompactCheckText) == "function" then
+        local ok, text = pcall(self.CompactCheckText, result)
+        if ok and type(text) == "string" then
+            checkText = text
+        end
+    end
+
+    if type(data) == "table" and data.zone == nil
+        and type(inputs.zone) == "string" and inputs.zone ~= ""
+    then
+        data.zone = inputs.zone
+    end
+
+    local typeId = ns._promptType or "keep_going"
+    local question = ns._promptQuestion
+    local text = nil
+    if type(self.AssembleHardcorePrompt) == "function" then
+        local ok, assembled = pcall(self.AssembleHardcorePrompt, typeId, data, checkText, question)
+        if ok and type(assembled) == "string" then
+            text = assembled
+        end
+    end
+
+    if text ~= nil then
+        ns._lastPrompt = text
+        SetText(ui.builderOutput, text)
+    end
+end
+
 function ns:RenderTabPage(page)
     local ui = page.HardcoreUI
     if ui == nil then
         return
     end
+
+    self:RefreshRecordWidgets(ui)
 
     local result = LastRun()
 
@@ -337,6 +700,61 @@ end
 
 function ns:BuildTabSettings(card, width, localY)
     local theme = CoreTheme()
+
+    if theme ~= nil and type(theme.CreateToggle) == "function" then
+        local toggles = {
+            {
+                label = "This character is Hardcore",
+                desc = "Counts this character as Hardcore for the memorial. Pre-launch stand-in until the February 4 launch signal lands.",
+                get = function() return type(ns.IsHardcoreMode) == "function" and ns:IsHardcoreMode() == true end,
+                set = function(value)
+                    if type(ns.SetHardcoreFlag) == "function" then
+                        ns:SetHardcoreFlag(value)
+                    end
+                end,
+            },
+            {
+                label = "Guardian warnings",
+                desc = "Warns in chat when a new check flag appears. One warning per flag until it clears.",
+                get = function() return type(ns.GuardianWanted) == "function" and ns.GuardianWanted() ~= false end,
+                set = function(value)
+                    if type(ns.SetGuardianWanted) == "function" then
+                        ns.SetGuardianWanted(value)
+                    end
+                end,
+            },
+        }
+
+        for _, spec in ipairs(toggles) do
+            local ok, toggle = pcall(theme.CreateToggle, card, spec.label, function(button)
+                local value = false
+                if type(button.GetChecked) == "function" then
+                    local got, checked = pcall(button.GetChecked, button)
+                    if got then
+                        value = checked == true
+                    end
+                end
+                spec.set(value)
+            end)
+            if ok and toggle ~= nil then
+                pcall(toggle.SetPoint, toggle, "TOPLEFT", card, "TOPLEFT", 10, localY)
+                if type(toggle.SetChecked) == "function" then
+                    local got, value = pcall(spec.get)
+                    if got then
+                        pcall(toggle.SetChecked, toggle, value == true)
+                    end
+                end
+                local hint = MakeText(theme, card, "GameFontHighlightSmall", "muted")
+                if hint ~= nil then
+                    pcall(hint.SetPoint, hint, "TOPLEFT", card, "TOPLEFT", 58, localY - 14)
+                    pcall(hint.SetPoint, hint, "TOPRIGHT", card, "TOPRIGHT", -10, localY - 14)
+                    SetText(hint, spec.desc)
+                end
+                localY = localY - 52
+            end
+        end
+    end
+
     local lines = {
         "Hardcore runs a five-check survival scan on every level-up and on demand (/dhc check).",
         string.format("It flags gear lag over %d average or %d on one slot, low zones, low consumables, banked points, and worn gear.",

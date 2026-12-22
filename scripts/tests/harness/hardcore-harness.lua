@@ -189,6 +189,38 @@ do
     local goodText = NS.BuildExport(good, baseInputs())
     say(string.find(goodText, NS.QUESTION, 1, true) ~= nil, "export prints the question verbatim")
     say(string.find(goodText, "Verdict: READY", 1, true) ~= nil, "clean export prints Verdict: READY")
+    -- 12b. Frozen export: the original block stays byte-identical for the
+    -- all-good fixture (plus the one sanctioned WP-G targets line).
+    -- Any drift in 1.x wording fails here, not in a screenshot.
+    local golden = table.concat({
+        "Dossier Hardcore 2.0.0",
+        "Character: Hardcorin (Level 24 Hunter)",
+        "Exported: 2026-12-21 12:00",
+        "",
+        "Am I in a good state to keep going with Hardcore, or do I need to fix something?",
+        "",
+        "Verdict: READY",
+        "No flags. All five checks pass.",
+        "",
+        "== Gear ==",
+        "Equipped average item level 22.0 across 16 counted slots.",
+        "Worst slot: Head (2 behind level 24).",
+        "",
+        "== Zone ==",
+        "Zone: Redridge Mountains. Character level: 24. Range: 15-25.",
+        "Redridge Mountains expects level 15-25; level 24 is inside the range.",
+        "",
+        "== Consumables ==",
+        "Health potions: 5. Bandages: 8. Food: 10. Water/drink: 6.",
+        "Targets for levels 20-29: 3 potions, 5 bandages, 5 food, 5 water (water for mana classes).",
+        "",
+        "== Talents ==",
+        "Unspent talent points: 0.",
+        "",
+        "== Durability ==",
+        "Lowest equipped durability: Head at 100%.",
+    }, "\n")
+    say(goodText == golden, "frozen export block is byte-identical")
     local bad = NS.Evaluate(baseInputs({ unspent = 2 }))
     local badText = NS.BuildExport(bad, baseInputs({ unspent = 2 }))
     say(string.find(badText, "Verdict: FIX BEFORE CONTINUING", 1, true) ~= nil,
@@ -214,6 +246,8 @@ local registerCalls = 0
 local exportShown = nil
 local tabShown = nil
 local createdButtons = {}
+local createdFrames = {}
+local createdToggles = {}
 
 local function stubWidget(extra)
     local w = extra or {}
@@ -252,6 +286,38 @@ local function stubWidget(extra)
     return w
 end
 
+CreateFrame = function(frameType, name, parent, template)
+    local w = stubWidget({ _frameType = frameType, _template = template })
+    w.SetMultiLine = function()
+    end
+    w.EnableMouse = function()
+    end
+    w.EnableKeyboard = function()
+    end
+    w.SetWidth = function(self, v)
+        self._width = v
+    end
+    w.SetScript = function(self, ev, fn)
+        self._scripts = self._scripts or {}
+        self._scripts[ev] = fn
+    end
+    w.GetScript = function(self, ev)
+        return self._scripts ~= nil and self._scripts[ev] or nil
+    end
+    w.SetScrollChild = function(self, child)
+        self._scrollChild = child
+    end
+    w.EnableMouseWheel = function()
+    end
+    w.GetVerticalScroll = function()
+        return 0
+    end
+    w.SetVerticalScroll = function()
+    end
+    createdFrames[#createdFrames + 1] = w
+    return w
+end
+
 local fakeTheme = {
     CreateText = function(parent, template, color)
         local w = stubWidget()
@@ -270,6 +336,17 @@ local fakeTheme = {
         end
         createdButtons[#createdButtons + 1] = b
         return b
+    end,
+    CreateToggle = function(parent, label, handler)
+        local t = stubWidget({ _label = label, _handler = handler })
+        t.GetChecked = function(self)
+            return self._checked == true
+        end
+        t.SetChecked = function(self, v)
+            self._checked = v == true
+        end
+        createdToggles[#createdToggles + 1] = t
+        return t
     end,
     TryLoadTexture = function(parent, path, width, height)
         local t = stubWidget({ _path = path })
@@ -394,8 +471,9 @@ say(ui.verdict._text == "Verdict: FIX BEFORE CONTINUING", "legacy save keeps its
 say(string.find(tostring(ui.rows.gear._text), "1.0", 1, true) ~= nil,
     "legacy save asks for a fresh run instead of guessing rows")
 
--- 16. Run + Export buttons use the real paths.
-say(#createdButtons == 2, "tab wires Run check and Export the answer")
+-- 16. Run + Export buttons use the real paths. The 2.0 prompt builder
+-- adds five type buttons, Update prompt, and Copy prompt after them.
+say(#createdButtons == 9, "tab wires Run check and Export the answer")
 
 -- 16b. The 1.1.1 button fix: fixed-size buttons take TOPLEFT only, so
 -- they keep their CreateButton widths (140 / 160) instead of stretching
@@ -423,14 +501,119 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "1.1.1", 1, true) ~= nil,
-    "export window titles the 1.1.1 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.0.0", 1, true) ~= nil,
+    "export window titles the 2.0.0 version")
+
+-- 16c. The 2.0 prompt builder: five type buttons in order, question box,
+-- prompt output, and Copy prompt through the export window.
+do
+    local expected = { "Should I keep going?", "Safest way to level from here", "Gear for survival", "What nearly killed me", "Plan my next session" }
+    local labelsOk = true
+    local pinsOk = true
+    local widthsOk = true
+    for i = 1, 5 do
+        local b = createdButtons[2 + i]
+        if b == nil or b._label ~= expected[i] then
+            labelsOk = false
+        end
+        if b == nil or #(b._points or {}) ~= 1 or b._points[1] ~= "TOPLEFT" then
+            pinsOk = false
+        end
+        if b == nil or b._width ~= 200 then
+            widthsOk = false
+        end
+    end
+    say(labelsOk, "prompt builder lists all five types in order")
+    say(pinsOk, "type buttons pin TOPLEFT only")
+    say(widthsOk, "type buttons keep their 200 width")
+    local updateButton = createdButtons[8]
+    say(updateButton ~= nil and updateButton._label == "Update prompt", "builder has an Update prompt button")
+    say(updateButton ~= nil and updateButton._width == 160, "Update prompt keeps its 160 width")
+    say(updateButton ~= nil and #(updateButton._points or {}) == 1
+        and updateButton._points[1] == "TOPLEFT",
+        "Update prompt pins TOPLEFT only")
+    local copyButton = createdButtons[9]
+    say(copyButton ~= nil and copyButton._label == "Copy prompt", "builder has a Copy prompt button")
+    say(copyButton ~= nil and copyButton._width == 160, "Copy prompt keeps its 160 width")
+    say(copyButton ~= nil and #(copyButton._points or {}) == 1
+        and copyButton._points[1] == "TOPLEFT",
+        "Copy prompt pins TOPLEFT only")
+end
+do
+    local entry, scroll = nil, nil
+    for _, f in ipairs(createdFrames) do
+        if f._template == "InputBoxTemplate" then
+            entry = f
+        elseif f._template == "UIPanelScrollFrameTemplate" then
+            scroll = f
+        end
+    end
+    say(entry ~= nil, "builder wires a question box")
+    say(entry ~= nil and entry._template == "InputBoxTemplate", "question box uses the input template")
+    say(scroll ~= nil and scroll._scrollChild ~= nil,
+        "prompt output rides the scroll child")
+end
+createdButtons[3]:Click()
+say(ui.builderOutput ~= nil
+    and string.find(tostring(ui.builderOutput._text), "You are advising", 1, true) ~= nil,
+    "type button builds a prompt from real data")
+say(ui.builderOutput ~= nil
+    and string.find(tostring(ui.builderOutput._text), "Verdict:", 1, true) ~= nil,
+    "built prompt carries the check text")
+ui.builderEntry._text = "is STV safe at 32?"
+createdButtons[4]:Click()
+say(string.find(tostring(ui.builderOutput._text), "is STV safe at 32?", 1, true) ~= nil,
+    "typed question joins the prompt verbatim")
+say(string.find(tostring(ui.builderOutput._text), "Redridge Mountains", 1, true) ~= nil,
+    "level route inlines the real zone")
+createdButtons[8]:Click()
+say(string.find(tostring(ui.builderOutput._text), "is STV safe at 32?", 1, true) ~= nil,
+    "Update prompt rebuilds from the entry box")
+createdButtons[9]:Click()
+say(exportShown ~= nil
+    and string.find(exportShown.text, "is STV safe at 32?", 1, true) ~= nil,
+    "Copy prompt shows the assembled prompt")
+say(exportShown ~= nil and string.find(tostring(exportShown.title), "prompt", 1, true) ~= nil,
+    "copied prompt titles the export window")
 
 -- 17. Settings builder renders without error and advances the cursor.
 do
     local card = stubWidget()
     local nextY = registeredSpec.buildSettings(card, 600, -30)
     say(type(nextY) == "number" and nextY < -30, "settings builder advances the card cursor")
+end
+
+-- 17b. The 2.0 settings toggles: Hardcore flag plus Guardian warnings,
+-- anchored TOPLEFT-only, state from the saved variables.
+do
+    say(#createdToggles == 2, "settings wire two toggles")
+    local flagToggle, guardToggle = createdToggles[1], createdToggles[2]
+    say(flagToggle ~= nil and flagToggle._label == "This character is Hardcore",
+        "first toggle names the Hardcore flag")
+    say(guardToggle ~= nil and guardToggle._label == "Guardian warnings",
+        "second toggle names Guardian warnings")
+    say(flagToggle ~= nil and #(flagToggle._points or {}) == 1
+        and flagToggle._points[1] == "TOPLEFT",
+        "Hardcore toggle pins TOPLEFT only")
+    say(guardToggle ~= nil and #(guardToggle._points or {}) == 1
+        and guardToggle._points[1] == "TOPLEFT",
+        "Guardian toggle pins TOPLEFT only")
+    say(flagToggle ~= nil and flagToggle:GetChecked() == false,
+        "Hardcore flag starts off until the player opts in")
+    say(guardToggle ~= nil and guardToggle:GetChecked() == true,
+        "Guardian warnings start on")
+    flagToggle._checked = true
+    flagToggle._handler(flagToggle)
+    say(NS:IsHardcoreMode() == true, "Hardcore toggle opts the character in")
+    flagToggle._checked = false
+    flagToggle._handler(flagToggle)
+    say(NS:IsHardcoreMode() == false, "Hardcore toggle opts the character back out")
+    guardToggle._checked = false
+    guardToggle._handler(guardToggle)
+    say(NS.GuardianWanted() == false, "Guardian toggle switches warnings off")
+    guardToggle._checked = true
+    guardToggle._handler(guardToggle)
+    say(NS.GuardianWanted() == true, "Guardian toggle switches warnings back on")
 end
 
 -- 18. onSlash + home route.

@@ -114,6 +114,10 @@ function UnitLevel(unit)
     return nil
 end
 
+function GetZoneText()
+    return "Redridge Mountains"
+end
+
 function UnitClass(unit)
     if unit == "player" then
         return "Hunter", "HUNTER", 3

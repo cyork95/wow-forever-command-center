@@ -1,5 +1,19 @@
 # Dossier Hardcore Changelog
 
+## 2.0.0
+
+- Dossier Hardcore is now a survival companion, not just a checklist: it remembers your dead, counts your close calls, banks your time alive, and maps your most dangerous zones.
+- The Fallen: when a flagged Hardcore character dies, the death is recorded with name, level, class, zone, and time. One entry per death, kept on the tab.
+- Close calls: dropping to 10% health or below (5% and below in combat) is recorded with the zone and time, keeping the 50 most recent.
+- Long Life: the addon banks your time alive as you play and notes a snapshot at each 10-level milestone.
+- Danger Ledger: the tab lists your most dangerous zones from deaths and close calls, so you can see where the risk really is.
+- Prompt builder: five ready-made prompts (Should I go on? Level safely? Gear for survival? I nearly died? Next session?) built from your real character data, with a box for your own question and a Copy button.
+- Survival Guide: target potion, bandage, food, and water stocks for your level band, with your own band marked.
+- Guardian: warns in chat when a new check flag appears, plus a heads-up when you enter a zone where you have died or nearly died before. On by default; switch it in settings.
+- Settings: "This character is Hardcore" marks a character for the memorial until the February 4 launch signal lands; "Guardian warnings" switches the chat warnings.
+- The export now appends memorial, records, guide, prompt-data, and ledger sections when there is something to say; empty sections stay out of the report.
+- No killer names: the game does not report what killed you, so the memorial records the death, never a guess at the cause.
+
 ## 1.1.1
 
 - Run check and Export the answer sit side by side inside the window again, at their intended sizes.

@@ -163,17 +163,31 @@ local function CheckConsumables(inputs, flags, order, details)
     }
     details.consumables = counts
 
+    -- WP-G: the fixed v1 targets became the current level band's targets.
+    -- The 20-29 band keeps the v1 minimums, so v1 behavior is unchanged
+    -- at the levels the v1 harness pins. Outside a known band the v1
+    -- constants stand in, never a guess.
+    local band = nil
+
+    if type(ns.BandForLevel) == "function" then
+        band = ns.BandForLevel(inputs.level)
+    end
+
+    if type(ns.BandLabel) == "function" then
+        details.consumableBand = ns.BandLabel(band)
+    end
+
     local needs = {
-        { key = "potion", label = "Health potions", minimum = ns.POTION_MIN },
-        { key = "bandage", label = "Bandages", minimum = ns.BANDAGE_MIN },
-        { key = "food", label = "Food", minimum = ns.FOOD_MIN },
+        { key = "potion", label = "Health potions", minimum = (band and band.potion) or ns.POTION_MIN },
+        { key = "bandage", label = "Bandages", minimum = (band and band.bandage) or ns.BANDAGE_MIN },
+        { key = "food", label = "Food", minimum = (band and band.food) or ns.FOOD_MIN },
     }
 
     local usesMana = inputs.class ~= nil
         and ns.MANA_CLASSES
         and ns.MANA_CLASSES[inputs.class] == true
     if usesMana then
-        needs[#needs + 1] = { key = "water", label = "Water/drink", minimum = ns.WATER_MIN }
+        needs[#needs + 1] = { key = "water", label = "Water/drink", minimum = (band and band.water) or ns.WATER_MIN }
     elseif inputs.class == nil then
         details.waterSkipped = "class unknown"
     else
