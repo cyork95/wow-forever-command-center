@@ -225,6 +225,71 @@ local function ReadTimestamp()
     return "unknown time"
 end
 
+-- Free bag slots across Dossier's own bag collection: each section
+-- carries numSlots with usedSlots maintained per item, so free space is
+-- their difference, never an item-ID list. Nil when no section carries
+-- both numbers (unreadable), never zero for missing data.
+function ns.FreeBagSlots(sections)
+    local free, seen = 0, false
+    for _, section in ipairs(type(sections) == "table" and sections or {}) do
+        if type(section) == "table" then
+            local num = tonumber(section.numSlots)
+            local used = tonumber(section.usedSlots)
+            if num ~= nil and used ~= nil then
+                free = free + math.max(0, num - used)
+                seen = true
+            end
+        end
+    end
+    if not seen then
+        return nil
+    end
+    return free
+end
+
+-- The hunter's ranged slot, by equip location - never an item-ID list.
+-- True only with a ranged weapon actually equipped; false and nil both
+-- flow through so callers can tell "read, absent" from "unreadable".
+function ns.HasRangedEquipped(slots)
+    for _, slot in ipairs(slots or {}) do
+        local item = slot.item
+        local equipLoc = (type(item) == "table" and item.equipLoc)
+            or slot.equipLoc
+        if (equipLoc == "INVTYPE_RANGED" or equipLoc == "INVTYPE_RANGEDRIGHT")
+            and item ~= nil
+        then
+            return true
+        end
+    end
+    return false
+end
+
+-- Hearthstone cooldown remaining in seconds, through GetItemCooldown on
+-- the hearthstone ID the bags already count. 0 means ready; nil means
+-- the route is unavailable (no API, no clock), never "ready".
+local function ReadHearthstoneCooldown()
+    if type(GetItemCooldown) ~= "function" then
+        return nil
+    end
+    local hearthId = tonumber(ns.HEARTHSTONE_ID) or 6948
+    local ok, start, duration = pcall(GetItemCooldown, hearthId)
+    if not ok or tonumber(start) == nil or tonumber(duration) == nil then
+        return nil
+    end
+    start, duration = tonumber(start), tonumber(duration)
+    if duration <= 0 then
+        return 0
+    end
+    if type(GetTime) ~= "function" then
+        return nil
+    end
+    local okTime, now = pcall(GetTime)
+    if not okTime or tonumber(now) == nil then
+        return nil
+    end
+    return math.max(0, math.floor(start + duration - tonumber(now)))
+end
+
 local function GearSlots(equipment)
     local slots = {}
     for _, entry in ipairs((equipment and equipment.slots) or {}) do
@@ -290,9 +355,11 @@ function ns.CollectInputs(levelOverride)
         unspent = tonumber(unspent)
     end
 
+    local bagSections = bags.sections
     local bags = BagCounts(bags)
     local hearthId = tonumber(ns.HEARTHSTONE_ID) or 6948
     local shardId = tonumber(ns.SOUL_SHARD_ID) or 6265
+    local gear = GearSlots(equipment)
 
     return {
         name = identity.name,
@@ -300,7 +367,7 @@ function ns.CollectInputs(levelOverride)
         level = level,
         class = identity.class,
         timestamp = ReadTimestamp(),
-        gearSlots = GearSlots(equipment),
+        gearSlots = gear,
         zone = ReadZone(),
         parentZone = ReadParentZone(),
         subzone = ReadSubZone(),
@@ -311,5 +378,11 @@ function ns.CollectInputs(levelOverride)
         ammo = (identity.class == "Hunter") and ReadAmmoCount() or nil,
         shards = (tonumber(bags[shardId]) or 0),
         hearthstone = (tonumber(bags[hearthId]) or 0) > 0,
+        -- 2.3.1: the three new routes. All three stay nil when their
+        -- route is unavailable, so hand-built inputs that predate them
+        -- never veto and the frozen export never changes shape.
+        freeBagSlots = ns.FreeBagSlots(bagSections),
+        hasRanged = ns.HasRangedEquipped(gear),
+        hearthstoneCooldownSec = ReadHearthstoneCooldown(),
     }
 end

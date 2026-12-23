@@ -724,6 +724,9 @@ function ns.RunSelftest()
                         { id = "consumables", label = "Consumables" },
                         { id = "talents", label = "Talent points" },
                         { id = "durability", label = "Durability" },
+                        { id = "bags", label = "Bag space" },
+                        { id = "hearth", label = "Hearthstone" },
+                        { id = "ranged", label = "Ranged weapon" },
                     }
                     for _, row in ipairs(checkRows) do
                         local widget = type(ui.rows) == "table" and ui.rows[row.id] or nil
@@ -731,47 +734,124 @@ function ns.RunSelftest()
                             widget, { tostring(row.label) })
                     end
                 elseif sectionId == "records" then
-                    local r1 = type(ui.recordWidgets) == "table" and ui.recordWidgets[1] or nil
-                    local r2 = type(ui.recordWidgets) == "table" and ui.recordWidgets[2] or nil
-                    -- Band names are stable: the empty states read
-                    -- "The Fallen: none recorded yet." and the data
-                    -- lines read "The Fallen (2). Latest: ...".
-                    checkWidget(ui, page, "records fallen" .. where, r1, { "The Fallen" })
-                    checkWidget(ui, page, "records close calls" .. where, r2, { "Close calls" })
-                    -- H3 (2.3): the four full-width titled bands, in
-                    -- order. The bodies above carry the band text; the
-                    -- titles pin the layout.
+                    -- One entry per line: the band titles carry the
+                    -- name plus the live count, the body lines carry
+                    -- entries (or the honest empty state on line 1).
                     local bandTitles = type(ui.recordBandTitles) == "table"
                         and ui.recordBandTitles or {}
+                    local fallenLines = type(ui.recordFallen) == "table" and ui.recordFallen or {}
+                    local callsLines = type(ui.recordCalls) == "table" and ui.recordCalls or {}
+                    local lifeLines = type(ui.recordLife) == "table" and ui.recordLife or {}
+                    local ledgerLines = type(ui.recordLedger) == "table" and ui.recordLedger or {}
                     checkWidget(ui, page, "records band fallen" .. where,
                         bandTitles.fallen, { "The Fallen" })
+                    checkWidget(ui, page, "records fallen line 1" .. where,
+                        fallenLines[1], { "The Fallen", "level", "died in" })
                     checkWidget(ui, page, "records band calls" .. where,
                         bandTitles.calls, { "Close calls" })
+                    checkWidget(ui, page, "records calls line 1" .. where,
+                        callsLines[1], { "Close calls", "Down to" })
                     checkWidget(ui, page, "records band life" .. where,
                         bandTitles.life, { "Long Life" })
-                    checkWidget(ui, page, "records band ledger" .. where,
-                        bandTitles.ledger, { "Danger Ledger" })
                     if lifeBanked then
-                        checkWidget(ui, page, "records life" .. where, ui.lifeWidget,
+                        checkWidget(ui, page, "records life line 1" .. where, lifeLines[1],
                             { "Time alive banked" })
                     else
-                        checkWidget(ui, page, "records life" .. where, ui.lifeWidget,
+                        checkWidget(ui, page, "records life line 1" .. where, lifeLines[1],
                             { "Long Life" })
                     end
-                    for index = 1, 3 do
-                        local widget = type(ui.ledgerWidgets) == "table"
-                            and ui.ledgerWidgets[index] or nil
-                        if index == 1 and ledgerEmpty then
-                            checkWidget(ui, page, "records ledger" .. where, widget,
-                                { "Danger Ledger" })
-                        elseif type(widget) == "table" then
-                            local text = widgetText(widget)
-                            say(true, "records ledger slot " .. tostring(index) .. where
-                                .. (text ~= nil and " carries text" or " honestly empty"))
-                            say(effectiveShown(widget) == true,
-                                "records ledger slot " .. tostring(index) .. where .. " is shown")
+                    checkWidget(ui, page, "records band ledger" .. where,
+                        bandTitles.ledger, { "Danger Ledger" })
+                    if ledgerEmpty then
+                        checkWidget(ui, page, "records ledger line 1" .. where, ledgerLines[1],
+                            { "Danger Ledger" })
+                    elseif type(ledgerLines[1]) == "table" then
+                        local text = widgetText(ledgerLines[1])
+                        say(true, "records ledger line 1" .. where
+                            .. (text ~= nil and " carries text" or " honestly empty"))
+                        say(effectiveShown(ledgerLines[1]) == true,
+                            "records ledger line 1" .. where .. " is shown")
+                    else
+                        say(false, "records ledger line 1" .. where .. " exists")
+                    end
+                    -- H1 (2.3.1): each band renders at the pane's full
+                    -- width, and entries flow wide: the longest body
+                    -- FontString tops 300px. Both fail on the 2.3.0
+                    -- text-width chain (stash-back proof, not guards).
+                    do
+                        -- The pane is the container the bands live in: the
+                        -- section panel on the legacy page, the scroll
+                        -- content on a section page, the page itself as
+                        -- a last resort. Old code has no bars, so the
+                        -- titles stand in - they carry the same narrow
+                        -- chain on 2.3.0 and the full width on 2.3.1.
+                        local paneW = nil
+                        local function probeWidth(widget)
+                            if type(widget) ~= "table"
+                                or type(widget.GetWidth) ~= "function"
+                            then
+                                return nil
+                            end
+                            local ok, w = pcall(widget.GetWidth, widget)
+                            if ok and tonumber(w) ~= nil and tonumber(w) > 0 then
+                                return tonumber(w)
+                            end
+                            return nil
+                        end
+                        if type(ui.sectionPanels) == "table"
+                            and type(ui.sectionPanels.records) == "table"
+                        then
+                            paneW = probeWidth(ui.sectionPanels.records)
+                        end
+                        if paneW == nil and type(ui.pageContent) == "table" then
+                            paneW = probeWidth(ui.pageContent)
+                        end
+                        if paneW == nil and type(page) == "table" then
+                            paneW = probeWidth(page)
+                        end
+                        local function shownWidth(widget)
+                            if type(widget) ~= "table"
+                                or type(widget.GetWidth) ~= "function"
+                            then
+                                return nil
+                            end
+                            local ok, w = pcall(widget.GetWidth, widget)
+                            if ok and tonumber(w) ~= nil and tonumber(w) > 0 then
+                                return tonumber(w)
+                            end
+                            return nil
+                        end
+                        local bars = type(ui.recordBandBars) == "table"
+                            and ui.recordBandBars or {}
+                        for _, bandId in ipairs({ "fallen", "calls", "life", "ledger" }) do
+                            local barW = shownWidth(bars[bandId])
+                            if barW == nil then
+                                barW = shownWidth(bandTitles[bandId])
+                            end
+                            if paneW == nil or barW == nil then
+                                lines[#lines + 1] = "records band width skipped for "
+                                    .. tostring(bandId) .. where .. " (client proves it)"
+                            else
+                                say(barW >= paneW * 0.9, "records band "
+                                    .. tostring(bandId) .. " spans the pane" .. where
+                                    .. " (" .. tostring(math.floor(barW))
+                                    .. "/" .. tostring(math.floor(paneW)) .. ")")
+                            end
+                        end
+                        local longest = 0
+                        for _, line in ipairs({ fallenLines[1], callsLines[1],
+                            lifeLines[1], ledgerLines[1] }) do
+                            local w = shownWidth(line)
+                            if w ~= nil and w > longest then
+                                longest = w
+                            end
+                        end
+                        if longest <= 0 then
+                            lines[#lines + 1] = "records entry width skipped"
+                                .. where .. " (client proves it)"
                         else
-                            say(false, "records ledger slot " .. tostring(index) .. where .. " exists")
+                            say(longest > 300, "records entries flow wide" .. where
+                                .. " (" .. tostring(math.floor(longest)) .. "px)")
                         end
                     end
                 elseif sectionId == "builder" then
@@ -819,40 +899,109 @@ function ns.RunSelftest()
             end
         end
 
-        -- H2 (2.3): every page sizes its own scroll content from the
-        -- anchor chain: no 1400 fallback, 400 floor everywhere, taller
-        -- builder than check. The heights below are real client pixels
+        -- H2 (2.3.1): every page's scroll content equals its real
+        -- measured height - no 400 floor, no phantom range. Content
+        -- comes from the scroll child's set height, measured from the
+        -- same BottomOffset walk SizeSectionContent uses; range comes
+        -- from the scroll frame itself. Heights are real client pixels
         -- (or stub estimates in the harness), never screen geometry.
         do
-            local heights = {}
             for _, sectionId in ipairs({ "check", "records", "guide", "builder" }) do
-                local ui = sectionUI(sectionId)
-                if type(ui) == "table" and type(ui.pageContent) == "table" then
-                    if type(ui.pageContent.GetHeight) == "function" then
-                        local ok, h = pcall(ui.pageContent.GetHeight, ui.pageContent)
-                        if ok and tonumber(h) ~= nil then
-                            heights[sectionId] = tonumber(h)
-                        end
-                    end
-                end
-            end
-            for _, sectionId in ipairs({ "check", "records", "guide", "builder" }) do
-                local h = heights[sectionId]
-                if h == nil then
+                local ui, page, via = sectionUI(sectionId)
+                if type(ui) ~= "table" or type(ui.pageContent) ~= "table" then
                     lines[#lines + 1] = "scroll proof skipped for " .. tostring(sectionId)
                         .. " - no page (open the Hardcore tab and re-run)"
                 else
-                    say(h >= 400, "scroll content sized for " .. tostring(sectionId)
-                        .. " (" .. tostring(h) .. "px)")
-                    if sectionId == "check" or sectionId == "builder" then
-                        say(h ~= 1400, "no 1400 fallback on " .. tostring(sectionId))
+                    local where = " [" .. tostring(via or "?") .. "]"
+                    local contentH = nil
+                    if type(ui.pageContent.GetHeight) == "function" then
+                        local ok, h = pcall(ui.pageContent.GetHeight, ui.pageContent)
+                        if ok and tonumber(h) ~= nil then
+                            contentH = tonumber(h)
+                        end
+                    end
+                    local selected = ui.pageSection or ns._hardcoreSection or sectionId
+                    local bottom = ui.sectionBottom and ui.sectionBottom[selected] or nil
+                    local measured = nil
+                    if type(bottom) == "table" then
+                        local top = TopOffset(bottom, ui.pageContent, {})
+                        local h = WidgetHeight(bottom)
+                        if top ~= nil and h ~= nil then
+                            measured = top + h + 24
+                        end
+                    end
+                    local scrollH = nil
+                    if type(ui.pageScroll) == "table"
+                        and type(ui.pageScroll.GetHeight) == "function"
+                    then
+                        local okSH, sh = pcall(ui.pageScroll.GetHeight, ui.pageScroll)
+                        if okSH and tonumber(sh) ~= nil then
+                            scrollH = tonumber(sh)
+                        end
+                    end
+                    local expected = nil
+                    if measured ~= nil then
+                        expected = measured
+                        if scrollH ~= nil and scrollH > expected then
+                            -- Viewport fill, not a floor: short content
+                            -- runs to exactly the visible scroll, which
+                            -- carries no range either.
+                            expected = scrollH
+                        end
+                    end
+                    if contentH == nil or expected == nil then
+                        lines[#lines + 1] = "scroll content skipped for " .. tostring(sectionId)
+                            .. where .. " (unmeasurable chain)"
+                    else
+                        -- Proof: the set height is the measured height
+                        -- (filled to the viewport), never a floor. Fails
+                        -- on 2.3.0 (400 vs viewport or chain).
+                        say(math.abs(contentH - expected) <= 8, "scroll content equals measured "
+                            .. tostring(sectionId) .. where
+                            .. " (" .. tostring(math.floor(contentH))
+                            .. " vs " .. tostring(math.floor(expected)) .. ")")
+                    end
+                    if type(ui.pageScroll) == "table"
+                        and type(ui.pageScroll.GetVerticalScrollRange) == "function"
+                    then
+                        local okR, range = pcall(ui.pageScroll.GetVerticalScrollRange,
+                            ui.pageScroll)
+                        if okR and tonumber(range) ~= nil then
+                            range = tonumber(range)
+                            local scrollH = nil
+                            if type(ui.pageScroll.GetHeight) == "function" then
+                                local okS, sh = pcall(ui.pageScroll.GetHeight, ui.pageScroll)
+                                if okS and tonumber(sh) ~= nil then
+                                    scrollH = tonumber(sh)
+                                end
+                            end
+                            if contentH ~= nil and scrollH ~= nil then
+                                if contentH <= scrollH then
+                                    -- Guard: a short page carries no
+                                    -- range at all. Passes on both
+                                    -- trees wherever the window is
+                                    -- tall; the client run at a small
+                                    -- window is the real proof.
+                                    say(range == 0, "short page carries no range on "
+                                        .. tostring(sectionId) .. where)
+                                else
+                                    say(range <= (contentH - scrollH) + 8,
+                                        "range matches overflow on " .. tostring(sectionId)
+                                        .. where .. " (" .. tostring(math.floor(range)) .. ")")
+                                end
+                            else
+                                lines[#lines + 1] = "scroll range skipped for "
+                                    .. tostring(sectionId) .. where .. " (client proves it)"
+                            end
+                        else
+                            lines[#lines + 1] = "scroll range skipped for "
+                                .. tostring(sectionId) .. where .. " (client proves it)"
+                        end
+                    else
+                        lines[#lines + 1] = "scroll range skipped for "
+                            .. tostring(sectionId) .. where .. " (client proves it)"
                     end
                 end
-            end
-            if heights.check ~= nil and heights.builder ~= nil then
-                say(heights.builder > heights.check,
-                    "builder scroll runs taller than check ("
-                    .. tostring(heights.builder) .. " vs " .. tostring(heights.check) .. ")")
             end
         end
 
@@ -1114,7 +1263,7 @@ function ns.RunSelftest()
     -- fold, and the two-page builder fill. Pure-data lines run
     -- everywhere; widget lines skip honestly with no page built.
     do
-        say(ns.VERSION == "2.3.0", "version pins 2.3.0 (got " .. tostring(ns.VERSION) .. ")")
+        say(ns.VERSION == "2.3.1", "version pins 2.3.1 (got " .. tostring(ns.VERSION) .. ")")
 
         local orderIds = {}
         for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do
@@ -1130,7 +1279,9 @@ function ns.RunSelftest()
         say(table.concat(legacyIds, ",") == "check,records,guide,builder",
             "legacy keeps all four panels (got " .. table.concat(legacyIds, ",") .. ")")
 
-        -- H5: one stock client icon per rail section.
+        -- H4/H5: one stock client icon per rail section. The check
+        -- entry carries the sword, never Help's question mark; the
+        -- letter chip survives only as Core's load-failure fallback.
         local icons = type(ns.registeredSectionIcons) == "table"
             and ns.registeredSectionIcons or nil
         if icons == nil then
@@ -1143,6 +1294,8 @@ function ns.RunSelftest()
                     "rail icon resolves for " .. tostring(sectionId)
                     .. " (" .. tostring(icon) .. ")")
             end
+            say(icons.check == "Interface\\Icons\\INV_Sword_01",
+                "survival check carries the sword, not Help's mark")
         end
 
         -- H4: the four new checks plus the talent route, on synthetic
@@ -1165,11 +1318,15 @@ function ns.RunSelftest()
                 return slots
             end
             local function hcBase(over)
+                -- The stocked fixture carries every 2.3/2.3.1 route:
+                -- bread for the Bread-diet pet, a ranged weapon plus
+                -- ammo, shards, the hearthstone ready, and bag room.
                 local t = { name = "T", realm = "R", level = 28, class = "Hunter", timestamp = "t",
-                    gearSlots = hcSlots("INVTYPE_WEAPON"), zone = "Redridge Mountains",
+                    gearSlots = hcSlots("INVTYPE_RANGED"), zone = "Redridge Mountains",
                     bags = { [929] = 5, [1251] = 8, [4540] = 10, [15954] = 6 }, unspent = 0,
                     pet = { status = "out", name = "Paws", diet = "Bread" },
-                    ammo = 200, shards = 1, hearthstone = true }
+                    ammo = 200, shards = 1, hearthstone = true,
+                    freeBagSlots = 6, hasRanged = true, hearthstoneCooldownSec = 0 }
                 for k, v in pairs(over or {}) do
                     t[k] = v
                 end
@@ -1182,9 +1339,17 @@ function ns.RunSelftest()
                 end
                 return table.concat(names, "\n")
             end
+            local function warnNames(result)
+                local names = {}
+                for _, warning in ipairs(type(result) == "table" and result.warnings or {}) do
+                    names[#names + 1] = tostring(warning.text or "")
+                end
+                return table.concat(names, "\n")
+            end
 
             local full = ns.Evaluate(hcBase())
-            say(full.verdict == "READY", "stocked hunter passes the new checks")
+            say(full.verdict == "READY" and #(full.warnings or {}) == 0,
+                "stocked hunter passes the new checks with no warnings")
 
             local fishy = ns.Evaluate(hcBase({ pet = { status = "out", name = "Fins", diet = "Fish" } }))
             say(fishy.verdict == "READY" and fishy.details.petFood == nil
@@ -1209,6 +1374,37 @@ function ns.RunSelftest()
                 and flagNames(stranded):find("hearthstone", 1, true) ~= nil,
                 "forgotten hearthstone vetoes")
 
+            -- H3 (2.3.1): one fixture per new check, each proving it
+            -- fires on its route's data.
+            local packed = ns.Evaluate(hcBase({ freeBagSlots = 0 }))
+            say(packed.verdict ~= "READY"
+                and flagNames(packed):find("bag slots", 1, true) ~= nil,
+                "zero free bag slots vetoes")
+            local cooling = ns.Evaluate(hcBase({ hearthstoneCooldownSec = 900 }))
+            say(cooling.verdict == "READY" and #(cooling.warnings or {}) == 1
+                and warnNames(cooling):find("cooldown", 1, true) ~= nil,
+                "hearthstone cooldown warns without vetoing")
+            local unstrung = ns.Evaluate(hcBase({ hasRanged = false }))
+            say(unstrung.verdict ~= "READY"
+                and flagNames(unstrung):find("ranged weapon", 1, true) ~= nil,
+                "hunter with no ranged weapon vetoes")
+            local bookish = ns.Evaluate(hcBase({ class = "Mage", hasRanged = false }))
+            say(bookish.verdict == "READY",
+                "non-hunters skip the ranged verdict")
+            -- Guarded by type: on pre-route code these read as
+            -- failures (the stash-back proof), never as crashes.
+            say(type(ns.FreeBagSlots) == "function"
+                and ns.FreeBagSlots({ { numSlots = 16, usedSlots = 10 },
+                    { numSlots = 6, usedSlots = 6 } }) == 6
+                and ns.FreeBagSlots(nil) == nil,
+                "free slots sum bag sections, silence when unreadable")
+            say(type(ns.HasRangedEquipped) == "function"
+                and ns.HasRangedEquipped({ { label = "Ranged",
+                    item = { equipLoc = "INVTYPE_RANGED" } } }) == true
+                and ns.HasRangedEquipped({ { label = "Main Hand",
+                    item = { equipLoc = "INVTYPE_WEAPON" } } }) == false,
+                "ranged slot reads through the equip location")
+
             local tiered = ns.Evaluate(hcBase({ unspent = 2, unspentSource = "derived" }))
             say(tiered.details.talentSource == "derived",
                 "talent tier rides the details")
@@ -1218,9 +1414,215 @@ function ns.RunSelftest()
             local missing = hcBase()
             missing.pet, missing.ammo = nil, nil
             missing.shards, missing.hearthstone = nil, nil
+            missing.freeBagSlots, missing.hasRanged = nil, nil
+            missing.hearthstoneCooldownSec = nil
             local legacy = ns.Evaluate(missing)
             say(full.verdict == "READY" and legacy.verdict == "READY",
                 "missing-field fixtures predate the new checks")
+
+            -- H3: the designed report serves one shared renderer (no
+            -- divergent instance): a warn state sorts between flag and
+            -- pass, on the same RowModel both pages paint.
+            local warnModels = ns.RowModel({ verdict = "READY", flags = {},
+                warnings = { { check = "hearth", severity = 10,
+                    text = "Hearthstone on cooldown (15 more minutes) - wait." } },
+                details = {} })
+            local hearthModel = nil
+            for _, model in ipairs(warnModels) do
+                if model.label == "Hearthstone" then
+                    hearthModel = model
+                end
+            end
+            say(hearthModel ~= nil and hearthModel.state == "warn",
+                "warning rows sort between flags and passes")
+        end
+
+        -- H3: the section-page report widgets - verdict banner plus one
+        -- icon row per check. Runs on whatever check page is built (the
+        -- rail opens the section instance); both instances share the
+        -- builder, so one proof covers both.
+        do
+            local checkUi = nil
+            if type(ns.tabPages) == "table" then
+                for page in pairs(ns.tabPages) do
+                    if type(page) == "table" and type(page.HardcoreUI) == "table"
+                        and type(page.HardcoreUI.rows) == "table"
+                    then
+                        checkUi = page.HardcoreUI
+                        break
+                    end
+                end
+            end
+            if checkUi == nil or checkUi.verdict == nil then
+                lines[#lines + 1] = "check report skipped - no page (open the Hardcore tab and re-run)"
+            else
+                say(type(checkUi.verdictBanner) == "table",
+                    "verdict banner exists behind the verdict")
+                local verdictText = nil
+                if type(checkUi.verdict.GetText) == "function" then
+                    local ok, text = pcall(checkUi.verdict.GetText, checkUi.verdict)
+                    if ok and type(text) == "string" then
+                        verdictText = text
+                    end
+                end
+                local expectState = (type(verdictText) == "string"
+                    and verdictText:find("FIX BEFORE CONTINUING", 1, true) ~= nil)
+                    and "fix" or "ready"
+                say(checkUi.verdictBannerState == expectState,
+                    "banner follows the verdict (" .. tostring(checkUi.verdictBannerState) .. ")")
+                local rowIds = { "gear", "zone", "consumables", "talents",
+                    "durability", "bags", "hearth", "ranged" }
+                for _, rowId in ipairs(rowIds) do
+                    local icon = type(checkUi.rowIcons) == "table"
+                        and checkUi.rowIcons[rowId] or nil
+                    local chip = type(checkUi.rowChipPrefix) == "table"
+                        and checkUi.rowChipPrefix[rowId] or nil
+                    -- Textures record their string path where the stub
+                    -- (and the client through GetTexture) can quote it;
+                    -- otherwise the single-letter chip must be set.
+                    local iconOk = false
+                    if type(icon) == "table" then
+                        local path = icon._path
+                        if path == nil and type(icon.GetTexture) == "function" then
+                            local okTex, tex = pcall(icon.GetTexture, icon)
+                            if okTex and type(tex) == "string" then
+                                path = tex
+                            end
+                        end
+                        iconOk = type(path) == "string"
+                            and path:find("Interface\\Icons\\", 1, true) == 1
+                    end
+                    if iconOk or type(chip) == "string" then
+                        say(true, "check row " .. tostring(rowId) .. " carries its icon"
+                            .. (iconOk and "" or " (letter fallback)"))
+                    else
+                        say(false, "check row " .. tostring(rowId) .. " carries its icon")
+                    end
+                end
+            end
+        end
+
+        -- H5: the builder mirrors Core's Build a prompt geometry. The
+        -- metrics match Core's LayoutMetrics field for field; the built
+        -- output panel matches the metrics within 2px; the output box
+        -- renders within 10% of Core's builder output at the same
+        -- window. Old code has no metrics and a fixed 180px box, so
+        -- every line here fails on 2.3.0.
+        do
+            if type(ns.BuilderLayoutMetrics) ~= "function" then
+                say(false, "builder metrics mirror Core's layout")
+            else
+                local coreMetrics = nil
+                local core = _G.Dossier
+                if type(core) == "table" and type(core.UI) == "table"
+                    and type(core.UI.BuilderView) == "table"
+                    and type(core.UI.BuilderView.LayoutMetrics) == "function"
+                then
+                    local okM, metrics = pcall(core.UI.BuilderView.LayoutMetrics,
+                        core.UI.BuilderView, 748, 512)
+                    if okM and type(metrics) == "table" then
+                        coreMetrics = metrics
+                    end
+                end
+                -- Core 5.1.2's numbers, pinned where the client (with
+                -- Core loaded) quotes the live function instead.
+                local coreShape = coreMetrics or {
+                    listWidth = 230, typeRowHeight = 28,
+                    intentBoxHeight = 96, singleLineHeight = 22,
+                }
+                -- The section instance is the rail-opened page, so its
+                -- root is the full page width: the same window Core
+                -- measures at.
+                local builderUi = nil
+                if type(ns.tabPages) == "table" then
+                    for page in pairs(ns.tabPages) do
+                        if type(page) == "table" and type(page.HardcoreUI) == "table"
+                            and type(page.HardcoreUI.builderOutputPanel) == "table"
+                            and page.HardcoreUI.pageSection == "builder"
+                        then
+                            builderUi = page.HardcoreUI
+                            break
+                        end
+                    end
+                end
+                local paneW, paneH = 748, 512
+                if builderUi ~= nil then
+                    if type(builderUi.pageContent) == "table"
+                        and type(builderUi.pageContent.GetWidth) == "function"
+                    then
+                        local okW, w = pcall(builderUi.pageContent.GetWidth,
+                            builderUi.pageContent)
+                        if okW and tonumber(w) ~= nil and tonumber(w) > 0 then
+                            paneW = tonumber(w)
+                        end
+                    end
+                    if type(builderUi.pageScroll) == "table"
+                        and type(builderUi.pageScroll.GetHeight) == "function"
+                    then
+                        local okH, h = pcall(builderUi.pageScroll.GetHeight,
+                            builderUi.pageScroll)
+                        if okH and tonumber(h) ~= nil and tonumber(h) > 0 then
+                            paneH = tonumber(h)
+                        end
+                    end
+                end
+                local ours = ns.BuilderLayoutMetrics(paneW)
+                say(ours.listWidth == coreShape.listWidth
+                    and ours.outputLeft == coreShape.listWidth + 16
+                    and ours.typeRowHeight == coreShape.typeRowHeight
+                    and ours.intentBoxHeight == coreShape.intentBoxHeight
+                    and ours.singleLineHeight == coreShape.singleLineHeight,
+                    "builder metrics mirror Core's layout")
+                do
+                    -- Core 5.1.2 geometry at the same window: the output
+                    -- runs from the list column plus the gap to the pane
+                    -- edge, and from under the title stack to the page
+                    -- bottom (title depth plus the checkbox row).
+                    local coreOutW = paneW - (coreShape.listWidth + 16)
+                    local coreTopDepth = 32 + 20 + 8
+                    local coreOutH = paneH - coreTopDepth
+                    local ourOutW = (tonumber(ours.outputRight) or paneW)
+                        - (tonumber(ours.outputLeft) or (coreShape.listWidth + 16))
+                    say(math.abs(ourOutW - coreOutW) / math.max(1, coreOutW) <= 0.10,
+                        "builder output width within 10% of Core's")
+                    if builderUi == nil then
+                        lines[#lines + 1] = "builder output proof skipped - no page"
+                            .. " (open the Hardcore tab and re-run)"
+                    else
+                        local panel = builderUi.builderOutputPanel
+                        local builtW, builtH = nil, nil
+                        if type(panel.GetWidth) == "function" then
+                            local okW, w = pcall(panel.GetWidth, panel)
+                            if okW and tonumber(w) ~= nil then
+                                builtW = tonumber(w)
+                            end
+                        end
+                        if type(panel.GetHeight) == "function" then
+                            local okH, h = pcall(panel.GetHeight, panel)
+                            if okH and tonumber(h) ~= nil then
+                                builtH = tonumber(h)
+                            end
+                        end
+                        if builtW ~= nil then
+                            say(math.abs(builtW - ourOutW) <= 2,
+                                "built output matches the mirrored width")
+                        else
+                            lines[#lines + 1] = "builder output proof skipped - unmeasurable"
+                                .. " (client proves it)"
+                        end
+                        if builtW ~= nil and builtH ~= nil then
+                            local heightOk = math.abs(builtH - coreOutH)
+                                / math.max(1, coreOutH) <= 0.10
+                            say(heightOk, "built output height within 10% of Core's"
+                                .. " (" .. tostring(math.floor(builtH))
+                                .. " vs " .. tostring(math.floor(coreOutH)) .. ")")
+                        else
+                            lines[#lines + 1] = "builder output proof skipped - unmeasurable"
+                                .. " (client proves it)"
+                        end
+                    end
+                end
+            end
         end
 
         -- H6: level_route alone carries the guide; every 4-arg call

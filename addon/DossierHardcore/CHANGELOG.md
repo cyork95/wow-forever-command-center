@@ -1,5 +1,14 @@
 # Dossier Hardcore Changelog
 
+## 2.3.1
+
+- Records bands span the pane: the first title pins both top corners, so no band can inherit a text-sized width again, and each header bar (title plus live count) carries its entries one per line. Leftover narrowing found in testing (bodies chained from the inset titles) now chains from the full-width bars.
+- Section scroll has no floor: each page sizes to its measured chain filled to the viewport, so short pages carry no phantom range. The 400 survives only for degenerate (unmeasurable) sections. RenderTabPage sizes again after the refresh lands, never before.
+- Survival Check is a designed report on the shared renderer: verdict banner (crimson on a veto), one icon row per check with its evidence, crimson vetoes, amber warnings, neutral passes. New route-backed checks: free bag slots (vetoes on zero), hearthstone cooldown (warns, never vetoes), hunter ranged weapon (vetoes). Bandage-vs-target, drink split, and oils/stones were rejected on the route rule (already covered or no ID list, never invented). The five original checks, their evidence, and the verdict wording do not change; new vetoes ride the existing flag list, so the frozen export is byte-identical apart from the version line.
+- Survival Check rail icon is the sword (INV_Sword_01), no longer Help's question mark; the letter chip remains only Core's load-failure fallback. Type buttons carry five distinct stock icons from the same proven pool.
+- Prompt Builder mirrors Core 5.1.2's Build a prompt geometry (search box, scrollable type list, question box, output filling the right side, Copy focusing and selecting all) with two deliberate deltas: no optional-section row (Hardcore has none) and a chromeless output scroll (no visible sliders). The HC builder output renders within 10% of Core's at the same window size.
+- Nothing else changes: Guardian behavior, the 2.1.2/2.3.0 event/guard fixes, recording behavior, no new SavedVariables. Core is untouched.
+
 ## 2.3.0
 
 - Guide folded into the builder: the level_route prompt type carries the full Survival Guide as its own block (intent still quoted verbatim); every other type assembles exactly as before, and the export block is byte-identical apart from the version line. The Guide section leaves Core's rail; the legacy stacked page keeps its guide panel.

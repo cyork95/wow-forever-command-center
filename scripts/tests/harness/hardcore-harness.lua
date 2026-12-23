@@ -210,6 +210,48 @@ do
     say(homeless.verdict == "FIX BEFORE CONTINUING", "missing hearthstone vetoes")
 end
 
+-- 9b. (2.3.1) The three route-backed additions: bag space vetoes on a
+-- genuine zero, the hearthstone cooldown warns without vetoing, and a
+-- hunter with no ranged weapon vetoes. Missing fields predate the
+-- checks and stay silent; the frozen export never changes shape.
+do
+    local stocked = baseInputs({ freeBagSlots = 6, hasRanged = true,
+        hearthstoneCooldownSec = 0 })
+    local stockedResult = NS.Evaluate(stocked)
+    say(stockedResult.verdict == "READY" and #(stockedResult.warnings or {}) == 0,
+        "stocked hunter passes the new checks with no warnings")
+    local full = NS.Evaluate(baseInputs({ freeBagSlots = 0 }))
+    say(full.verdict == "FIX BEFORE CONTINUING"
+        and string.find(flagText(full), "bag slots", 1, true) ~= nil,
+        "zero free bag slots vetoes")
+    local cooling = NS.Evaluate(baseInputs({ hearthstoneCooldownSec = 900 }))
+    say(cooling.verdict == "READY" and #(cooling.warnings or {}) == 1
+        and cooling.warnings[1].check == "hearth",
+        "hearthstone cooldown warns without vetoing")
+    local noRanged = NS.Evaluate(baseInputs({ hasRanged = false }))
+    say(noRanged.verdict == "FIX BEFORE CONTINUING"
+        and string.find(flagText(noRanged), "ranged weapon", 1, true) ~= nil,
+        "hunter with no ranged weapon vetoes")
+    local mage = NS.Evaluate(baseInputs({ class = "Mage", hasRanged = false }))
+    say(mage.verdict == "READY", "non-hunters skip the ranged verdict")
+    -- The pure route helpers behind the checks. Type-guarded so the
+    -- stash-back run fails these lines instead of aborting the suite.
+    say(type(NS.FreeBagSlots) == "function"
+        and NS.FreeBagSlots({ { numSlots = 16, usedSlots = 10 },
+            { numSlots = 6, usedSlots = 6 } }) == 6,
+        "free slots sum numSlots minus usedSlots")
+    say(type(NS.FreeBagSlots) == "function" and NS.FreeBagSlots(nil) == nil,
+        "unreadable sections stay silent")
+    say(type(NS.HasRangedEquipped) == "function"
+        and NS.HasRangedEquipped({ { label = "Ranged",
+            item = { equipLoc = "INVTYPE_RANGED" } } }) == true,
+        "ranged slot reads through the equip location")
+    say(type(NS.HasRangedEquipped) == "function"
+        and NS.HasRangedEquipped({ { label = "Main Hand",
+            item = { equipLoc = "INVTYPE_WEAPON" } } }) == false,
+        "no ranged slot reads as absent, never as unreadable")
+end
+
 -- 9c. (2.3) Unspent points quote their route: client API, derived
 -- from level and spent trees, or unreadable. The tier rides the
 -- details and the export alike.
@@ -259,7 +301,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.3.0",
+        "Dossier Hardcore 2.3.1",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -357,12 +399,103 @@ local function stubWidget(extra)
         self._w = width
         self._h = height
     end
+    -- 2.3.1: the client resolves two-point sizing, so the stub does
+    -- too. An explicit width wins; otherwise opposite corners pinned
+    -- to the same relative size the frame (the width mechanism Step 0
+    -- names); a single-anchored text falls back to a string estimate.
+    local function anchorPairSpan(self, wantWidth)
+        local anchors = self._anchors
+        if type(anchors) ~= "table" then
+            return nil
+        end
+        local loPoint, loRelPoint, loOff
+        local hiPoint, hiRelPoint, hiOff
+        local first = anchors[1]
+        if type(first) ~= "table" then
+            return nil
+        end
+        local rel = first.relativeTo
+        if type(rel) ~= "table" then
+            return nil
+        end
+        for _, entry in ipairs(anchors) do
+            if type(entry) == "table" and entry.relativeTo == rel then
+                local isLo, isHi
+                if wantWidth then
+                    isLo = entry.point == "TOPLEFT" or entry.point == "BOTTOMLEFT"
+                        or entry.point == "LEFT"
+                    isHi = entry.point == "TOPRIGHT" or entry.point == "BOTTOMRIGHT"
+                        or entry.point == "RIGHT"
+                else
+                    isLo = entry.point == "TOPLEFT" or entry.point == "TOPRIGHT"
+                        or entry.point == "TOP"
+                    isHi = entry.point == "BOTTOMLEFT" or entry.point == "BOTTOMRIGHT"
+                        or entry.point == "BOTTOM"
+                end
+                if isLo and loPoint == nil then
+                    loPoint, loRelPoint, loOff = entry.point, entry.relativePoint,
+                        wantWidth and entry.x or entry.y
+                elseif isHi and hiPoint == nil then
+                    hiPoint, hiRelPoint, hiOff = entry.point, entry.relativePoint,
+                        wantWidth and entry.x or entry.y
+                end
+            end
+        end
+        if loPoint == nil or hiPoint == nil then
+            return nil
+        end
+        local relSize = nil
+        if wantWidth and type(rel.GetWidth) == "function" then
+            local ok, value = pcall(rel.GetWidth, rel)
+            if ok and tonumber(value) ~= nil then
+                relSize = tonumber(value)
+            end
+        elseif not wantWidth and type(rel.GetHeight) == "function" then
+            local ok, value = pcall(rel.GetHeight, rel)
+            if ok and tonumber(value) ~= nil then
+                relSize = tonumber(value)
+            end
+        end
+        if relSize == nil then
+            return nil
+        end
+        -- The HC convention pins low corners to the relative's left
+        -- (or top) corner and high corners to its right (or bottom)
+        -- corner; anything else is not a sizing span. Width spans
+        -- right minus left; height spans in the negative-down y
+        -- convention, hence the mirror.
+        local loOk = loRelPoint == "TOPLEFT" or loRelPoint == "BOTTOMLEFT"
+            or loRelPoint == "LEFT" or (not wantWidth and loRelPoint == "TOP")
+        local hiOk = hiRelPoint == "TOPRIGHT" or hiRelPoint == "BOTTOMRIGHT"
+            or hiRelPoint == "RIGHT" or (not wantWidth and hiRelPoint == "BOTTOM")
+        if not loOk or not hiOk then
+            return nil
+        end
+        if wantWidth then
+            return relSize + (tonumber(hiOff) or 0) - (tonumber(loOff) or 0)
+        end
+        return relSize + (tonumber(loOff) or 0) - (tonumber(hiOff) or 0)
+    end
     w.GetWidth = function(self)
-        return self._w
+        if tonumber(self._w) ~= nil then
+            return self._w
+        end
+        local span = anchorPairSpan(self, true)
+        if span ~= nil then
+            return span
+        end
+        if type(self._text) == "string" and self._text ~= "" then
+            return #self._text * 7
+        end
+        return nil
     end
     w.GetHeight = function(self)
         if tonumber(self._h) ~= nil then
             return self._h
+        end
+        local span = anchorPairSpan(self, false)
+        if span ~= nil then
+            return span
         end
         if type(self._text) == "string" then
             -- A blank line still occupies one row, in the client and here.
@@ -376,6 +509,52 @@ local function stubWidget(extra)
             end
         end
         return nil
+    end
+    w.GetVerticalScrollRange = function(self)
+        local child = self._scrollChild
+        if type(child) ~= "table" or type(child.GetHeight) ~= "function" then
+            return 0
+        end
+        local okC, childH = pcall(child.GetHeight, child)
+        local okS, selfH = pcall(self.GetHeight, self)
+        if not okC or not okS or tonumber(childH) == nil or tonumber(selfH) == nil then
+            return 0
+        end
+        return math.max(0, tonumber(childH) - tonumber(selfH))
+    end
+    -- Textures: the stub records the path and anchors, sizes like any
+    -- frame, so icon and banner asserts read real geometry.
+    w.CreateTexture = function(self, name, layer)
+        local t = stubWidget({ _textureName = name, _textureLayer = layer })
+        t._parent = self
+        t.SetTexture = function(texSelf, path)
+            texSelf._path = path
+        end
+        t.SetColorTexture = function()
+        end
+        return t
+    end
+    w.SetTexture = function(self, path)
+        self._path = path
+    end
+    w.SetColorTexture = function()
+    end
+    w.ClearAllPoints = function(self)
+        self._anchors = nil
+        self._points = nil
+    end
+    w.SetFocus = function(self)
+        self._focused = true
+    end
+    w.HighlightText = function(self)
+        self._highlighted = true
+    end
+    -- SetWidth was a dead write (kept _width where GetWidth reads _w).
+    -- 2.3.1 makes it real; _width stays for any reader of the old field.
+    local baseSetWidth = w.SetWidth
+    w.SetWidth = function(self, v)
+        self._w = v
+        baseSetWidth(self, v)
     end
     w.Hide = function(self)
         self._hidden = true
@@ -410,7 +589,10 @@ CreateFrame = function(frameType, name, parent, template)
     end
     w.EnableKeyboard = function()
     end
+    -- 2.3.1: store _w like stubWidget so GetWidth resolves the
+    -- explicit size; _width stays for any reader of the old field.
     w.SetWidth = function(self, v)
+        self._w = v
         self._width = v
     end
     w.SetScript = function(self, ev, fn)
@@ -479,6 +661,32 @@ local fakeTheme = {
         createdToggles[#createdToggles + 1] = t
         return t
     end,
+    -- 2.3.1: Core's tab treatment (icon chip plus letter fallback).
+    -- The stub records the glyph and icon path the page passes.
+    CreateTab = function(parent, label, onClick, glyph, iconPath)
+        local b = stubWidget({ _label = label, _handler = onClick,
+            _glyph = glyph, _icon = iconPath })
+        if type(parent) == "table" then
+            b._parent = parent
+        end
+        b.IsObjectType = function(self, objectType)
+            return objectType == "Button"
+        end
+        b.Click = function(self)
+            self._handler()
+        end
+        createdButtons[#createdButtons + 1] = b
+        return b
+    end,
+    CreatePanel = function(parent, background, border, name)
+        local p = stubWidget({ _frameType = "Frame", _panelBackground = background,
+            _panelBorder = border, _name = name })
+        if type(parent) == "table" then
+            p._parent = parent
+        end
+        createdFrames[#createdFrames + 1] = p
+        return p
+    end,
     TryLoadTexture = function(parent, path, width, height)
         local t = stubWidget({ _path = path, _w = width or 48, _h = height or 48 })
         if type(parent) == "table" then
@@ -494,6 +702,9 @@ local fakeSlots = {
     { slot = "Head", item = { itemLevel = 22, equipLoc = "INVTYPE_HEAD", durabilityCurrent = 100, durabilityMax = 100 } },
     { slot = "Chest", item = { itemLevel = 22, equipLoc = "INVTYPE_CHEST", durabilityCurrent = 100, durabilityMax = 100 } },
     { slot = "Main Hand", item = { itemLevel = 22, equipLoc = "INVTYPE_WEAPON", durabilityCurrent = 100, durabilityMax = 100 } },
+    -- 2.3.1: the stocked fixture hunter carries a ranged weapon, so
+    -- the new ranged-slot check passes on the all-good run.
+    { slot = "Ranged", item = { itemLevel = 22, equipLoc = "INVTYPE_RANGED", durabilityCurrent = 100, durabilityMax = 100 } },
 }
 
 -- Controllable collector routes for the 2.1 data fixes. Both default to
@@ -592,8 +803,14 @@ DossierHardcoreDBChar.lastResult = NS.Evaluate(baseInputs())
 NS:RenderTabPage(fakePage)
 say(ui.verdict._text == "Verdict: READY", "clean run renders READY")
 local rowText = ""
-for _, id in ipairs({ "gear", "zone", "consumables", "talents", "durability" }) do
-    rowText = rowText .. tostring(ui.rows[id]._text) .. "\n"
+for _, id in ipairs({ "gear", "zone", "consumables", "talents", "durability",
+    "bags", "hearth", "ranged" }) do
+    -- Missing rows (pre-2.3.1 trees) contribute nothing: their
+    -- absence is proven by the per-row probes, not by a crash here.
+    local widget = type(ui.rows) == "table" and ui.rows[id] or nil
+    if type(widget) == "table" then
+        rowText = rowText .. tostring(widget._text) .. "\n"
+    end
 end
 say(string.find(rowText, "Pass:", 1, true) ~= nil, "clean rows read Pass")
 say(string.find(rowText, "FLAGGED:", 1, true) == nil, "clean rows raise no flag")
@@ -655,31 +872,38 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.3.0", 1, true) ~= nil,
-    "export window titles the 2.3.0 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.3.1", 1, true) ~= nil,
+    "export window titles the 2.3.1 version")
 
--- 16c. The 2.0 prompt builder: five type buttons in order, question box,
--- prompt output, and Copy prompt through the export window.
+-- 16c. (2.3.1) The Core-mirrored prompt builder: five full-width
+-- type tabs with stock icons in order over a bare wheel scroll, a
+-- search box, the question box, and Update/Copy beside the output.
 do
     local expected = { "Should I keep going?", "Safest way to level from here", "Gear for survival", "What nearly killed me", "Plan my next session" }
-    local labelsOk = true
-    local pinsOk = true
-    local widthsOk = true
+    local labelsOk, pinsOk, iconsOk = true, true, true
+    local seenIcons = {}
     for i = 1, 5 do
         local b = createdButtons[2 + i]
         if b == nil or b._label ~= expected[i] then
             labelsOk = false
         end
-        if b == nil or #(b._points or {}) ~= 1 or b._points[1] ~= "TOPLEFT" then
+        local points = b ~= nil and b._points or {}
+        if b == nil or #points ~= 2 or points[1] ~= "TOPLEFT" or points[2] ~= "TOPRIGHT" then
             pinsOk = false
         end
-        if b == nil or b._width ~= 200 then
-            widthsOk = false
+        local icon = b ~= nil and b._icon or nil
+        if type(icon) ~= "string"
+            or string.find(icon, "Interface\\Icons", 1, true) == nil
+            or seenIcons[icon] ~= nil
+        then
+            iconsOk = false
+        elseif seenIcons[icon] == nil then
+            seenIcons[icon] = true
         end
     end
     say(labelsOk, "prompt builder lists all five types in order")
-    say(pinsOk, "type buttons pin TOPLEFT only")
-    say(widthsOk, "type buttons keep their 200 width")
+    say(pinsOk, "type tabs span the full list width")
+    say(iconsOk, "type tabs carry five distinct stock icons")
     local updateButton = createdButtons[8]
     say(updateButton ~= nil and updateButton._label == "Update prompt", "builder has an Update prompt button")
     say(updateButton ~= nil and updateButton._width == 160, "Update prompt keeps its 160 width")
@@ -692,20 +916,65 @@ do
     say(copyButton ~= nil and #(copyButton._points or {}) == 1
         and copyButton._points[1] == "TOPLEFT",
         "Copy prompt pins TOPLEFT only")
-end
-do
-    local entry, scroll = nil, nil
+    -- No slider templates anywhere on the builder page: the type
+    -- list and the output both ride bare wheel scrolls.
+    local sliders = 0
     for _, f in ipairs(createdFrames) do
-        if f._template == "InputBoxTemplate" then
-            entry = f
-        elseif f._template == "UIPanelScrollFrameTemplate" then
-            scroll = f
+        if f._template == "UIPanelScrollFrameTemplate" then
+            sliders = sliders + 1
         end
     end
-    say(entry ~= nil, "builder wires a question box")
-    say(entry ~= nil and entry._template == "InputBoxTemplate", "question box uses the input template")
-    say(scroll ~= nil and scroll._scrollChild ~= nil,
-        "prompt output rides the scroll child")
+    say(sliders == 0, "builder carries no visible scroll sliders")
+end
+do
+    local searchBox, outputScroll = nil, nil
+    local questionBoxes = 0
+    for _, f in ipairs(createdFrames) do
+        if f._template == "InputBoxTemplate" then
+            questionBoxes = questionBoxes + 1
+            if f._w == 230 and f._h == 22 and searchBox == nil then
+                searchBox = f
+            end
+        elseif f._frameType == "ScrollFrame" and f._scrollChild ~= nil then
+            outputScroll = f
+        end
+    end
+    say(searchBox ~= nil, "builder search box rides the list width")
+    say(searchBox ~= nil and searchBox._h == 22, "search box keeps Core's single-line height")
+    say(questionBoxes >= 2, "question box sits under the type list")
+    say(outputScroll ~= nil and outputScroll._scrollChild ~= nil,
+        "prompt output rides a bare scroll child")
+    local wheelOk = false
+    for _, f in ipairs(createdFrames) do
+        if f._frameType == "ScrollFrame" and type(f._scripts) == "table"
+            and type(f._scripts["OnMouseWheel"]) == "function"
+        then
+            wheelOk = true
+        end
+    end
+    say(wheelOk, "bare scrolls answer the mouse wheel")
+end
+-- 16d. (2.3.1) The mirrored metrics: list 230, output at 246, Core's
+-- row/box/line heights, and the built output panel matching the
+-- metrics within 2px. Old code has no metrics and a fixed 180px box.
+do
+    local metricsOk = type(NS.BuilderLayoutMetrics) == "function"
+    local ours = metricsOk and NS.BuilderLayoutMetrics(576) or nil
+    say(metricsOk and ours.listWidth == 230 and ours.outputLeft == 246
+        and ours.typeRowHeight == 28 and ours.intentBoxHeight == 96
+        and ours.singleLineHeight == 22,
+        "builder metrics mirror Core's layout")
+    local panel = type(ui) == "table" and ui.builderOutputPanel or nil
+    local builderPanel = type(ui) == "table" and type(ui.sectionPanels) == "table"
+        and ui.sectionPanels.builder or nil
+    local rootW = type(builderPanel) == "table" and builderPanel.GetWidth ~= nil
+        and tonumber(builderPanel:GetWidth()) or nil
+    local builtW = type(panel) == "table" and panel.GetWidth ~= nil
+        and tonumber(panel:GetWidth()) or nil
+    local expectW = (rootW ~= nil) and (rootW - 246) or nil
+    say(builtW ~= nil and expectW ~= nil and math.abs(builtW - expectW) <= 2,
+        "built output matches the mirrored width (" .. tostring(builtW)
+        .. " vs " .. tostring(expectW) .. ")")
 end
 createdButtons[3]:Click()
 say(ui.builderOutput ~= nil
@@ -744,11 +1013,10 @@ do
     say(layoutLine ~= nil and string.sub(tostring(layoutLine), 1, 2) == "ok",
         "selftest full-page guide: " .. tostring(layoutLine))
 end
-say(exportShown ~= nil
-    and string.find(exportShown.text, "is STV safe at 32?", 1, true) ~= nil,
-    "Copy prompt shows the assembled prompt")
-say(exportShown ~= nil and string.find(tostring(exportShown.title), "prompt", 1, true) ~= nil,
-    "copied prompt titles the export window")
+say(ui.builderOutput ~= nil and ui.builderOutput._focused == true,
+    "Copy prompt focuses the output like Core's Copy")
+say(ui.builderOutput ~= nil and ui.builderOutput._highlighted == true,
+    "Copy prompt selects the full prompt like Core's Copy")
 
 -- 16e. (2.1) Section nav: two groups, four sections, one panel
 -- visible. Every lookup tolerates a missing structure so pre-fix
@@ -1529,6 +1797,17 @@ do
             end
         end
         say(iconsOk, "sections carry three distinct stock icons")
+        -- H4: the check entry carries the sword, never Help's
+        -- question mark. Fails on the pre-swap tree.
+        local checkIcon = nil
+        for _, entry in ipairs(entries) do
+            if entry.id == "check" then
+                checkIcon = entry.icon
+            end
+        end
+        say(checkIcon == "Interface\\Icons\\INV_Sword_01",
+            "survival check carries the sword, not Help's mark ("
+            .. tostring(checkIcon) .. ")")
         say(type(NS.ART_EMBLEM) == "string"
             and string.find(NS.ART_EMBLEM, "emblem", 1, true) ~= nil,
             "tab keeps its emblem")
@@ -1544,16 +1823,29 @@ do
             say(false, tag .. " builds")
         elseif entry.id == "check" then
             hBand(probe, tag .. " verdict", ui.verdict, { "Verdict", "No check has run" })
-            for _, rowId in ipairs({ "gear", "zone", "consumables", "talents", "durability" }) do
+            for _, rowId in ipairs({ "gear", "zone", "consumables", "talents", "durability",
+                "bags", "hearth", "ranged" }) do
                 local widget = type(ui.rows) == "table" and ui.rows[rowId] or nil
                 hBand(probe, tag .. " row " .. rowId, widget, nil)
             end
+            -- H3: the verdict banner and one icon texture per row.
+            say(type(ui.verdictBanner) == "table", tag .. " verdict banner exists")
+            local iconsOk = type(ui.rowIcons) == "table"
+            for _, rowId in ipairs({ "gear", "zone", "consumables", "talents", "durability",
+                "bags", "hearth", "ranged" }) do
+                local icon = type(ui.rowIcons) == "table" and ui.rowIcons[rowId] or nil
+                if type(icon) ~= "table" or type(icon._path) ~= "string"
+                    or string.find(icon._path, "Interface\\Icons", 1, true) == nil
+                then
+                    iconsOk = false
+                end
+            end
+            say(iconsOk, tag .. " rows carry stock icon textures")
         elseif entry.id == "records" then
-            local r1 = type(ui.recordWidgets) == "table" and ui.recordWidgets[1] or nil
-            local r2 = type(ui.recordWidgets) == "table" and ui.recordWidgets[2] or nil
-            hBand(probe, tag .. " fallen", r1, { "The Fallen" })
-            hBand(probe, tag .. " close calls", r2, { "Close calls" })
-            hBand(probe, tag .. " life", ui.lifeWidget, { "Long Life", "Time alive banked" })
+            local titles = type(ui.recordBandTitles) == "table" and ui.recordBandTitles or {}
+            hBand(probe, tag .. " fallen", titles.fallen, { "The Fallen" })
+            hBand(probe, tag .. " close calls", titles.calls, { "Close calls" })
+            hBand(probe, tag .. " life", titles.life, { "Long Life" })
             -- The fixture banks Danger data, so slot 1 carries a data
             -- line here; the empty-state name is proven by the
             -- committed selftest under its own empty state.
@@ -1564,7 +1856,7 @@ do
                     ledgerEmpty = false
                 end
             end
-            local first = type(ui.ledgerWidgets) == "table" and ui.ledgerWidgets[1] or nil
+            local first = type(ui.recordLedger) == "table" and ui.recordLedger[1] or nil
             if ledgerEmpty then
                 hBand(probe, tag .. " ledger", first, { "Danger Ledger" })
             else
@@ -1610,12 +1902,13 @@ do
             if not okEmpty or type(emptyUi) ~= "table" then
                 say(false, "empty records page builds")
             else
-                local er1 = type(emptyUi.recordWidgets) == "table" and emptyUi.recordWidgets[1] or nil
-                local er2 = type(emptyUi.recordWidgets) == "table" and emptyUi.recordWidgets[2] or nil
+                local er1 = type(emptyUi.recordFallen) == "table" and emptyUi.recordFallen[1] or nil
+                local er2 = type(emptyUi.recordCalls) == "table" and emptyUi.recordCalls[1] or nil
                 hBand(emptyProbe, "empty records fallen", er1, { "The Fallen: none recorded yet." })
                 hBand(emptyProbe, "empty records close calls", er2, { "Close calls: none recorded yet." })
-                hBand(emptyProbe, "empty records life", emptyUi.lifeWidget, { "Long Life:" })
-                local eLed = type(emptyUi.ledgerWidgets) == "table" and emptyUi.ledgerWidgets[1] or nil
+                local eLife = type(emptyUi.recordLife) == "table" and emptyUi.recordLife[1] or nil
+                hBand(emptyProbe, "empty records life", eLife, { "Long Life:" })
+                local eLed = type(emptyUi.recordLedger) == "table" and emptyUi.recordLedger[1] or nil
                 hBand(emptyProbe, "empty records ledger", eLed, { "Danger Ledger:" })
             end
         end
@@ -1646,6 +1939,33 @@ do
     say(hasOkTag("records fallen"), "selftest proves Records renders its bands")
     say(hasOkTag("guide standalone title"), "selftest proves the guide page stands alone")
     say(hasOkTag("builder offers all five types", "(5)"), "selftest proves the builder renders")
+    -- 2.3.1 proof lines, quoted: each fails on the pre-fix tree
+    -- (the stash-back run below), none is a skip in the harness.
+    say(hasOkTag("records band fallen spans the pane", "spans the pane"),
+        "selftest proves the full-width bands (H1)")
+    say(hasOkTag("records entries flow wide", "flow wide"),
+        "selftest proves the wide entries (H1)")
+    say(hasOkTag("scroll content equals measured check", "measured"),
+        "selftest proves the exact scroll sizing (H2)")
+    say(hasOkTag("banner follows the verdict", "follows the verdict"),
+        "selftest proves the verdict banner (H3)")
+    say(hasOkTag("check row gear carries its icon", "carries its icon"),
+        "selftest proves the per-row icons (H3)")
+    say(hasOkTag("warning rows sort between flags and passes", "sort between"),
+        "selftest proves the warning tier (H3)")
+    say(hasOkTag("stocked hunter passes the new checks", "passes the new checks"),
+        "selftest proves the stocked fixture (H3)")
+    say(hasOkTag("zero free bag slots vetoes", "vetoes"),
+        "selftest proves the bag-space veto (H3)")
+    say(hasOkTag("hearthstone cooldown warns without vetoing", "warns without vetoing"),
+        "selftest proves the cooldown warning (H3)")
+    say(hasOkTag("hunter with no ranged weapon vetoes", "vetoes"),
+        "selftest proves the ranged veto (H3)")
+    -- H4's rail-icon line only runs where the variant registered
+    -- (the client): the harness proves the same swap directly on the
+    -- captured API-2 section entries below.
+    say(hasOkTag("builder metrics mirror Core's layout", "mirror Core's layout"),
+        "selftest proves the mirrored metrics (H5)")
 
 -- 23c. (2.3) Builder fill is order-proof. Legacy and section builder
 -- pages each own a builder output; one type click must fill BOTH.
@@ -1687,10 +2007,10 @@ do
     end
 end
 
--- 23d. (2.3) Scroll content measures per page from the anchor chain:
--- no 1400 fallback anywhere, sane floor, taller page for the taller
--- builder. Hidden stub pages have no screen geometry, which is
--- exactly the client defeat this fixes.
+-- 23d. (2.3.1) Scroll content equals the measured chain per page:
+-- no fallback, no floor. Short pages size below 400; the taller
+-- builder still runs taller than check. The old code floors both at
+-- exactly 400, so these fail on the pre-fix tree.
 do
     local byId = {}
     for _, entry in ipairs(entries) do
@@ -1705,7 +2025,7 @@ do
         local ok = byId[id] ~= nil and pcall(byId[id].buildPage, probe)
         local ui = ok and probe.HardcoreUI or nil
         -- The render path sizes each page to its own section. Without
-        -- the 2.3 sizer (old code) there is nothing to measure.
+        -- the sizer (old code) there is nothing to measure.
         if ok and type(ui) == "table" and type(NS.SizeSectionContent) == "function" then
             NS:SizeSectionContent(probe, ui)
         end
@@ -1717,27 +2037,46 @@ do
             heights[id] = h
         end
     end
-    say(heightsOk and heights.check ~= 1400, "check page escapes the 1400 fallback")
-    say(heightsOk and heights.builder ~= 1400, "builder page escapes the 1400 fallback")
-    say(heightsOk and heights.check >= 400 and heights.builder >= 400,
-        "every page honors the 400 floor")
-    say(heightsOk and heights.builder > heights.check,
-        "taller builder, taller scroll (" .. tostring(heights.builder)
+    say(heightsOk and heights.check ~= nil and heights.check == 512,
+        "short check page fills the viewport exactly, no floor ("
+        .. tostring(heights.check) .. ")")
+    say(heightsOk and heights.builder ~= nil and heights.builder >= heights.check,
+        "builder scroll runs at least as tall as check (" .. tostring(heights.builder)
         .. " vs " .. tostring(heights.check) .. ")")
-    -- Per-page independence through the real nav path: selecting check
-    -- on the rail must not collapse the builder page to the floor.
+    -- Small viewport (380: past the check's ~340 measured chain but
+    -- below the old 400 floor): the check page still fills exactly,
+    -- while the taller builder keeps its measured height.
+    local smallOk = true
+    local smallHeights = {}
+    for _, id in ipairs({ "check", "builder" }) do
+        local probe = stubWidget()
+        probe:SetSize(748, 380)
+        if byId[id] ~= nil and pcall(byId[id].buildPage, probe) then
+            local ui = probe.HardcoreUI
+            NS:SizeSectionContent(probe, ui)
+            smallHeights[id] = tonumber(ui.pageContent._h)
+        else
+            smallOk = false
+        end
+    end
+    say(smallOk and smallHeights.check == 380,
+        "small window still fills the check page exactly ("
+        .. tostring(smallHeights.check) .. ")")
+    say(smallOk and smallHeights.builder ~= nil and smallHeights.builder > 380,
+        "builder keeps its measured height past the small viewport ("
+        .. tostring(smallHeights.builder) .. ")")
+    -- Per-page independence through the real nav path: selecting
+    -- check on the rail must not drag the builder page onto check's
+    -- height. Proven on the small viewport, where the two pages
+    -- genuinely differ (check fills 380, builder keeps ~474).
     if heightsOk and NS:SelectHardcoreSection("check") then
         for _, id in ipairs({ "check", "builder" }) do
             local probe = stubWidget()
-            probe:SetSize(748, 512)
+            probe:SetSize(748, 380)
             if byId[id] ~= nil and pcall(byId[id].buildPage, probe) then
                 local ui = probe.HardcoreUI
                 NS:SizeSectionContent(probe, ui)
-                local h = tonumber(ui.pageContent._h)
-                if h == nil or (id == "builder" and h <= heights.check) then
-                    heightsOk = false
-                end
-                heights[id .. "AfterSelect"] = h
+                heights[id .. "AfterSelect"] = tonumber(ui.pageContent._h)
             else
                 heightsOk = false
             end
@@ -1745,15 +2084,15 @@ do
     else
         heightsOk = false
     end
-    say(heightsOk and heights.builderAfterSelect ~= 1400
-        and heights.builderAfterSelect > heights.check,
+    say(heightsOk and heights.checkAfterSelect == 380
+        and heights.builderAfterSelect ~= nil and heights.builderAfterSelect > 380,
         "rail selection keeps every page on its own height")
 end
 
--- 23e. (2.3) Records renders four full-width titled bands in order,
--- clamped to a narrow pane: band n+1 anchors below band n, every
--- band pins both top corners, nothing starts left of zero or runs
--- past the pane.
+-- 23e. (2.3.1) Records renders four designed bands in order: a
+-- full-width header bar (title plus count) with body entries listed
+-- one per line. Bars and titles pin both top corners; every widget
+-- derives the pane width through the anchor chain, clamped inside it.
 do
     local recEntry = nil
     for _, entry in ipairs(entries) do
@@ -1762,6 +2101,7 @@ do
         end
     end
     local narrow = stubWidget()
+    narrow:SetSize(550, 512)
     local okRec = recEntry ~= nil and pcall(recEntry.buildPage, narrow)
     local rui = okRec and narrow.HardcoreUI or nil
     local titles = type(rui) == "table" and rui.recordBandTitles or nil
@@ -1772,32 +2112,72 @@ do
     end
     local bandsOk = #seq == 4
     local bodies = type(rui) == "table" and {
-        type(rui.recordWidgets) == "table" and rui.recordWidgets[1] or nil,
-        type(rui.recordWidgets) == "table" and rui.recordWidgets[2] or nil,
-        rui.lifeWidget,
-        type(rui.ledgerWidgets) == "table" and rui.ledgerWidgets[1] or nil,
+        type(rui.recordFallen) == "table" and rui.recordFallen[1] or nil,
+        type(rui.recordCalls) == "table" and rui.recordCalls[1] or nil,
+        type(rui.recordLife) == "table" and rui.recordLife[1] or nil,
+        type(rui.recordLedger) == "table" and rui.recordLedger[1] or nil,
     } or {}
     for i, band in ipairs(seq) do
-        if type(band) ~= "table" or band._text ~= bandNames[i] then
+        local text = type(band) == "table" and band._text or nil
+        if type(text) ~= "string"
+            or string.find(text, bandNames[i], 1, true) ~= 1
+        then
             bandsOk = false
         end
     end
     say(bandsOk, "records bands render all four titles in order")
-    -- Full width: TOPLEFT and TOPRIGHT pinned to the same anchor.
+    -- Full width: header bars take both top corners to the pane.
+    local bars = type(rui) == "table" and rui.recordBandBars or {}
     local pinnedOk = bandsOk
-    for _, w in ipairs(seq) do
-        local pts = w._points or {}
+    local derivedOk = bandsOk
+    for _, bandId in ipairs({ "fallen", "calls", "life", "ledger" }) do
+        local bar = bars[bandId]
+        local pts = type(bar) == "table" and bar._points or {}
         if #pts ~= 2 then
             pinnedOk = false
         end
+        local w = type(bar) == "table" and bar.GetWidth ~= nil
+            and tonumber(bar:GetWidth()) or nil
+        if w == nil or math.abs(w - (550 - 16)) > 2 then
+            derivedOk = false
+        end
     end
-    say(pinnedOk, "bands pin both top corners (full width)")
-    -- Order: each band anchors below the previous widget.
+    say(pinnedOk, "band bars pin both top corners (full width)")
+    say(derivedOk, "band bars derive the pane width (534/550)")
+    -- Order: the section title starts the chain, each bar anchors
+    -- below the previous body, each body below the previous line.
+    -- Titles ride their bars as side branches (inset text on the bar)
+    -- so they never narrow the chain.
     local chain = {}
-    if bandsOk then
-        chain = { seq[1], bodies[1], seq[2], bodies[2], seq[3], bodies[3], seq[4], bodies[4] }
+    if bandsOk and type(rui.recordFallen) == "table"
+        and type(rui.recordCalls) == "table"
+        and type(rui.recordLife) == "table"
+        and type(rui.recordLedger) == "table"
+        and type(rui.recordsTitle) == "table"
+    then
+        chain = {
+            rui.recordsTitle, bars.fallen,
+            bodies[1], rui.recordFallen[2], rui.recordFallen[3],
+            bars.calls,
+            bodies[2], rui.recordCalls[2], rui.recordCalls[3],
+            bars.life,
+            bodies[3], rui.recordLife[2],
+            bars.ledger,
+            bodies[4], rui.recordLedger[2], rui.recordLedger[3],
+        }
     end
-    local chainOk = #chain == 8
+    -- Titles still pin to their bars (inset, not chain links).
+    local titlesOk = bandsOk
+    for i, bandId in ipairs({ "fallen", "calls", "life", "ledger" }) do
+        local titleAnchor = type(seq[i]) == "table"
+            and type(seq[i]._anchors) == "table"
+            and seq[i]._anchors[1] or nil
+        if type(titleAnchor) ~= "table" or titleAnchor.relativeTo ~= bars[bandId] then
+            titlesOk = false
+        end
+    end
+    say(titlesOk, "band titles ride their bars")
+    local chainOk = #chain == 16
     for i = 2, #chain do
         local anchor = type(chain[i]) == "table"
             and type(chain[i]._anchors) == "table"
@@ -1807,34 +2187,16 @@ do
         end
     end
     say(chainOk, "band n+1 anchors below band n")
-    -- Narrow pane: in the client a dual-anchored row stretches to its
-    -- anchor, never past the pane, so the stubs prove the pin geometry:
-    -- small non-negative x insets on every anchor, same anchor both
-    -- corners, chains reaching the pane (chainOk above).
-    local widthOk = bandsOk
-    local function insetOk(w)
-        if type(w) ~= "table" or type(w._anchors) ~= "table" then
-            return false
-        end
-        for _, anchor in ipairs(w._anchors) do
-            local x = anchor ~= nil and tonumber(anchor.x) or nil
-            if x == nil or x < 0 or x > 64 then
-                return false
-            end
-        end
-        return true
+    -- Entries flow wide: the first body line derives the full pane
+    -- through the title and bar, topping 300px. The 2.3.0 chain
+    -- inherits the single-anchor title's text width (~63px) instead.
+    local wideOk = false
+    local firstBody = bodies[1]
+    if type(firstBody) == "table" and firstBody.GetWidth ~= nil then
+        local w = tonumber(firstBody:GetWidth())
+        wideOk = w ~= nil and w > 300
     end
-    for _, w in ipairs(seq) do
-        if not insetOk(w) then
-            widthOk = false
-        end
-    end
-    for _, w in ipairs(bodies) do
-        if not insetOk(w) then
-            widthOk = false
-        end
-    end
-    say(widthOk, "bands clamp inside the narrow pane")
+    say(wideOk, "records entries flow wide off the full chain")
 end
 end
 

@@ -13,6 +13,9 @@ ns.BANDAGE_MIN = 5
 ns.FOOD_MIN = 5
 ns.WATER_MIN = 5
 ns.DURABILITY_MIN_PCT = 0.20
+-- 2.3.1: the three route-backed additions. Bag space vetoes only on a
+-- genuine zero; the hearthstone cooldown is transient so it warns.
+ns.FREE_BAG_MIN = 1
 
 -- Flags sort worst-first by severity. Scheme: broken gear 1000, zone
 -- below minimum 200 + levels short, low durability 100 + percent short,
@@ -31,11 +34,20 @@ local COSMETIC_SLOTS = {
 }
 
 -- Each flag also names its check ("gear", "zone", "consumables", "talents",
--- "durability") for the tab page rows. Display metadata only: verdict,
--- ordering, and export text are unchanged from 1.0.
+-- "durability", plus the 2.3.1 "bags", "hearth", "ranged") for the tab
+-- page rows. Display metadata only: verdict, ordering, and export text
+-- are unchanged from 1.0.
 local function AddFlag(flags, order, severity, text, check)
     order[1] = order[1] + 1
     flags[#flags + 1] = { severity = severity, text = text, index = order[1], check = check }
+end
+
+-- Warnings ride alongside flags for advisory states that must show
+-- (amber) without vetoing: same shape, separate list, verdict ignores
+-- them. A warning may only name data it actually read, like a flag.
+local function AddWarning(warnings, order, severity, text, check)
+    order[1] = order[1] + 1
+    warnings[#warnings + 1] = { severity = severity, text = text, index = order[1], check = check }
 end
 
 local function CountedSlots(slots, mainHandTwoHanded)
@@ -301,16 +313,12 @@ local function CheckPetFood(inputs, flags, order, details)
     end
 end
 
+-- Ranged detection lives in Collect.lua (ns.HasRangedEquipped, over the
+-- same gear slots Collect builds): one route, shared by collection and
+-- evaluation. Resolved at call time so load order never matters.
 local function HasRangedEquipped(slots)
-    for _, slot in ipairs(slots or {}) do
-        local item = slot.item
-        local equipLoc = (type(item) == "table" and item.equipLoc)
-            or slot.equipLoc
-        if (equipLoc == "INVTYPE_RANGED" or equipLoc == "INVTYPE_RANGEDRIGHT")
-            and item ~= nil
-        then
-            return true
-        end
+    if type(ns.HasRangedEquipped) == "function" then
+        return ns.HasRangedEquipped(slots)
     end
     return false
 end
@@ -374,6 +382,73 @@ local function CheckHearthstone(inputs, flags, order, details)
         "No hearthstone carried - the fastest way out is missing.", "consumables")
 end
 
+-- 2.3.1: free bag slots, through Dossier's own bag sections
+-- (numSlots minus usedSlots, computed in Collect). Nil means the route
+-- was unreadable and stays silent; zero vetoes because quest items and
+-- loot then have nowhere to go.
+local function CheckBagSpace(inputs, flags, order, details)
+    local free = tonumber(inputs.freeBagSlots)
+    if free == nil then
+        return
+    end
+    details.freeBagSlots = math.floor(free)
+    if free < (tonumber(ns.FREE_BAG_MIN) or 1) then
+        AddFlag(flags, order, SEV_CONSUMABLE + 3,
+            "No free bag slots - quest items and loot have nowhere to go.", "bags")
+    end
+end
+
+-- 2.3.1: hearthstone cooldown, through GetItemCooldown on the carried
+-- hearthstone. Transient, so it warns (amber) instead of vetoing: the
+-- stone is there, just busy. Nil (no API, no clock) stays silent, and
+-- 0 (ready) leaves no trace - ready is the unremarkable state.
+local function CheckHearthstoneCooldown(inputs, warnings, order, details)
+    local remaining = tonumber(inputs.hearthstoneCooldownSec)
+    if remaining == nil then
+        return
+    end
+    details.hearthstoneCooldownSec = math.floor(remaining)
+    if remaining > 0 then
+        local minutes = math.floor(remaining / 60)
+        local when
+        if minutes >= 1 then
+            when = tostring(minutes) .. " more minute" .. (minutes == 1 and "" or "s")
+        else
+            when = tostring(math.floor(remaining)) .. " more seconds"
+        end
+        AddWarning(warnings, order, SEV_CONSUMABLE,
+            "Hearthstone on cooldown (" .. when
+            .. ") - the fastest way out is busy, wait it out somewhere safe.", "hearth")
+    end
+end
+
+-- 2.3.1: the hunter's ranged slot, through the equip-location route
+-- (ns.HasRangedEquipped over the collected gear). A hunter whose gear
+-- was read and carries no ranged weapon vetoes: no ranged attack means
+-- no safe tag and no finish. Unreadable gear (nil, or an empty slot
+-- list that proves nothing was read) stays silent.
+local function CheckRangedWeapon(inputs, flags, order, details)
+    if inputs.class ~= "Hunter" then
+        return
+    end
+    if inputs.hasRanged == nil then
+        return
+    end
+    if type(ns.HasRangedEquipped) ~= "function" then
+        return
+    end
+    if type(inputs.gearSlots) ~= "table" or #inputs.gearSlots == 0 then
+        details.rangedNote = "gear unreadable - no ranged verdict."
+        return
+    end
+    details.hasRanged = inputs.hasRanged
+    if inputs.hasRanged == false then
+        AddFlag(flags, order, SEV_CONSUMABLE + 2,
+            "No ranged weapon equipped - a hunter with no ranged attack cannot tag or finish from safety.",
+            "ranged")
+    end
+end
+
 local function CheckDurability(inputs, flags, order, details)
     local lowestPct, lowestSlot, broken = nil, nil, {}
 
@@ -410,7 +485,7 @@ local function CheckDurability(inputs, flags, order, details)
 end
 
 function ns.Evaluate(inputs)
-    local flags, order, details = {}, { 0 }, {}
+    local flags, warnings, order, details = {}, {}, { 0 }, {}
 
     CheckGear(inputs, flags, order, details)
     CheckZone(inputs, flags, order, details)
@@ -421,18 +496,26 @@ function ns.Evaluate(inputs)
     CheckHearthstone(inputs, flags, order, details)
     CheckTalents(inputs, flags, order, details)
     CheckDurability(inputs, flags, order, details)
+    -- 2.3.1: the route-backed additions join the same worst-first
+    -- ordering. Bag space and the ranged slot veto; the hearthstone
+    -- cooldown warns without vetoing.
+    CheckBagSpace(inputs, flags, order, details)
+    CheckHearthstoneCooldown(inputs, warnings, order, details)
+    CheckRangedWeapon(inputs, flags, order, details)
 
-    table.sort(flags, function(a, b)
+    local function worstFirst(a, b)
         if a.severity ~= b.severity then
             return a.severity > b.severity
         end
         return a.index < b.index
-    end)
+    end
+    table.sort(flags, worstFirst)
+    table.sort(warnings, worstFirst)
 
     local verdict = "READY"
     if #flags > 0 then
         verdict = "FIX BEFORE CONTINUING"
     end
 
-    return { verdict = verdict, flags = flags, details = details }
+    return { verdict = verdict, flags = flags, warnings = warnings, details = details }
 end

@@ -86,8 +86,13 @@ function ns:TryRegisterVariant()
         -- them, so no Hardcore page or widget changes with them.
         spec.sections = {
             { title = "Check", entries = {
+                -- 2.3.1 (H4): the sword reads as readiness at small
+                -- size; the question mark read as Help's red "?".
+                -- From Core's proven-rendered icon pool, like every
+                -- other rail icon here. The letter chip survives only
+                -- as Core's load-failure fallback (unchanged path).
                 { id = "check", title = "Survival Check",
-                    icon = "Interface\\Icons\\INV_Misc_QuestionMark",
+                    icon = "Interface\\Icons\\INV_Sword_01",
                     buildPage = sectionPage("check") },
             } },
             { title = "Survival", entries = {

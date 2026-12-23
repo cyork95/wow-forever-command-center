@@ -37,12 +37,18 @@ ns.ART_WATERMARK = "Interface\\AddOns\\DossierHardcore\\Textures\\watermark-hard
 
 ns.tabPages = ns.tabPages or {}
 
+-- One row per check, in verdict order. Icon is a stock client texture
+-- (Core renders the same pool, so every path resolves); chip is the
+-- single-letter fallback drawn only when the texture fails to load.
 local CHECK_ROWS = {
-    { id = "gear", label = "Gear vs level" },
-    { id = "zone", label = "Zone vs level" },
-    { id = "consumables", label = "Consumables" },
-    { id = "talents", label = "Talent points" },
-    { id = "durability", label = "Durability" },
+    { id = "gear", label = "Gear vs level", chip = "G", icon = "Interface\\Icons\\INV_Sword_01" },
+    { id = "zone", label = "Zone vs level", chip = "Z", icon = "Interface\\Icons\\INV_Misc_Map_01" },
+    { id = "consumables", label = "Consumables", chip = "C", icon = "Interface\\Icons\\INV_Misc_Coin_01" },
+    { id = "talents", label = "Talent points", chip = "T", icon = "Interface\\Icons\\INV_Misc_Book_01" },
+    { id = "durability", label = "Durability", chip = "D", icon = "Interface\\Icons\\INV_Misc_Gear_01" },
+    { id = "bags", label = "Bag space", chip = "B", icon = "Interface\\Icons\\INV_Misc_Bag_08" },
+    { id = "hearth", label = "Hearthstone", chip = "H", icon = "Interface\\Icons\\INV_Misc_Rune_01" },
+    { id = "ranged", label = "Ranged weapon", chip = "R", icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01" },
 }
 
 local function CoreTheme()
@@ -89,6 +95,24 @@ local function PassLine(check, details)
                 math.floor((tonumber(details.lowestDurabilityPct) or 0) * 100))
         end
         return "No durability-bearing gear found."
+    elseif check == "bags" then
+        if details.freeBagSlots ~= nil then
+            return string.format("%d free bag slots.", tonumber(details.freeBagSlots) or 0)
+        end
+        return "Bag space unreadable."
+    elseif check == "hearth" then
+        if details.hearthstoneCooldownSec ~= nil
+            and tonumber(details.hearthstoneCooldownSec) ~= nil
+            and tonumber(details.hearthstoneCooldownSec) > 0
+        then
+            return "Cooldown still running."
+        end
+        return "Hearthstone ready."
+    elseif check == "ranged" then
+        if details.hasRanged == true then
+            return "Ranged weapon equipped."
+        end
+        return tostring(details.rangedNote or "Ranged slot unreadable.")
     end
     return ""
 end
@@ -151,13 +175,27 @@ local function RowModel(result)
             byCheck[flag.check][#byCheck[flag.check] + 1] = flag
         end
     end
+    local byWarn = {}
+    for _, warning in ipairs(result.warnings or {}) do
+        if warning.check ~= nil then
+            byWarn[warning.check] = byWarn[warning.check] or {}
+            byWarn[warning.check][#byWarn[warning.check] + 1] = warning
+        end
+    end
 
     for _, row in ipairs(CHECK_ROWS) do
         local flags = byCheck[row.id] or {}
+        local warns = byWarn[row.id] or {}
         if #flags > 0 then
             rows[#rows + 1] = {
                 label = row.label, state = "flag",
                 reason = tostring(flags[1].text),
+                details = DetailLine(row.id, result.details),
+            }
+        elseif #warns > 0 then
+            rows[#rows + 1] = {
+                label = row.label, state = "warn",
+                reason = tostring(warns[1].text),
                 details = DetailLine(row.id, result.details),
             }
         else
@@ -287,7 +325,13 @@ local function SectionTitle(theme, root, below, text)
             -- First widget of a section anchors to the section
             -- container explicitly: the anchor-walk (and any
             -- harness without parent tracking) can follow it.
+            -- 2.3.1 (H1): BOTH top corners pin to the container. A
+            -- single-corner title sizes to its own text (~60px for
+            -- "Records") and every chained row below inherits that
+            -- text width - the narrow client column 2.3.0 shipped.
+            -- Two corners give the whole chain the pane width.
             pcall(title.SetPoint, title, "TOPLEFT", root, "TOPLEFT", 8, -18)
+            pcall(title.SetPoint, title, "TOPRIGHT", root, "TOPRIGHT", -8, -18)
         else
             PlaceBelow(title, below, -18)
         end
@@ -332,8 +376,10 @@ function ns:BuildSectionShell(page)
     if type(CreateFrame) == "function" then
         local okScroll, scroll = pcall(CreateFrame, "ScrollFrame", nil, page)
         if okScroll and scroll ~= nil then
-            pcall(scroll.SetPoint, scroll, "TOPLEFT", 0, 0)
-            pcall(scroll.SetPoint, scroll, "BOTTOMRIGHT", 0, 0)
+            -- Explicit page corners, never parent-implied: the fill
+            -- math and every harness stub resolve these directly.
+            pcall(scroll.SetPoint, scroll, "TOPLEFT", page, "TOPLEFT", 0, 0)
+            pcall(scroll.SetPoint, scroll, "BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
             if type(scroll.EnableMouseWheel) == "function" then
                 pcall(scroll.EnableMouseWheel, scroll, true)
                 if type(scroll.SetScript) == "function" then
@@ -404,12 +450,51 @@ function ns:BuildCheckContent(ui, root)
         pcall(verdict.SetPoint, verdict, "TOPRIGHT", root, "TOPRIGHT", -8, -12)
     end
     ui.verdict = verdict
+    -- The verdict banner: one full-width bar behind the verdict text,
+    -- crimson on a veto, neutral otherwise. It follows the verdict's
+    -- own anchors, so it always spans the pane like the text does.
+    ui.verdictBanner = nil
+    ui.verdictBannerState = "ready"
+    if verdict ~= nil and type(CreateFrame) == "function" then
+        local ok, banner = pcall(root.CreateTexture, root, nil, "BACKGROUND")
+        if ok and banner ~= nil then
+            pcall(banner.SetPoint, banner, "TOPLEFT", verdict, "TOPLEFT", -4, 4)
+            pcall(banner.SetPoint, banner, "BOTTOMRIGHT", verdict, "BOTTOMRIGHT", 4, -4)
+            ui.verdictBanner = banner
+        end
+    end
     anchor = verdict or anchor
 
+    -- One icon row per check: a 16px stock-icon texture at the line
+    -- start, the evidence text indented past it. When the texture
+    -- cannot load, the row keeps its single-letter chip prefix so the
+    -- row never shows a missing-texture box.
+    ui.rowIcons = {}
+    ui.rowIconOk = {}
     for _, row in ipairs(CHECK_ROWS) do
         local line = MakeText(theme, root, "GameFontHighlightSmall", "muted")
         if line ~= nil then
             PlaceBelow(line, anchor, -6)
+            local iconOk = false
+            if type(CreateFrame) == "function" then
+                local okIcon, icon = pcall(root.CreateTexture, root, nil, "ARTWORK")
+                if okIcon and icon ~= nil then
+                    pcall(icon.SetTexture, icon, row.icon)
+                    pcall(icon.SetSize, icon, 16, 16)
+                    pcall(icon.SetPoint, icon, "TOPRIGHT", line, "TOPLEFT", -4, 0)
+                    iconOk = true
+                    ui.rowIcons[row.id] = icon
+                end
+            end
+            ui.rowIconOk[row.id] = iconOk
+            if iconOk then
+                pcall(line.ClearAllPoints, line)
+                pcall(line.SetPoint, line, "TOPLEFT", anchor, "BOTTOMLEFT", 24, -6)
+                pcall(line.SetPoint, line, "TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -6)
+            else
+                ui.rowChipPrefix = ui.rowChipPrefix or {}
+                ui.rowChipPrefix[row.id] = "[" .. tostring(row.chip or "?") .. "] "
+            end
         end
         ui.rows[row.id] = line
         if line ~= nil then
@@ -455,12 +540,62 @@ function ns:BuildCheckContent(ui, root)
     ui.sectionBottom.check = exportButton or anchor
 end
 
+-- One band header bar: a full-width background bar visually distinct
+-- from its body, carrying the band title plus its live count. Both top
+-- corners pin to the container (the 2.3.1 width fix), so the bar - and
+-- every body line chained below it - spans the pane.
+local function BuildBandHeader(theme, root, below, titleText, yGap)
+    local bar = nil
+    if type(CreateFrame) == "function" then
+        local ok, texture = pcall(root.CreateTexture, root, nil, "BACKGROUND")
+        if ok and texture ~= nil then
+            bar = texture
+            if below == nil then
+                pcall(bar.SetPoint, bar, "TOPLEFT", root, "TOPLEFT", 8, -18)
+                pcall(bar.SetPoint, bar, "TOPRIGHT", root, "TOPRIGHT", -8, -18)
+            else
+                pcall(bar.SetPoint, bar, "TOPLEFT", below, "BOTTOMLEFT", 0, yGap or -10)
+                pcall(bar.SetPoint, bar, "TOPRIGHT", below, "BOTTOMRIGHT", 0, yGap or -10)
+            end
+            pcall(bar.SetHeight, bar, 22)
+            if theme ~= nil and type(theme.Color) == "function" then
+                local okColor, r, g, b = pcall(theme.Color, "card")
+                if okColor and r ~= nil then
+                    pcall(bar.SetColorTexture, bar, r, g, b, 1)
+                end
+            end
+        end
+    end
+    local head = MakeText(theme, root, "GameFontNormal", "text")
+    if head ~= nil then
+        if bar ~= nil then
+            pcall(head.SetPoint, head, "TOPLEFT", bar, "TOPLEFT", 6, -4)
+            pcall(head.SetPoint, head, "TOPRIGHT", bar, "TOPRIGHT", -6, -4)
+        elseif below == nil then
+            pcall(head.SetPoint, head, "TOPLEFT", root, "TOPLEFT", 8, -18)
+            pcall(head.SetPoint, head, "TOPRIGHT", root, "TOPRIGHT", -8, -18)
+        else
+            PlaceBelow(head, below, yGap or -10)
+        end
+        SetText(head, titleText)
+    end
+    -- The chain continues from the full-width bar, never the inset
+    -- title: bodies chained from the title would inherit its 12px
+    -- inset and narrow band by band down the page.
+    if bar ~= nil then
+        below = bar
+    elseif head ~= nil then
+        below = head
+    end
+    return bar, head, below
+end
+
 -- Records content: the Fallen, close calls, Long Life, and the Danger
--- Ledger, each on its own full-width titled band, with honest empty
--- states. Text refreshes in RenderTabPage. Every band pins TOPLEFT and
--- TOPRIGHT through PlaceBelow, so a long compact line wraps inside the
--- pane instead of collapsing a shared column; band n+1 stacks below
--- band n by construction.
+-- Ledger, each on its own full-width band: a header bar (title + count)
+-- with body entries listed one per line at readable length. Empty
+-- states stay honest and sit inside their band like any other entry.
+-- Every chain starts at a two-corner section title (the H1 fix), so no
+-- band can inherit a text-sized width again.
 function ns:BuildRecordsContent(ui, root)
     local theme = CoreTheme()
     local below = nil
@@ -468,33 +603,40 @@ function ns:BuildRecordsContent(ui, root)
     title, below = SectionTitle(theme, root, below, "Records")
     ui.recordsTitle = title
     ui.recordBandTitles = {}
-    local function band(bandTitle)
-        local head = MakeText(theme, root, "GameFontNormal", "text")
-        if head ~= nil then
-            if below == nil then
-                pcall(head.SetPoint, head, "TOPLEFT", root, "TOPLEFT", 8, -18)
-            else
-                PlaceBelow(head, below, -10)
-            end
-            SetText(head, bandTitle)
-            below = head
-        end
-        return head
+    ui.recordBandBars = {}
+    local bar, head
+    bar, head, below = BuildBandHeader(theme, root, below, "The Fallen")
+    ui.recordBandBars.fallen, ui.recordBandTitles.fallen = bar, head
+    ui.recordFallen = {}
+    for _ = 1, 3 do
+        local line
+        line, below = BodyLine(theme, root, below)
+        ui.recordFallen[#ui.recordFallen + 1] = line
     end
-    ui.recordBandTitles.fallen = band("The Fallen")
-    local recordA, recordB
-    recordA, below = BodyLine(theme, root, below)
-    ui.recordBandTitles.calls = band("Close calls")
-    recordB, below = BodyLine(theme, root, below)
-    ui.recordWidgets = { recordA, recordB }
-    ui.recordBandTitles.life = band("Long Life")
-    ui.lifeWidget, below = BodyLine(theme, root, below)
-    ui.recordBandTitles.ledger = band("Danger Ledger")
-    local ledgerA, ledgerB, ledgerC
-    ledgerA, below = BodyLine(theme, root, below)
-    ledgerB, below = BodyLine(theme, root, below)
-    ledgerC, below = BodyLine(theme, root, below)
-    ui.ledgerWidgets = { ledgerA, ledgerB, ledgerC }
+    bar, head, below = BuildBandHeader(theme, root, below, "Close calls")
+    ui.recordBandBars.calls, ui.recordBandTitles.calls = bar, head
+    ui.recordCalls = {}
+    for _ = 1, 3 do
+        local line
+        line, below = BodyLine(theme, root, below)
+        ui.recordCalls[#ui.recordCalls + 1] = line
+    end
+    bar, head, below = BuildBandHeader(theme, root, below, "Long Life")
+    ui.recordBandBars.life, ui.recordBandTitles.life = bar, head
+    ui.recordLife = {}
+    for _ = 1, 2 do
+        local line
+        line, below = BodyLine(theme, root, below)
+        ui.recordLife[#ui.recordLife + 1] = line
+    end
+    bar, head, below = BuildBandHeader(theme, root, below, "Danger Ledger")
+    ui.recordBandBars.ledger, ui.recordBandTitles.ledger = bar, head
+    ui.recordLedger = {}
+    for _ = 1, 3 do
+        local line
+        line, below = BodyLine(theme, root, below)
+        ui.recordLedger[#ui.recordLedger + 1] = line
+    end
     ui.sectionBottom = ui.sectionBottom or {}
     ui.sectionBottom.records = below
 end
@@ -539,16 +681,150 @@ function ns:BuildGuideContent(ui, root)
     ui.sectionBottom.guide = below
 end
 
--- Prompt Builder content: one button per prompt type, a question box,
--- the assembled prompt, and a Copy button through the export window.
+-- Hardcore builder layout (H5): the same geometry Core's Build a
+-- prompt page (5.1.x) lays out - a 230px left column with a search box
+-- and a scrollable type list, the question box under it, and the output
+-- box filling the right side. Two deliberate deltas: no optional-section
+-- checkbox row (Hardcore has no optional sections), and the output
+-- scroll is chromeless (bare ScrollFrame plus wheel, the Hardcore page
+-- convention - no visible sliders anywhere).
+local HC_BUILDER_LIST_WIDTH = 230
+local HC_BUILDER_OUTPUT_GAP = 16
+local HC_BUILDER_TITLE_DEPTH = 32
+local HC_BUILDER_SEARCH_HEIGHT = 22
+local HC_BUILDER_SEARCH_GAP = 6
+local HC_BUILDER_TYPE_ROW_HEIGHT = 28
+local HC_BUILDER_COLUMN_GAP = 6
+local HC_BUILDER_INTENT_LABEL_H = 22
+local HC_BUILDER_INTENT_BOX_H = 96
+local HC_BUILDER_INTENT_HELP_H = 30
+local HC_BUILDER_BUTTON_H = 22
+local HC_BUILDER_COPY_H = 28
+
+-- Pure geometry of the builder page for a pane of the given size, in
+-- Core LayoutMetrics shape: the selftest compares these numbers
+-- against Core's own LayoutMetrics at the same window size.
+function ns.BuilderLayoutMetrics(width)
+    width = tonumber(width) or 550
+    local listWidth = HC_BUILDER_LIST_WIDTH
+    local typeCount = #(ns.PROMPT_TYPE_ORDER or {})
+    if typeCount < 1 then
+        typeCount = 5
+    end
+    local typeListH = typeCount * HC_BUILDER_TYPE_ROW_HEIGHT
+    local intentBlockH = HC_BUILDER_INTENT_LABEL_H + HC_BUILDER_COLUMN_GAP
+        + HC_BUILDER_INTENT_BOX_H + HC_BUILDER_COLUMN_GAP
+        + HC_BUILDER_INTENT_HELP_H + HC_BUILDER_COLUMN_GAP
+        + HC_BUILDER_BUTTON_H + HC_BUILDER_COLUMN_GAP
+        + HC_BUILDER_COPY_H + HC_BUILDER_COLUMN_GAP
+        + HC_BUILDER_INTENT_HELP_H
+    return {
+        paneWidth = width,
+        listWidth = listWidth,
+        typeVisibleRows = typeCount,
+        typeRowHeight = HC_BUILDER_TYPE_ROW_HEIGHT,
+        typeListHeight = typeListH,
+        outputLeft = listWidth + HC_BUILDER_OUTPUT_GAP,
+        outputRight = width,
+        outputTopDepth = HC_BUILDER_TITLE_DEPTH,
+        copyButtonWidth = 160,
+        intentBlockHeight = intentBlockH,
+        intentBoxHeight = HC_BUILDER_INTENT_BOX_H,
+        singleLineHeight = HC_BUILDER_SEARCH_HEIGHT,
+    }
+end
+
+-- Prompt Builder content, mirrored on Core's Build a prompt page: a
+-- search box over a scrollable type list (bare ScrollFrame, wheel
+-- scroll, no slider), the question box below it, and the output box
+-- filling the right side from under the title to the page bottom.
+-- Update rebuilds from the question box; Copy focuses the output and
+-- selects it all, exactly like Core's Copy. The five Hardcore types
+-- and the Guide reference-block injection do not change.
 function ns:BuildBuilderContent(ui, root, wideW)
     local theme = CoreTheme()
     local below = nil
     local title
     title, below = SectionTitle(theme, root, below, "Prompt Builder")
     ui.builderTitle = title
+    ui.builderOutputTop = HC_BUILDER_TITLE_DEPTH
+
+    local paneWidth = tonumber(wideW) or 550
+    if type(root.GetWidth) == "function" then
+        local ok, w = pcall(root.GetWidth, root)
+        if ok and tonumber(w) ~= nil and tonumber(w) > 0 then
+            paneWidth = tonumber(w)
+        end
+    end
+    local listWidth = HC_BUILDER_LIST_WIDTH
+    local outputLeft = listWidth + HC_BUILDER_OUTPUT_GAP
+
+    -- Search box over the type list, Core's placement and size.
+    ui.builderSearch = nil
+    if type(CreateFrame) == "function" then
+        local ok, box = pcall(CreateFrame, "EditBox", nil, root, "InputBoxTemplate")
+        if ok and box ~= nil then
+            pcall(box.SetPoint, box, "TOPLEFT", root, "TOPLEFT", 0, -HC_BUILDER_TITLE_DEPTH)
+            pcall(box.SetSize, box, listWidth, HC_BUILDER_SEARCH_HEIGHT)
+            if type(box.SetAutoFocus) == "function" then
+                pcall(box.SetAutoFocus, box, false)
+            end
+            ui.builderSearch = box
+            below = box
+        end
+    end
+    local searchBottomDepth = HC_BUILDER_TITLE_DEPTH
+        + HC_BUILDER_SEARCH_HEIGHT + HC_BUILDER_SEARCH_GAP
+
+    -- Scrollable type list: one full-width tab per type on a bare
+    -- ScrollFrame with a wheel script, Core's treatment. The search
+    -- box filters by substring; with five types everything fits and
+    -- the wheel is a harmless passenger.
     ui.typeButtons = {}
-    if theme ~= nil and type(theme.CreateButton) == "function" then
+    ui.builderTypeList = nil
+    ui.builderTypeContent = nil
+    local typeListH = #(self.PROMPT_TYPE_ORDER or {}) * HC_BUILDER_TYPE_ROW_HEIGHT
+    if typeListH < HC_BUILDER_TYPE_ROW_HEIGHT then
+        typeListH = 5 * HC_BUILDER_TYPE_ROW_HEIGHT
+    end
+    if type(CreateFrame) == "function" then
+        local okScroll, scroll = pcall(CreateFrame, "ScrollFrame", nil, root)
+        if okScroll and scroll ~= nil then
+            pcall(scroll.SetPoint, scroll, "TOPLEFT", root, "TOPLEFT", 0, -searchBottomDepth)
+            pcall(scroll.SetSize, scroll, listWidth, typeListH)
+            if type(scroll.EnableMouseWheel) == "function" then
+                pcall(scroll.EnableMouseWheel, scroll, true)
+                if type(scroll.SetScript) == "function" then
+                    pcall(scroll.SetScript, scroll, "OnMouseWheel", function(box, delta)
+                        if type(box.GetVerticalScroll) == "function"
+                            and type(box.SetVerticalScroll) == "function"
+                        then
+                            local current = box:GetVerticalScroll() or 0
+                            box:SetVerticalScroll(current - (tonumber(delta) or 0) * 20)
+                        end
+                    end)
+                end
+            end
+            local okContent, content = pcall(CreateFrame, "Frame", nil, scroll)
+            if okContent and content ~= nil then
+                pcall(content.SetPoint, content, "TOPLEFT", scroll, "TOPLEFT", 0, 0)
+                pcall(content.SetWidth, content, listWidth)
+                if type(scroll.SetScrollChild) == "function" then
+                    pcall(scroll.SetScrollChild, scroll, content)
+                end
+                ui.builderTypeContent = content
+            end
+            ui.builderTypeList = scroll
+            if type(scroll.SetVerticalScroll) == "function" then
+                pcall(scroll.SetVerticalScroll, scroll, 0)
+            end
+        end
+    end
+
+    local function layoutTypeList(filter)
+        local host = ui.builderTypeContent or root
+        local cursor = 0
+        filter = (type(filter) == "string" and filter ~= "") and filter:lower() or nil
         for _, typeId in ipairs(self.PROMPT_TYPE_ORDER or {}) do
             -- Fresh local per iteration: WoW runs Lua 5.1, where the loop
             -- variable is shared across iterations, so every button
@@ -556,36 +832,99 @@ function ns:BuildBuilderContent(ui, root, wideW)
             -- is new each pass on every client generation.
             local id = typeId
             local label = id
-            if type(self.PROMPT_TYPES) == "table"
-                and type(self.PROMPT_TYPES[id]) == "table"
-                and type(self.PROMPT_TYPES[id].label) == "string"
-            then
-                label = self.PROMPT_TYPES[id].label
+            local spec = (type(self.PROMPT_TYPES) == "table") and self.PROMPT_TYPES[id] or nil
+            if type(spec) == "table" and type(spec.label) == "string" then
+                label = spec.label
             end
-            local ok, button = pcall(theme.CreateButton, root, label, 200, 22, nil, function()
-                if ui.builderEntry ~= nil and type(ui.builderEntry.GetText) == "function" then
-                    local got, text = pcall(ui.builderEntry.GetText, ui.builderEntry)
-                    if got and type(text) == "string" then
-                        ns._promptQuestion = text
+            local match = filter == nil
+                or tostring(label or ""):lower():find(filter, 1, true) ~= nil
+            local button = ui.typeButtons[id]
+            if button == nil and theme ~= nil then
+                local glyph = string.sub(tostring(label or "?"), 1, 1)
+                local icon = (type(spec) == "table") and spec.icon or nil
+                if type(theme.CreateTab) == "function" then
+                    local ok, made = pcall(theme.CreateTab, host, label, function()
+                        self:BuilderSelectType(ui, id)
+                    end, glyph, icon)
+                    if ok and made ~= nil then
+                        button = made
+                        ui.typeButtons[id] = button
                     end
                 end
-                ns._promptType = id
-                self:RefreshPromptBuilder()
-            end)
-            if ok and button ~= nil then
-                PlaceBelow(button, below, -6)
-                below = button
-                ui.typeButtons[id] = button
+                if button == nil and type(theme.CreateButton) == "function" then
+                    local ok, made = pcall(theme.CreateButton, host, label, listWidth,
+                        HC_BUILDER_TYPE_ROW_HEIGHT - 2, nil, function()
+                            self:BuilderSelectType(ui, id)
+                        end)
+                    if ok and made ~= nil then
+                        button = made
+                        ui.typeButtons[id] = button
+                    end
+                end
+            end
+            if button ~= nil then
+                if match then
+                    pcall(button.ClearAllPoints, button)
+                    pcall(button.SetPoint, button, "TOPLEFT", host, "TOPLEFT", 0, cursor)
+                    pcall(button.SetPoint, button, "TOPRIGHT", host, "TOPRIGHT", 0, cursor)
+                    pcall(button.SetHeight, button, HC_BUILDER_TYPE_ROW_HEIGHT - 2)
+                    if type(button.Show) == "function" then
+                        pcall(button.Show, button)
+                    end
+                    cursor = cursor - HC_BUILDER_TYPE_ROW_HEIGHT
+                elseif type(button.Hide) == "function" then
+                    pcall(button.Hide, button)
+                end
             end
         end
+        if type(host.SetHeight) == "function" then
+            pcall(host.SetHeight, host, math.abs(cursor) + 4)
+        end
+        if ui.builderTypeList ~= nil
+            and type(ui.builderTypeList.SetVerticalScroll) == "function"
+        then
+            pcall(ui.builderTypeList.SetVerticalScroll, ui.builderTypeList, 0)
+        end
+    end
+    ui.layoutBuilderTypes = layoutTypeList
+    layoutTypeList(nil)
+
+    if ui.builderSearch ~= nil and type(ui.builderSearch.SetScript) == "function" then
+        pcall(ui.builderSearch.SetScript, ui.builderSearch, "OnTextChanged", function(box)
+            local text = nil
+            if type(box.GetText) == "function" then
+                local ok, value = pcall(box.GetText, box)
+                if ok and type(value) == "string" then
+                    text = value
+                end
+            end
+            layoutTypeList(text)
+        end)
+    end
+    below = ui.builderTypeContent or ui.builderTypeList or below
+
+    -- Question block under the list: label, multi-line box, helper,
+    -- Update, Copy, copy help - Core's proportions, top-chained so the
+    -- page measurement can walk it.
+    local function questionLine(template, color, text, gapBefore)
+        local line = MakeText(theme, root, template or "GameFontHighlightSmall", color or "muted")
+        if line ~= nil then
+            PlaceBelow(line, below, gapBefore or -HC_BUILDER_COLUMN_GAP)
+            SetText(line, text)
+            below = line
+        end
+        return line
     end
 
+    questionLine("GameFontHighlightSmall", "muted", "Add your own question?",
+        -HC_BUILDER_COLUMN_GAP)
     ui.builderEntry = nil
     if type(CreateFrame) == "function" then
         local ok, entry = pcall(CreateFrame, "EditBox", nil, root, "InputBoxTemplate")
         if ok and entry ~= nil then
-            pcall(entry.SetSize, entry, wideW, 28)
-            PlaceBelow(entry, below, -6)
+            pcall(entry.SetMultiLine, entry, true)
+            pcall(entry.SetSize, entry, listWidth, HC_BUILDER_INTENT_BOX_H)
+            PlaceBelow(entry, below, -HC_BUILDER_COLUMN_GAP)
             below = entry
             ui.builderEntry = entry
             if ns._promptQuestion ~= nil and type(entry.SetText) == "function" then
@@ -593,53 +932,57 @@ function ns:BuildBuilderContent(ui, root, wideW)
             end
         end
     end
-
-    -- Helper text sits below the question box. The prompt rebuilds from
-    -- button clicks only - no EditBox script handlers on this panel.
-    do
-        local helper = MakeText(theme, root, "GameFontHighlightSmall", "muted")
-        if helper ~= nil then
-            PlaceBelow(helper, below, -6)
-            SetText(helper, "Type your own question above, then press a prompt type or Update prompt.")
-            below = helper
-        end
-    end
+    questionLine(nil, nil, "Type here and it joins the prompt on the right as you type.")
 
     if theme ~= nil and type(theme.CreateButton) == "function" then
-        local ok, button = pcall(theme.CreateButton, root, "Update prompt", 160, 22, nil, function()
-            if ui.builderEntry ~= nil and type(ui.builderEntry.GetText) == "function" then
-                local got, text = pcall(ui.builderEntry.GetText, ui.builderEntry)
-                if got and type(text) == "string" then
-                    ns._promptQuestion = text
-                end
-            end
-            self:RefreshPromptBuilder()
-        end)
-        if ok and button ~= nil then
-            PlaceBelow(button, below, -6)
-            below = button
+        local ok, update = pcall(theme.CreateButton, root, "Update prompt", 160,
+            HC_BUILDER_BUTTON_H, nil, function()
+                self:BuilderSelectType(ui, ns._promptType or "keep_going")
+            end)
+        if ok and update ~= nil then
+            PlaceBelow(update, below, -HC_BUILDER_COLUMN_GAP)
+            below = update
+        end
+        local okCopy, copy = pcall(theme.CreateButton, root, "Copy prompt", 160,
+            HC_BUILDER_COPY_H, "default", function()
+                self:BuilderCopyOutput(ui)
+            end)
+        if okCopy and copy ~= nil then
+            PlaceBelow(copy, below, -HC_BUILDER_COLUMN_GAP)
+            below = copy
+            ui.builderCopyButton = copy
         end
     end
+    questionLine(nil, "disabled", "Selects the full prompt. Ctrl+C to copy.")
 
+    -- Output box: fills the right side from under the title to the
+    -- page bottom, Core's relative size. Chromeless scroll (no
+    -- slider template) with a wheel script, the Hardcore convention.
     ui.builderOutput = nil
+    ui.builderOutputScroll = nil
+    ui.builderOutputPanel = nil
     if type(CreateFrame) == "function" then
-        local okScroll, scroll = pcall(CreateFrame, "ScrollFrame", nil, root, "UIPanelScrollFrameTemplate")
-        if okScroll and scroll ~= nil then
-            pcall(scroll.SetSize, scroll, wideW, 180)
-            PlaceBelow(scroll, below, -6)
-            below = scroll
-            local okEdit, edit = pcall(CreateFrame, "EditBox", nil, scroll)
-            if okEdit and edit ~= nil then
-                pcall(edit.SetMultiLine, edit, true)
-                pcall(edit.EnableMouse, edit, true)
-                pcall(edit.EnableKeyboard, edit, false)
-                pcall(edit.SetWidth, edit, math.max(180, wideW - 20))
-                if type(edit.SetFontObject) == "function" then
-                    pcall(edit.SetFontObject, edit, "GameFontHighlightSmall")
-                end
-                if type(scroll.SetScrollChild) == "function" then
-                    pcall(scroll.SetScrollChild, scroll, edit)
-                end
+        local panel = nil
+        if theme ~= nil and type(theme.CreatePanel) == "function" then
+            local okPanel, made = pcall(theme.CreatePanel, root, "dark", "border")
+            if okPanel and made ~= nil then
+                panel = made
+            end
+        end
+        if panel == nil then
+            local okPlain, made = pcall(CreateFrame, "Frame", nil, root)
+            if okPlain and made ~= nil then
+                panel = made
+            end
+        end
+        if panel ~= nil then
+            pcall(panel.SetPoint, panel, "TOPLEFT", root, "TOPLEFT", outputLeft, -HC_BUILDER_TITLE_DEPTH)
+            pcall(panel.SetPoint, panel, "BOTTOMRIGHT", root, "BOTTOMRIGHT", 0, 0)
+            ui.builderOutputPanel = panel
+            local okScroll, scroll = pcall(CreateFrame, "ScrollFrame", nil, panel)
+            if okScroll and scroll ~= nil then
+                pcall(scroll.SetPoint, scroll, "TOPLEFT", panel, "TOPLEFT", 8, -8)
+                pcall(scroll.SetPoint, scroll, "BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
                 if type(scroll.EnableMouseWheel) == "function" then
                     pcall(scroll.EnableMouseWheel, scroll, true)
                     if type(scroll.SetScript) == "function" then
@@ -653,27 +996,60 @@ function ns:BuildBuilderContent(ui, root, wideW)
                         end)
                     end
                 end
-                ui.builderOutput = edit
+                local okEdit, edit = pcall(CreateFrame, "EditBox", nil, scroll)
+                if okEdit and edit ~= nil then
+                    pcall(edit.SetMultiLine, edit, true)
+                    pcall(edit.EnableMouse, edit, true)
+                    pcall(edit.EnableKeyboard, edit, false)
+                    pcall(edit.SetWidth, edit, math.max(180, paneWidth - outputLeft - 24))
+                    if type(edit.SetFontObject) == "function" then
+                        pcall(edit.SetFontObject, edit, "GameFontHighlightSmall")
+                    end
+                    if type(scroll.SetScrollChild) == "function" then
+                        pcall(scroll.SetScrollChild, scroll, edit)
+                    end
+                    if type(scroll.SetVerticalScroll) == "function" then
+                        pcall(scroll.SetVerticalScroll, scroll, 0)
+                    end
+                    ui.builderOutputScroll = scroll
+                    ui.builderOutput = edit
+                end
             end
-        end
-    end
-
-    if theme ~= nil and type(theme.CreateButton) == "function" then
-        local ok, button = pcall(theme.CreateButton, root, "Copy prompt", 160, 28, nil, function()
-            if type(ns._lastPrompt) == "string" and ns._lastPrompt ~= ""
-                and type(self.ShowPromptText) == "function"
-            then
-                self:ShowPromptText(ns._lastPrompt, "Dossier Hardcore prompt")
-            end
-        end)
-        if ok and button ~= nil then
-            PlaceBelow(button, below, -12)
-            below = button
         end
     end
 
     ui.sectionBottom = ui.sectionBottom or {}
     ui.sectionBottom.builder = below
+end
+
+-- One type click: stash the question box, select, rebuild. Shared by
+-- every builder instance so the legacy and section pages fill alike.
+function ns:BuilderSelectType(ui, typeId)
+    if type(ui) == "table" and ui.builderEntry ~= nil
+        and type(ui.builderEntry.GetText) == "function"
+    then
+        local got, text = pcall(ui.builderEntry.GetText, ui.builderEntry)
+        if got and type(text) == "string" then
+            ns._promptQuestion = text
+        end
+    end
+    ns._promptType = typeId
+    self:RefreshPromptBuilder()
+end
+
+-- Copy focuses the output and selects it all, like Core's Copy; the
+-- helper line says Ctrl+C. Returns true when anything was selected.
+function ns:BuilderCopyOutput(ui)
+    local output = type(ui) == "table" and ui.builderOutput or nil
+    if output == nil or type(output.SetFocus) ~= "function" then
+        return false
+    end
+    pcall(output.SetFocus, output)
+    if type(output.HighlightText) == "function" then
+        pcall(output.HighlightText, output)
+        return true
+    end
+    return false
 end
 
 -- Finishes a 2.2 section page: registers it for render/refresh/selftest
@@ -864,6 +1240,18 @@ function ns:BuildTabPage(page)
     return ui
 end
 
+-- One entry per line: the latest entries first, "" past the data so
+-- fixed widget counts never print stale lines. Empty states keep
+-- their honest wording and sit inside the band like any entry.
+local function FillLines(widgets, lines)
+    if type(widgets) ~= "table" then
+        return
+    end
+    for index, widget in ipairs(widgets) do
+        SetText(widget, lines[index] or "")
+    end
+end
+
 function ns:RefreshRecordWidgets(ui)
     if type(ui) ~= "table" then
         return
@@ -877,18 +1265,27 @@ function ns:RefreshRecordWidgets(ui)
         end
     end
 
-    local fallenLine = "The Fallen: none recorded yet."
-    if fallen ~= nil and #fallen > 0 then
-        local latest = fallen[#fallen]
-        local detail = ""
-        if type(self.FormatFallenCompact) == "function" then
-            local ok, text = pcall(self.FormatFallenCompact, latest)
-            if ok and type(text) == "string" and text ~= "" then
-                detail = " Latest: " .. text
+    local fallenCount = (type(fallen) == "table") and #fallen or 0
+    local fallenLines = {}
+    if fallenCount == 0 then
+        fallenLines[1] = "The Fallen: none recorded yet."
+    else
+        for i = fallenCount, math.max(1, fallenCount - 2), -1 do
+            local entry = fallen[i]
+            local text = nil
+            if type(self.FormatFallenCompact) == "function" then
+                local ok, compact = pcall(self.FormatFallenCompact, entry)
+                if ok and type(compact) == "string" and compact ~= "" then
+                    text = compact
+                end
             end
+            fallenLines[#fallenLines + 1] = text or "A fallen hero (details unreadable)."
         end
-        fallenLine = "The Fallen (" .. tostring(#fallen) .. ")." .. detail
     end
+    if type(ui.recordBandTitles) == "table" then
+        SetText(ui.recordBandTitles.fallen, "The Fallen (" .. tostring(fallenCount) .. ")")
+    end
+    FillLines(ui.recordFallen, fallenLines)
 
     local calls = nil
     if type(self.GetCloseCalls) == "function" then
@@ -898,38 +1295,65 @@ function ns:RefreshRecordWidgets(ui)
         end
     end
 
-    local callsLine = "Close calls: none recorded yet."
-    if calls ~= nil and #calls > 0 then
-        local detail = ""
-        if type(self.FormatCloseCallCompact) == "function" then
-            local ok, text = pcall(self.FormatCloseCallCompact, calls[#calls])
-            if ok and type(text) == "string" and text ~= "" then
-                detail = " Latest: " .. text
+    local callsCount = (type(calls) == "table") and #calls or 0
+    local callsLines = {}
+    if callsCount == 0 then
+        callsLines[1] = "Close calls: none recorded yet."
+    else
+        for i = callsCount, math.max(1, callsCount - 2), -1 do
+            local text = nil
+            if type(self.FormatCloseCallCompact) == "function" then
+                local ok, compact = pcall(self.FormatCloseCallCompact, calls[i])
+                if ok and type(compact) == "string" and compact ~= "" then
+                    text = compact
+                end
             end
+            callsLines[#callsLines + 1] = text or "A close call (details unreadable)."
         end
-        callsLine = "Close calls (" .. tostring(#calls) .. ")." .. detail
     end
+    if type(ui.recordBandTitles) == "table" then
+        SetText(ui.recordBandTitles.calls, "Close calls (" .. tostring(callsCount) .. ")")
+    end
+    FillLines(ui.recordCalls, callsLines)
 
-    local lifeLine = "Long Life: no time banked yet - the clock runs while you play."
+    local lifeLines = { "Long Life: no time banked yet - the clock runs while you play.", "" }
+    local banked = 0
     if type(self.LongLifeTotal) == "function" and type(self.FormatDuration) == "function" then
         local okTotal, total = pcall(self.LongLifeTotal)
         if okTotal and tonumber(total) ~= nil and tonumber(total) > 0 then
-            local okDur, duration = pcall(self.FormatDuration, total)
+            banked = tonumber(total)
+            local okDur, duration = pcall(self.FormatDuration, banked)
             if okDur and type(duration) == "string" and duration ~= "" then
-                lifeLine = "Time alive banked: " .. duration .. "."
+                lifeLines[1] = "Time alive banked: " .. duration .. "."
             end
         end
     end
-
-    local recordLines = { fallenLine, callsLine }
-    if type(ui.recordWidgets) == "table" then
-        for index, widget in ipairs(ui.recordWidgets) do
-            SetText(widget, recordLines[index])
+    if banked > 0 and type(self.LongLifeState) == "function" then
+        local okState, state = pcall(self.LongLifeState)
+        if okState and type(state) == "table" and type(state.milestones) == "table" then
+            local best, bestLevel = nil, nil
+            for level, seconds in pairs(state.milestones) do
+                if tonumber(seconds) ~= nil
+                    and (best == nil or tonumber(seconds) > best)
+                then
+                    best, bestLevel = tonumber(seconds), level
+                end
+            end
+            if best ~= nil and type(self.FormatDuration) == "function" then
+                local okDur, duration = pcall(self.FormatDuration, best)
+                if okDur and type(duration) == "string" and duration ~= "" then
+                    lifeLines[2] = "Latest milestone: level " .. tostring(bestLevel)
+                        .. " at " .. duration .. " alive."
+                end
+            end
         end
     end
-    SetText(ui.lifeWidget, lifeLine)
+    if type(ui.recordBandTitles) == "table" then
+        SetText(ui.recordBandTitles.life, "Long Life")
+    end
+    FillLines(ui.recordLife, lifeLines)
 
-    if type(ui.ledgerWidgets) == "table" then
+    if type(ui.recordLedger) == "table" then
         local top = nil
         if type(self.DangerTop) == "function" then
             local ok, list = pcall(self.DangerTop, 3)
@@ -949,10 +1373,11 @@ function ns:RefreshRecordWidgets(ui)
                 end
             end
         end
-
-        for index, widget in ipairs(ui.ledgerWidgets) do
-            SetText(widget, ledgerLines[index])
+        if type(ui.recordBandTitles) == "table" then
+            SetText(ui.recordBandTitles.ledger,
+                "Danger Ledger (" .. tostring((type(top) == "table") and #top or 0) .. ")")
         end
+        FillLines(ui.recordLedger, ledgerLines)
     end
 
     if type(ui.guideRaw) == "table" and type(ui.guideWidgets) == "table" then
@@ -1059,6 +1484,46 @@ function ns:RefreshPromptBuilder()
     end
 end
 
+-- Row verdict color: crimson for vetoes, amber for warnings, the
+-- theme default for passes. Neutral means uncolored, exactly as before.
+local function PaintRowColor(widget, state)
+    if widget == nil or type(widget.SetTextColor) ~= "function" then
+        return
+    end
+    if state ~= "flag" and state ~= "warn" then
+        return
+    end
+    local theme = CoreTheme()
+    if theme == nil or type(theme.Color) ~= "function" then
+        return
+    end
+    local name = (state == "flag") and "danger" or "amber"
+    local ok, r, g, b = pcall(theme.Color, name)
+    if ok and r ~= nil then
+        pcall(widget.SetTextColor, widget, r, g, b)
+    end
+end
+
+-- The verdict banner follows the verdict: crimson while any veto
+-- stands, neutral once the page is READY (warnings included).
+local function PaintVerdictBanner(ui, hasVeto)
+    if type(ui) ~= "table" then
+        return
+    end
+    ui.verdictBannerState = hasVeto and "fix" or "ready"
+    if ui.verdictBanner == nil then
+        return
+    end
+    local theme = CoreTheme()
+    if theme == nil or type(theme.Color) ~= "function" then
+        return
+    end
+    local ok, r, g, b = pcall(theme.Color, hasVeto and "danger" or "card")
+    if ok and r ~= nil then
+        pcall(ui.verdictBanner.SetColorTexture, ui.verdictBanner, r, g, b, 1)
+    end
+end
+
 function ns:RenderTabPage(page)
     local ui = page.HardcoreUI
     if ui == nil then
@@ -1078,9 +1543,19 @@ function ns:RenderTabPage(page)
         SetText(ui.verdict, "No check has run yet on this character. Press Run check - or just level up.")
         for _, row in ipairs(CHECK_ROWS) do
             if ui.rows[row.id] ~= nil then
-                SetText(ui.rows[row.id], row.label .. ": waiting for the first run.")
+                local waiting = row.label .. ": waiting for the first run."
+                if ui.rowChipPrefix ~= nil and ui.rowChipPrefix[row.id] ~= nil then
+                    waiting = ui.rowChipPrefix[row.id] .. waiting
+                end
+                SetText(ui.rows[row.id], waiting)
+                PaintRowColor(ui.rows[row.id], "pass")
             end
         end
+        PaintVerdictBanner(ui, false)
+        -- 2.3.1 (H2): size again after the refresh lands. The pre-fill
+        -- measurement above runs on stale text; this one measures what
+        -- the client actually draws, so short pages carry no phantom.
+        self:SizeSectionContent(page, ui)
         return
     end
 
@@ -1110,30 +1585,45 @@ function ns:RenderTabPage(page)
             local widget = ui.rows[row.id]
             local model = models[index]
             if widget ~= nil and model ~= nil then
-                local prefix = model.state == "flag" and "FLAGGED: " or "Pass: "
+                local prefix = "Pass: "
+                if model.state == "flag" then
+                    prefix = "FLAGGED: "
+                elseif model.state == "warn" then
+                    prefix = "Warning: "
+                end
                 local text = model.label .. " - " .. prefix .. tostring(model.reason)
                 if type(model.details) == "string" and model.details ~= "" then
                     text = text .. " " .. model.details
                 end
+                if ui.rowChipPrefix ~= nil and ui.rowChipPrefix[row.id] ~= nil then
+                    text = ui.rowChipPrefix[row.id] .. text
+                end
                 SetText(widget, text)
+                PaintRowColor(widget, model.state)
             end
         end
     end
 
-    if isReady and ui.verdict ~= nil and type(ui.verdict.SetTextColor) == "function" then
-        -- Verdict color follows Core's palette names; failure leaves it plain.
+    if ui.verdict ~= nil and type(ui.verdict.SetTextColor) == "function" then
+        -- Verdict color follows Core's palette names: accent on READY,
+        -- crimson on a veto (2.3.1), matching the banner.
         local theme = CoreTheme()
         if theme ~= nil and type(theme.Color) == "function" then
-            local ok, r, g, b = pcall(theme.Color, "accent")
+            local ok, r, g, b = pcall(theme.Color, isReady and "accent" or "danger")
             if ok and r ~= nil then
                 pcall(ui.verdict.SetTextColor, ui.verdict, r, g, b)
             end
         end
     end
+    PaintVerdictBanner(ui, not isReady)
 
     -- The old single-page render still works with the nav present: it
     -- repaints the list, keeps the selected panel, and sizes to it.
     self:RefreshHardcoreNavOn(ui, page)
+    -- 2.3.1 (H2): measure after every refresh, not before. Text set
+    -- above changes widget heights; sizing here matches the scroll
+    -- range to what is actually drawn.
+    self:SizeSectionContent(page, ui)
 end
 
 function ns:RenderActiveTab()
@@ -1423,10 +1913,13 @@ local function ChainTop(widget, root, seen)
 end
 
 -- Sizes the scroll content to the selected section's real rendered
--- height, per page, measured from the anchor chain. No shared
--- constant: hidden pages measure the same as shown ones, and the
--- 1400px fallback is gone (400 remains as the floor for degenerate
--- sections, matching the old minimum).
+-- height, per page, measured from the anchor chain after the refresh
+-- lands. No floor: short pages size to their exact content, so the
+-- range collapses to nothing instead of idling at 400px. The content
+-- still fills the visible scroll (bottom-anchored output rides it),
+-- which adds no range: filling to exactly the viewport is a zero
+-- range, not a phantom. The 400 survives only for degenerate sections
+-- (unmeasurable chain), where a collapsed scroll would be worse.
 function ns:SizeSectionContent(page, ui)
     if type(page) ~= "table" or type(ui) ~= "table" then
         return
@@ -1434,10 +1927,10 @@ function ns:SizeSectionContent(page, ui)
     -- A single-section page sizes to its own section: the global rail
     -- selection belongs to the legacy stacked page (pageSection nil).
     -- Without this, viewing the builder page while "check" is selected
-    -- measures a missing bottom and collapses the scroll to the floor.
+    -- measures a missing bottom and collapses the scroll.
     local selected = ui.pageSection or ns._hardcoreSection or "check"
     local bottom = ui.sectionBottom and ui.sectionBottom[selected] or nil
-    local contentH = 400
+    local contentH = nil
     if type(bottom) == "table" and ui.pageContent ~= nil then
         local top = ChainTop(bottom, ui.pageContent, {})
         local h = nil
@@ -1448,11 +1941,46 @@ function ns:SizeSectionContent(page, ui)
             end
         end
         if top ~= nil and h ~= nil then
-            contentH = math.max(400, top + h + 24)
+            contentH = top + h + 24
         end
+    end
+    -- Fill the viewport when the content is shorter: the output box
+    -- mirrors Core by running to the page bottom, and a content that
+    -- ends exactly at the viewport carries no range.
+    if contentH ~= nil and type(ui.pageScroll) == "table"
+        and type(ui.pageScroll.GetHeight) == "function"
+    then
+        local okS, scrollH = pcall(ui.pageScroll.GetHeight, ui.pageScroll)
+        if okS and tonumber(scrollH) ~= nil and tonumber(scrollH) > contentH then
+            contentH = tonumber(scrollH)
+        end
+    end
+    if contentH == nil then
+        contentH = 400
     end
     if ui.pageContent ~= nil then
         pcall(ui.pageContent.SetHeight, ui.pageContent, contentH)
+    end
+    -- The legacy stacked page hosts one panel per section; each panel
+    -- sizes to its own chain so bottom-anchored content (the builder
+    -- output) has a real bottom on every panel, shown or not.
+    if type(ui.sectionPanels) == "table" then
+        for sectionId, panel in pairs(ui.sectionPanels) do
+            local panelBottom = ui.sectionBottom and ui.sectionBottom[sectionId] or nil
+            if type(panel) == "table" and type(panelBottom) == "table" then
+                local top = ChainTop(panelBottom, panel, {})
+                local h = nil
+                if type(panelBottom.GetHeight) == "function" then
+                    local okH, hv = pcall(panelBottom.GetHeight, panelBottom)
+                    if okH and tonumber(hv) ~= nil then
+                        h = tonumber(hv)
+                    end
+                end
+                if top ~= nil and h ~= nil then
+                    pcall(panel.SetHeight, panel, top + h + 24)
+                end
+            end
+        end
     end
 end
 

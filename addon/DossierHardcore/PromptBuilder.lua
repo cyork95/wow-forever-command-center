@@ -17,12 +17,24 @@ ns.HARDCORE_CONTEXT = table.concat({
 
 ns.FOREVER_CONTEXT = "Context: this character is played on WoW Forever, a custom World of Warcraft server — not retail WoW and not Blizzard's Classic. The world is vanilla-era Azeroth (level cap 60) with custom features and tuning layered on top, so details can differ from any official version. Trust the character data in this prompt over assumptions from other versions of the game."
 
+-- Type icons: one stock client texture each, from the same pool Core
+-- renders for its own builder types (so every path resolves on the
+-- client). The tab buttons fall back to their letter chip when a
+-- texture fails to load, through Core's CreateTab path.
+ns.PROMPT_TYPE_ICONS = {
+    keep_going = "Interface\\Icons\\INV_Misc_Map02",
+    level_route = "Interface\\Icons\\INV_Misc_Map_01",
+    gear_survival = "Interface\\Icons\\INV_Misc_Gear_01",
+    nearly_died = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
+    next_session = "Interface\\Icons\\INV_Misc_Note_03",
+}
+
 ns.PROMPT_TYPES = {
-    keep_going = { label = "Should I keep going?" },
-    level_route = { label = "Safest way to level from here" },
-    gear_survival = { label = "Gear for survival" },
-    nearly_died = { label = "What nearly killed me" },
-    next_session = { label = "Plan my next session" },
+    keep_going = { label = "Should I keep going?", icon = ns.PROMPT_TYPE_ICONS.keep_going },
+    level_route = { label = "Safest way to level from here", icon = ns.PROMPT_TYPE_ICONS.level_route },
+    gear_survival = { label = "Gear for survival", icon = ns.PROMPT_TYPE_ICONS.gear_survival },
+    nearly_died = { label = "What nearly killed me", icon = ns.PROMPT_TYPE_ICONS.nearly_died },
+    next_session = { label = "Plan my next session", icon = ns.PROMPT_TYPE_ICONS.next_session },
 }
 
 ns.PROMPT_TYPE_ORDER = {
