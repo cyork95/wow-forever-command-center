@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nolawi/codegrowth/main/schema/codegrowth.schema.json",
+  "ignore": [
+    "dist/**",
+    "exports/**",
+    "*.zip",
+    "*.xlsx",
+    "assets/**"
+  ],
+  "categories": {
+    "config": ["data/**"]
+  }
+}

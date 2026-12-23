@@ -1,0 +1,98 @@
+# Growthwatch: weekly growth + progress reports, and big-PR comments.
+#
+# MIT attribution: growth tracking adapted from nolawi/codegrowth (pinned
+# codegrowth@0.4.0 via npx, nothing vendored or installed); Progress-section
+# visibility inspired by goran-devetak/TaskTrail. Upstream CLI stays untouched.
+#
+# NOTE on scope: the weekly reports/growth/ folder is this repo's standing
+# record. Per-session Growth sections in Build report files are separate build
+# evidence and do NOT go in this archive. No README changes anywhere.
+# Suggest-only throughout: this workflow reports and flags; it never refactors,
+# never deletes, and never blocks a merge.
+#
+# JSON cannot carry comments (the codegrowth schema rejects extra keys), so the
+# required codegrowth attribution lives here and in scripts/growthwatch_report.py
+# instead of inside .codegrowth.json.
+name: growthwatch
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'  # Mondays 09:00 UTC
+  workflow_dispatch:     # manual run (rotation demo / backfill)
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write       # commit the weekly report
+  pull-requests: write  # comment on big PRs
+
+concurrency:
+  group: growthwatch
+  cancel-in-progress: false
+
+jobs:
+  weekly:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # snapshot reads full git history; shallow breaks it
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22  # codegrowth CLI needs Node 22+
+      - name: Generate this week's report to a temp file
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/growthwatch_report.py report --out /tmp/gw-new.md
+          test -s /tmp/gw-new.md
+          grep -q 'growthwatch-date: [0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}' /tmp/gw-new.md
+      - name: Rotate previous latest.md into the archive under its own date
+        run: |
+          set -euo pipefail
+          LATEST=reports/growth/latest.md
+          DATE=$(grep -oPm1 '(?<=growthwatch-date: )[0-9]{4}-[0-9]{2}-[0-9]{2}' "$LATEST")
+          [[ "$DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "no date marker in $LATEST"; exit 1; }
+          DEST="reports/growth/archive/${DATE:0:4}/${DATE:5:2}/$DATE.md"
+          mkdir -p "$(dirname "$DEST")"
+          mv -f "$LATEST" "$DEST"  # exactly one copy of each report; re-runs overwrite
+          mv /tmp/gw-new.md "$LATEST"
+      - name: Regenerate archive index
+        run: python3 scripts/growthwatch_report.py index --out reports/growth/archive/index.md
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add reports/growth
+          git diff --quiet --cached -- reports/growth || { git commit -m "Growthwatch weekly report" && git push; }
+
+  pr-comment:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # diff needs the base branch history
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Comment when the PR adds a lot of code
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Same 500-line flare the growthwatch skill uses for sessions.
+          # Diff against the PR base commit SHA: a pull_request checkout has no
+          # local ref named after the base branch, so "main" does not resolve.
+          GW_RC=0
+          npx codegrowth@0.4.0 diff "${{ github.event.pull_request.base.sha }}" --markdown --threshold 500 --fail > /tmp/gw-diff.md || GW_RC=$?
+          if [ "$GW_RC" -eq 0 ]; then
+            echo "under threshold, no comment"
+          elif [ -s /tmp/gw-diff.md ]; then
+            gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/gw-diff.md
+          else
+            echo "::warning::Growthwatch diff failed (codegrowth exit $GW_RC, no output); skipping PR comment"
+          fi
