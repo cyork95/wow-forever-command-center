@@ -85,8 +85,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # Same 500-line flare the growthwatch skill uses for sessions.
-          if npx codegrowth@0.4.0 diff "${{ github.base_ref }}" --markdown --threshold 500 --fail > /tmp/gw-diff.md; then
+          # Diff against the PR base commit SHA: a pull_request checkout has no
+          # local ref named after the base branch, so "main" does not resolve.
+          GW_RC=0
+          npx codegrowth@0.4.0 diff "${{ github.event.pull_request.base.sha }}" --markdown --threshold 500 --fail > /tmp/gw-diff.md || GW_RC=$?
+          if [ "$GW_RC" -eq 0 ]; then
             echo "under threshold, no comment"
-          else
+          elif [ -s /tmp/gw-diff.md ]; then
             gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/gw-diff.md
+          else
+            echo "::warning::Growthwatch diff failed (codegrowth exit $GW_RC, no output); skipping PR comment"
           fi
