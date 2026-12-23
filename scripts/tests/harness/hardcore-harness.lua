@@ -193,7 +193,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.1.2",
+        "Dossier Hardcore 2.2.0",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -359,26 +359,37 @@ CreateFrame = function(frameType, name, parent, template)
     end
     w.EnableMouseWheel = function()
     end
-    w.GetVerticalScroll = function()
-        return 0
+    w._scrollV = 0
+    w.GetVerticalScroll = function(self)
+        return self._scrollV or 0
     end
-    w.SetVerticalScroll = function()
+    w.SetVerticalScroll = function(self, v)
+        self._scrollV = tonumber(v) or 0
     end
     createdFrames[#createdFrames + 1] = w
     return w
 end
 
+-- 2.2: content widgets record their parent, so anchor chains and
+-- ancestor visibility resolve in-harness the way they do in the
+-- client. Buttons also expose _w for GetWidth.
 local fakeTheme = {
     CreateText = function(parent, template, color)
         local w = stubWidget()
         w._template = template
+        if type(parent) == "table" then
+            w._parent = parent
+        end
         w.IsObjectType = function(self, objectType)
             return objectType == "FontString"
         end
         return w
     end,
     CreateButton = function(parent, label, width, height, style, handler)
-        local b = stubWidget({ _label = label, _handler = handler, _width = width, _h = height })
+        local b = stubWidget({ _label = label, _handler = handler, _width = width, _w = width, _h = height })
+        if type(parent) == "table" then
+            b._parent = parent
+        end
         b.IsObjectType = function(self, objectType)
             return objectType == "Button"
         end
@@ -390,6 +401,9 @@ local fakeTheme = {
     end,
     CreateToggle = function(parent, label, handler)
         local t = stubWidget({ _label = label, _handler = handler })
+        if type(parent) == "table" then
+            t._parent = parent
+        end
         t.GetChecked = function(self)
             return self._checked == true
         end
@@ -400,7 +414,10 @@ local fakeTheme = {
         return t
     end,
     TryLoadTexture = function(parent, path, width, height)
-        local t = stubWidget({ _path = path })
+        local t = stubWidget({ _path = path, _w = width or 48, _h = height or 48 })
+        if type(parent) == "table" then
+            t._parent = parent
+        end
         t.SetTexture = function()
         end
         return t
@@ -571,8 +588,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.1.2", 1, true) ~= nil,
-    "export window titles the 2.1.2 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.2.0", 1, true) ~= nil,
+    "export window titles the 2.2.0 version")
 
 -- 16c. The 2.0 prompt builder: five type buttons in order, question box,
 -- prompt output, and Copy prompt through the export window.
@@ -1084,6 +1101,465 @@ do
     _G.UnitAffectingCombat = savedAffecting
     _G.GetZoneText, _G.UnitLevel = savedZoneFn, savedLevelFn
     NS.Say = savedSay
+end
+
+-- 20 (2.2): the API-2 registration. The spec follows the platform
+-- contract exactly (lowercase snake-case ids, titles, buildPage per
+-- entry; no per-section icon exists, so icon stays nil), CHECK holds
+-- Survival Check, SURVIVAL holds Records, Survival Guide, Prompt
+-- Builder, and the bare tab builds Survival Check by default.
+do
+    local api2Calls = 0
+    local api2Spec = nil
+    local savedDossier = _G.Dossier
+    _G.Dossier = {
+        PLATFORM_API = 2,
+        GetVariantSections = function(self, id)
+            return nil
+        end,
+        RegisterVariant = function(self, spec)
+            api2Calls = api2Calls + 1
+            if api2Calls > 1 then
+                return false
+            end
+            api2Spec = spec
+            return true
+        end,
+        GetModule = fakeDossier.GetModule,
+        UI = fakeDossier.UI,
+    }
+
+    say(NS:TryRegisterVariant() == true, "API-2 Core accepts the registration")
+    say(NS.registeredSections == true, "sections register on API 2")
+
+    local groups = api2Spec ~= nil and api2Spec.sections or nil
+    say(type(groups) == "table" and #groups == 2,
+        "two rail groups registered: CHECK, Survival")
+
+    local seq = {}
+    local shapeOk = type(groups) == "table"
+    if shapeOk then
+        for _, group in ipairs(groups) do
+            if type(group) ~= "table" or type(group.title) ~= "string"
+                or group.title == "" or type(group.entries) ~= "table"
+            then
+                shapeOk = false
+            else
+                for _, entry in ipairs(group.entries) do
+                    if type(entry) ~= "table" or type(entry.id) ~= "string"
+                        or entry.id == "" or type(entry.title) ~= "string"
+                        or entry.title == "" or type(entry.buildPage) ~= "function"
+                        or string.match(entry.id, "^[a-z][a-z0-9_]*$") == nil
+                    then
+                        shapeOk = false
+                    else
+                        seq[#seq + 1] = group.title .. ":" .. entry.id
+                    end
+                end
+            end
+        end
+    end
+    say(shapeOk, "every group/entry carries id, title, buildPage")
+    say(table.concat(seq, ",") == "Check:check,Survival:records,Survival:guide,Survival:builder",
+        "sections unfold CHECK then SURVIVAL in order: " .. table.concat(seq, ","))
+
+    -- The bare tab still builds Survival Check, so opening the tab
+    -- lands on Check by default.
+    local checkPage = stubWidget()
+    checkPage:SetSize(748, 512)
+    local okCheck = pcall(api2Spec.buildPage, checkPage)
+    local checkUi = okCheck and checkPage.HardcoreUI or nil
+    say(okCheck and type(checkUi) == "table"
+        and checkUi.question ~= nil and checkUi.verdict ~= nil
+        and type(checkUi.rows) == "table" and checkUi.rows.gear ~= nil,
+        "bare tab builds Survival Check by default")
+
+    _G.Dossier = savedDossier
+    NS:TryRegisterVariant()
+end
+
+-- 21 (2.2): the API-1 fallback. No GetVariantSections surface means no
+-- sections in the spec; the tab builds the legacy single page with
+-- the in-page section list, exactly as 2.1.2 ships it.
+do
+    local fbCalls = 0
+    local fbSpec = nil
+    local savedDossier = _G.Dossier
+    _G.Dossier = {
+        PLATFORM_API = 1,
+        RegisterVariant = function(self, spec)
+            fbCalls = fbCalls + 1
+            if fbCalls > 1 then
+                return false
+            end
+            fbSpec = spec
+            return true
+        end,
+        GetModule = fakeDossier.GetModule,
+        UI = fakeDossier.UI,
+    }
+
+    say(NS:TryRegisterVariant() == true, "API-1 Core still registers the tab")
+    say(NS.registeredSections ~= true, "no sections register below API 2")
+    say(fbSpec ~= nil and fbSpec.sections == nil, "API-1 spec carries no sections")
+
+    local legacyPage = stubWidget()
+    legacyPage:SetSize(748, 512)
+    local okLegacy = pcall(fbSpec.buildPage, legacyPage)
+    local legacyUi = okLegacy and legacyPage.HardcoreUI or nil
+    local panelCount = 0
+    if type(legacyUi) == "table" and type(legacyUi.sectionPanels) == "table" then
+        for _ in pairs(legacyUi.sectionPanels) do
+            panelCount = panelCount + 1
+        end
+    end
+    say(okLegacy and panelCount == 4,
+        "fallback builds the legacy four-panel page (" .. tostring(panelCount) .. ")")
+
+    _G.Dossier = savedDossier
+    NS:TryRegisterVariant()
+end
+
+-- 22 (2.2, Step 0 pinned): switching sections resets the page scroll.
+-- The legacy page shares one scroll across panels; reproducing the
+-- client defeat (scroll tall content, switch to a short section)
+-- must land the viewport back at the top instead of blanking.
+do
+    local legacyPage = stubWidget()
+    legacyPage:SetSize(748, 512)
+    local okPage = pcall(registeredSpec.buildPage, legacyPage)
+    local ui = okPage and legacyPage.HardcoreUI or nil
+    say(okPage and type(ui) == "table" and ui.pageScroll ~= nil,
+        "legacy page rebuilt for the scroll proof")
+    if type(ui) == "table" and ui.pageScroll ~= nil then
+        NS:SelectHardcoreSection("guide")
+        ui.pageScroll:SetVerticalScroll(600)
+        NS:SelectHardcoreSection("records")
+        say(ui.pageScroll:GetVerticalScroll() == 0,
+            "selecting a section resets the stale scroll (was 600)")
+    else
+        say(false, "selecting a section resets the stale scroll (was 600)")
+    end
+end
+
+-- 23 (2.2): independent per-page geometry oracle (not Selftest's
+-- helpers). Every section page's band anchors resolve inside the
+-- 748x512 page through real anchor chains and ancestor visibility,
+-- the check the old harness could not express.
+do
+    local function hTop(w, root, seen)
+        if w == nil then
+            return nil
+        end
+        if w == root then
+            return 0
+        end
+        if type(w.GetPoint) ~= "function" then
+            return nil
+        end
+        local ok, point, rel, relPoint, x, y = pcall(w.GetPoint, w, 1)
+        if not ok or point ~= "TOPLEFT" then
+            return nil
+        end
+        if type(rel) ~= "table" then
+            if type(w.GetParent) ~= "function" then
+                return nil
+            end
+            local okP, p = pcall(w.GetParent, w)
+            if not okP or type(p) ~= "table" then
+                return nil
+            end
+            rel, relPoint = p, point
+        end
+        seen = seen or {}
+        if seen[w] then
+            return nil
+        end
+        seen[w] = true
+        local base = hTop(rel, root, seen)
+        if base == nil then
+            return nil
+        end
+        if relPoint == "BOTTOMLEFT" or relPoint == "BOTTOMRIGHT" then
+            local h = nil
+            if type(rel.GetHeight) == "function" then
+                local okH, hv = pcall(rel.GetHeight, rel)
+                if okH and tonumber(hv) ~= nil then
+                    h = tonumber(hv)
+                end
+            end
+            if h == nil then
+                return nil
+            end
+            base = base + h
+        elseif relPoint ~= "TOPLEFT" and relPoint ~= "TOPRIGHT" then
+            return nil
+        end
+        return base - (tonumber(y) or 0)
+    end
+
+    local function hLeft(w, root, seen)
+        if w == nil then
+            return nil
+        end
+        if w == root then
+            return 0
+        end
+        if type(w.GetPoint) ~= "function" then
+            return nil
+        end
+        local ok, point, rel, relPoint, x = pcall(w.GetPoint, w, 1)
+        if not ok or (point ~= "TOPLEFT" and point ~= "BOTTOMLEFT") then
+            return nil
+        end
+        if type(rel) ~= "table" then
+            if type(w.GetParent) ~= "function" then
+                return nil
+            end
+            local okP, p = pcall(w.GetParent, w)
+            if not okP or type(p) ~= "table" then
+                return nil
+            end
+            rel, relPoint = p, point
+        end
+        seen = seen or {}
+        if seen[w] then
+            return nil
+        end
+        seen[w] = true
+        local base = hLeft(rel, root, seen)
+        if base == nil then
+            return nil
+        end
+        if relPoint == "TOPRIGHT" or relPoint == "BOTTOMRIGHT" then
+            local width = nil
+            if type(rel.GetWidth) == "function" then
+                local okW, wv = pcall(rel.GetWidth, rel)
+                if okW and tonumber(wv) ~= nil then
+                    width = tonumber(wv)
+                end
+            end
+            if width == nil then
+                return nil
+            end
+            base = base + width
+        elseif relPoint ~= "TOPLEFT" and relPoint ~= "BOTTOMLEFT"
+            and relPoint ~= "LEFT" and relPoint ~= "RIGHT"
+        then
+            return nil
+        end
+        return base + (tonumber(x) or 0)
+    end
+
+    local function hShown(w)
+        local node = w
+        while type(node) == "table" do
+            if node._hidden == true then
+                return false
+            end
+            if type(node.GetParent) ~= "function" then
+                break
+            end
+            local ok, parent = pcall(node.GetParent, node)
+            if not ok or type(parent) ~= "table" then
+                break
+            end
+            node = parent
+        end
+        return true
+    end
+
+    local function hText(w)
+        if type(w) ~= "table" or type(w.GetText) ~= "function" then
+            return nil
+        end
+        local ok, text = pcall(w.GetText, w)
+        if ok and type(text) == "string" and text ~= "" then
+            return text
+        end
+        return nil
+    end
+
+    local function hBand(page, tag, widget, names)
+        if type(widget) ~= "table" then
+            say(false, tag .. " exists")
+            return
+        end
+        say(true, tag .. " exists")
+        local text = hText(widget)
+        if text == nil then
+            say(false, tag .. " carries text")
+            return
+        end
+        if type(names) == "table" then
+            local named = false
+            for _, name in ipairs(names) do
+                if text:find(name, 1, true) ~= nil then
+                    named = true
+                    break
+                end
+            end
+            say(named, tag .. " names its band (" .. tostring(text:sub(1, 36)) .. ")")
+        else
+            say(true, tag .. " carries text (" .. tostring(text:sub(1, 36)) .. ")")
+        end
+        say(hShown(widget) == true, tag .. " is shown")
+        local top = hTop(widget, page, {})
+        local left = hLeft(widget, page, {})
+        local inside = top ~= nil and left ~= nil
+            and left >= 0 and left <= 748 and top >= 0 and top <= 512
+        say(inside == true, tag .. " anchors inside the pane"
+            .. ((top ~= nil and left ~= nil)
+                and (" at " .. tostring(math.floor(left)) .. "," .. tostring(math.floor(top))) or ""))
+    end
+
+    -- Re-register the API-2 spec to capture fresh entry builders.
+    local api2Spec = nil
+    do
+        local savedDossier = _G.Dossier
+        _G.Dossier = {
+            PLATFORM_API = 2,
+            GetVariantSections = function(self, id)
+                return nil
+            end,
+            RegisterVariant = function(self, spec)
+                api2Spec = spec
+                return true
+            end,
+            GetModule = fakeDossier.GetModule,
+            UI = fakeDossier.UI,
+        }
+        NS:TryRegisterVariant()
+        _G.Dossier = savedDossier
+        NS:TryRegisterVariant()
+    end
+
+    local entries = {}
+    if type(api2Spec) == "table" and type(api2Spec.sections) == "table" then
+        for _, group in ipairs(api2Spec.sections) do
+            for _, entry in ipairs(group.entries or {}) do
+                entries[#entries + 1] = entry
+            end
+        end
+    end
+    say(#entries == 4, "four section pages to prove (" .. tostring(#entries) .. ")")
+
+    for _, entry in ipairs(entries) do
+        local probe = stubWidget()
+        probe:SetSize(748, 512)
+        local okBuild = pcall(entry.buildPage, probe)
+        local ui = okBuild and probe.HardcoreUI or nil
+        local tag = "page " .. tostring(entry.id)
+        if not okBuild or type(ui) ~= "table" then
+            say(false, tag .. " builds")
+        elseif entry.id == "check" then
+            hBand(probe, tag .. " verdict", ui.verdict, { "Verdict", "No check has run" })
+            for _, rowId in ipairs({ "gear", "zone", "consumables", "talents", "durability" }) do
+                local widget = type(ui.rows) == "table" and ui.rows[rowId] or nil
+                hBand(probe, tag .. " row " .. rowId, widget, nil)
+            end
+        elseif entry.id == "records" then
+            local r1 = type(ui.recordWidgets) == "table" and ui.recordWidgets[1] or nil
+            local r2 = type(ui.recordWidgets) == "table" and ui.recordWidgets[2] or nil
+            hBand(probe, tag .. " fallen", r1, { "The Fallen" })
+            hBand(probe, tag .. " close calls", r2, { "Close calls" })
+            hBand(probe, tag .. " life", ui.lifeWidget, { "Long Life", "Time alive banked" })
+            -- The fixture banks Danger data, so slot 1 carries a data
+            -- line here; the empty-state name is proven by the
+            -- committed selftest under its own empty state.
+            local ledgerEmpty = true
+            if type(NS.DangerTop) == "function" then
+                local okD, top = pcall(NS.DangerTop, 3)
+                if okD and type(top) == "table" and #top > 0 then
+                    ledgerEmpty = false
+                end
+            end
+            local first = type(ui.ledgerWidgets) == "table" and ui.ledgerWidgets[1] or nil
+            if ledgerEmpty then
+                hBand(probe, tag .. " ledger", first, { "Danger Ledger" })
+            else
+                hBand(probe, tag .. " ledger", first, nil)
+            end
+        elseif entry.id == "guide" then
+            hBand(probe, tag .. " title", ui.guideTitle, { "Survival Guide" })
+            local first = type(ui.guideWidgets) == "table" and ui.guideWidgets[1] or nil
+            hBand(probe, tag .. " first line", first, nil)
+        elseif entry.id == "builder" then
+            local types = 0
+            if type(ui.typeButtons) == "table" then
+                for _ in pairs(ui.typeButtons) do
+                    types = types + 1
+                end
+            end
+            say(types == 5, tag .. " offers all five types (" .. tostring(types) .. ")")
+            say(type(ui.builderOutput) == "table", tag .. " output box exists")
+        end
+    end
+
+    -- Empty-state proof by name: with no Danger data banked, the
+    -- records page must show the honest empty lines, not blanks.
+    -- Saved state is restored afterwards.
+    do
+        local charDb = _G.DossierHardcoreDBChar
+        local saved = {}
+        if type(charDb) == "table" then
+            for _, key in ipairs({ "danger", "fallen", "closeCalls", "longLife" }) do
+                saved[key] = charDb[key]
+                charDb[key] = nil
+            end
+        end
+        local emptyProbe = stubWidget()
+        emptyProbe:SetSize(748, 512)
+        local emptyEntry = nil
+        for _, entry in ipairs(entries) do
+            if entry.id == "records" then
+                emptyEntry = entry
+            end
+        end
+        if emptyEntry == nil then
+            say(false, "empty records page builds")
+        else
+            local okEmpty = pcall(emptyEntry.buildPage, emptyProbe)
+            local emptyUi = okEmpty and emptyProbe.HardcoreUI or nil
+            if not okEmpty or type(emptyUi) ~= "table" then
+                say(false, "empty records page builds")
+            else
+                local er1 = type(emptyUi.recordWidgets) == "table" and emptyUi.recordWidgets[1] or nil
+                local er2 = type(emptyUi.recordWidgets) == "table" and emptyUi.recordWidgets[2] or nil
+                hBand(emptyProbe, "empty records fallen", er1, { "The Fallen: none recorded yet." })
+                hBand(emptyProbe, "empty records close calls", er2, { "Close calls: none recorded yet." })
+                hBand(emptyProbe, "empty records life", emptyUi.lifeWidget, { "Long Life:" })
+                local eLed = type(emptyUi.ledgerWidgets) == "table" and emptyUi.ledgerWidgets[1] or nil
+                hBand(emptyProbe, "empty records ledger", eLed, { "Danger Ledger:" })
+            end
+        end
+        if type(charDb) == "table" then
+            for key, value in pairs(saved) do
+                charDb[key] = value
+            end
+        end
+    end
+
+    -- The committed selftest's own P1 lines, quoted: probe path (no Core
+    -- selection here), same builders, same geometry discipline.
+    local testLines = NS.RunSelftest()
+    -- Line names carry a [live]/[legacy]/[probe] via tag, so quote the
+    -- stable core plus the verdict word.
+    local function hasOkTag(core, tail)
+        for _, line in ipairs(testLines or {}) do
+            if string.sub(line, 1, 2) == "ok"
+                and string.find(line, core, 1, true) ~= nil
+                and string.find(line, tail or "exists", 1, true) ~= nil
+            then
+                return true
+            end
+        end
+        return false
+    end
+    say(hasOkTag("check verdict"), "selftest proves the check verdict renders")
+    say(hasOkTag("records fallen"), "selftest proves Records renders its bands")
+    say(hasOkTag("guide title"), "selftest proves the guide title renders")
+    say(hasOkTag("builder offers all five types", "(5)"), "selftest proves the builder renders")
 end
 
 print("passed: " .. tostring(passed))

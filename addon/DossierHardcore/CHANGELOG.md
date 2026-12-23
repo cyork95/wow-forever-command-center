@@ -1,5 +1,12 @@
 # Dossier Hardcore Changelog
 
+## 2.2.0
+
+- Sections move into Core's left rail on Dossier Core 5.1.0 (PLATFORM_API 2): group CHECK holds Survival Check; group SURVIVAL holds Records, Survival Guide, Prompt Builder. Each section is its own full page; opening the tab lands on Survival Check. Requires Core 5.1.0 for the rail sections; Core itself is untouched.
+- Empty pages fixed: switching sections on the legacy in-page list now resets the page scroll; a stale offset could leave a short panel's content above the viewport (correct marker, blank pane). Section pages own their scroll each, so the class cannot recur there.
+- On older Cores the tab keeps the 2.1.2 in-page section list exactly (labels working), plus the scroll reset.
+- Nothing else changes: the five checks and verdict wording, band targets, the builder and its closure fix, the parent-zone route, derived unspent points, the 2.1.2 event/guard fixes, Guardian behavior, the 1.x export block byte-identical, no new SavedVariables.
+
 ## 2.1.2
 
 - Event spam fixed: a failing health or Guardian handler used to print an "event problem" line on every event. The failure sites now run guarded, and the guard prints at most once per event per session - repeats count silently while tracking continues.

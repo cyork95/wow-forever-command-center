@@ -431,6 +431,357 @@ function ns.RunSelftest()
         end
     end
 
+    -- P1 (2.2): per-page rendered state. For each of the four sections,
+    -- after selecting it, at least one named content FontString per
+    -- expected band/element must exist, carry non-empty text, be shown
+    -- through every ancestor, and anchor inside the content pane's rect.
+    -- Records proves its empty-state lines by name when no data exists
+    -- (and the data lines when it does). The live Core-hosted page is
+    -- preferred; otherwise a probe page is built through the registered
+    -- section builder, the same function Core calls.
+    do
+        local core = _G.Dossier
+        local mainFrame = type(core) == "table" and type(core.UI) == "table"
+            and core.UI.MainFrame or nil
+
+        local function liveSectionUI(sectionId)
+            if type(mainFrame) ~= "table"
+                or type(mainFrame.SelectVariantSection) ~= "function"
+            then
+                return nil
+            end
+            local ok, selected = pcall(mainFrame.SelectVariantSection,
+                mainFrame, "hardcore", sectionId)
+            if not ok or selected ~= true then
+                return nil
+            end
+            local pages = mainFrame.pages
+            local page = type(pages) == "table"
+                and pages["hardcore:" .. tostring(sectionId)] or nil
+            if type(page) == "table" and type(page.HardcoreUI) == "table" then
+                return page.HardcoreUI, page
+            end
+            return nil
+        end
+
+        local builders = {
+            check = "BuildCheckPage",
+            records = "BuildRecordsPage",
+            guide = "BuildGuidePage",
+            builder = "BuildBuilderPage",
+        }
+
+        local function probeSectionUI(sectionId)
+            if type(CreateFrame) ~= "function" then
+                return nil
+            end
+            local buildMethod = builders[sectionId]
+            if type(buildMethod) ~= "string"
+                or type(ns[buildMethod]) ~= "function"
+            then
+                return nil
+            end
+            local okPage, probe = pcall(CreateFrame, "Frame")
+            if not okPage or type(probe) ~= "table" then
+                return nil
+            end
+            if type(probe.SetSize) == "function" then
+                pcall(probe.SetSize, probe, 748, 512)
+            end
+            local okBuild, ui = pcall(ns[buildMethod], ns, probe)
+            if okBuild and type(ui) == "table" then
+                return ui, probe
+            end
+            return nil
+        end
+
+        -- Legacy stacked page holds every section's widgets at once;
+        -- prefer it over building a probe page the client would see.
+        local function legacySectionUI(sectionId)
+            if type(ns.tabPages) ~= "table" then
+                return nil
+            end
+            for page in pairs(ns.tabPages) do
+                if type(page) == "table" and type(page.HardcoreUI) == "table" then
+                    local ui = page.HardcoreUI
+                    if type(ui.sectionPanels) == "table" then
+                        return ui, page
+                    end
+                end
+            end
+            return nil
+        end
+
+        local function sectionUI(sectionId)
+            local ui, page = liveSectionUI(sectionId)
+            if type(ui) == "table" then
+                return ui, page, "live"
+            end
+            ui, page = legacySectionUI(sectionId)
+            if type(ui) == "table" then
+                return ui, page, "legacy"
+            end
+            ui, page = probeSectionUI(sectionId)
+            if type(ui) == "table" then
+                return ui, page, "probe"
+            end
+            return nil, nil, nil
+        end
+
+        local function effectiveShown(widget)
+            local node = widget
+            while type(node) == "table" do
+                if type(node.IsShown) == "function" then
+                    local ok, shown = pcall(node.IsShown, node)
+                    if not ok or shown ~= true then
+                        return false
+                    end
+                elseif node._hidden == true then
+                    return false
+                end
+                if type(node.GetParent) ~= "function" then
+                    break
+                end
+                local ok, parent = pcall(node.GetParent, node)
+                if not ok or type(parent) ~= "table" then
+                    break
+                end
+                node = parent
+            end
+            return true
+        end
+
+        -- Mirror of TopOffset for the x axis: absolute left edge of the
+        -- widget's TOPLEFT/BOTTOMLEFT anchor chain from the page.
+        local function leftOffset(widget, root, seen)
+            if widget == nil then
+                return nil
+            end
+            if widget == root then
+                return 0
+            end
+            if type(widget.GetPoint) ~= "function" then
+                return nil
+            end
+            local ok, point, relativeTo, relativePoint, x =
+                pcall(widget.GetPoint, widget, 1)
+            if not ok or (point ~= "TOPLEFT" and point ~= "BOTTOMLEFT") then
+                return nil
+            end
+            if type(relativeTo) ~= "table" then
+                if type(widget.GetParent) ~= "function" then
+                    return nil
+                end
+                local okParent, parent = pcall(widget.GetParent, widget)
+                if not okParent or type(parent) ~= "table" then
+                    return nil
+                end
+                relativeTo = parent
+                relativePoint = point
+            end
+            seen = seen or {}
+            if seen[widget] then
+                return nil
+            end
+            seen[widget] = true
+            local base = leftOffset(relativeTo, root, seen)
+            if base == nil then
+                return nil
+            end
+            if relativePoint == "TOPRIGHT" or relativePoint == "BOTTOMRIGHT" then
+                local width = nil
+                if type(relativeTo.GetWidth) == "function" then
+                    local okW, w = pcall(relativeTo.GetWidth, relativeTo)
+                    if okW and tonumber(w) ~= nil then
+                        width = tonumber(w)
+                    end
+                end
+                if width == nil then
+                    return nil
+                end
+                base = base + width
+            elseif relativePoint ~= "TOPLEFT" and relativePoint ~= "BOTTOMLEFT"
+                and relativePoint ~= "LEFT" and relativePoint ~= "RIGHT"
+            then
+                return nil
+            end
+            return base + (tonumber(x) or 0)
+        end
+
+        local function widgetText(widget)
+            if type(widget) ~= "table" or type(widget.GetText) ~= "function" then
+                return nil
+            end
+            local ok, text = pcall(widget.GetText, widget)
+            if ok and type(text) == "string" and text ~= "" then
+                return text
+            end
+            return nil
+        end
+
+        -- The widget's TOPLEFT anchor point in page coordinates, or nil
+        -- when any link is unmeasurable. Inside means the anchor rect
+        -- point sits within the page rect.
+        local function anchorInside(widget, page)
+            local top = TopOffset(widget, page, {})
+            local left = leftOffset(widget, page, {})
+            if top == nil or left == nil then
+                return nil
+            end
+            local pageW, pageH = nil, nil
+            if type(page.GetWidth) == "function" then
+                local ok, w = pcall(page.GetWidth, page)
+                if ok and tonumber(w) ~= nil and tonumber(w) > 0 then
+                    pageW = tonumber(w)
+                end
+            end
+            if type(page.GetHeight) == "function" then
+                local ok, h = pcall(page.GetHeight, page)
+                if ok and tonumber(h) ~= nil and tonumber(h) > 0 then
+                    pageH = tonumber(h)
+                end
+            end
+            -- TopOffset/leftOffset measure down/right from the page
+            -- origin, so inside is the [0, size] box on both axes.
+            if pageW == nil or pageH == nil then
+                return true
+            end
+            return left >= 0 and left <= pageW
+                and top >= 0 and top <= pageH
+        end
+
+        local function checkWidget(ui, page, tag, widget, names)
+            if type(widget) ~= "table" then
+                say(false, tag .. " exists")
+                return
+            end
+            say(true, tag .. " exists")
+            local text = widgetText(widget)
+            if text == nil then
+                say(false, tag .. " carries text")
+                return
+            end
+            if type(names) == "table" then
+                local named = false
+                for _, name in ipairs(names) do
+                    if text:find(name, 1, true) ~= nil then
+                        named = true
+                        break
+                    end
+                end
+                say(named, tag .. " names its band (" .. tostring(text:sub(1, 40)) .. ")")
+            else
+                say(true, tag .. " carries text (" .. tostring(text:sub(1, 40)) .. ")")
+            end
+            say(effectiveShown(widget) == true, tag .. " is shown")
+            local inside = anchorInside(widget, page)
+            if inside == nil then
+                lines[#lines + 1] = tag .. " anchor skipped - unmeasurable here (client proves it)"
+            else
+                say(inside == true, tag .. " anchors inside the pane")
+            end
+        end
+
+        local ledgerEmpty, lifeBanked = true, false
+        do
+            if type(ns.DangerTop) == "function" then
+                local okD, top = pcall(ns.DangerTop, 3)
+                if okD and type(top) == "table" and #top > 0 then
+                    ledgerEmpty = false
+                end
+            end
+            if type(ns.LongLifeTotal) == "function" then
+                local okL, total = pcall(ns.LongLifeTotal)
+                if okL and tonumber(total) ~= nil and tonumber(total) > 0 then
+                    lifeBanked = true
+                end
+            end
+        end
+
+        for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do
+            local ui, page, via = sectionUI(sectionId)
+            -- The via tag rides in brackets so line names stay stable
+            -- across live, legacy, and probe paths.
+            if type(ui) ~= "table" then
+                lines[#lines + 1] = "page proof skipped for " .. tostring(sectionId)
+                    .. " - no page (open the Hardcore tab and re-run)"
+            else
+                local where = " [" .. tostring(via) .. "]"
+                if sectionId == "check" then
+                    checkWidget(ui, page, "check verdict" .. where, ui.verdict,
+                        { "Verdict", "No check has run" })
+                    -- Mirrors HardcoreTab's CHECK_ROWS (id + label).
+                    local checkRows = {
+                        { id = "gear", label = "Gear vs level" },
+                        { id = "zone", label = "Zone vs level" },
+                        { id = "consumables", label = "Consumables" },
+                        { id = "talents", label = "Talent points" },
+                        { id = "durability", label = "Durability" },
+                    }
+                    for _, row in ipairs(checkRows) do
+                        local widget = type(ui.rows) == "table" and ui.rows[row.id] or nil
+                        checkWidget(ui, page, "check row " .. tostring(row.id) .. where,
+                            widget, { tostring(row.label) })
+                    end
+                elseif sectionId == "records" then
+                    local r1 = type(ui.recordWidgets) == "table" and ui.recordWidgets[1] or nil
+                    local r2 = type(ui.recordWidgets) == "table" and ui.recordWidgets[2] or nil
+                    -- Band names are stable: the empty states read
+                    -- "The Fallen: none recorded yet." and the data
+                    -- lines read "The Fallen (2). Latest: ...".
+                    checkWidget(ui, page, "records fallen" .. where, r1, { "The Fallen" })
+                    checkWidget(ui, page, "records close calls" .. where, r2, { "Close calls" })
+                    if lifeBanked then
+                        checkWidget(ui, page, "records life" .. where, ui.lifeWidget,
+                            { "Time alive banked" })
+                    else
+                        checkWidget(ui, page, "records life" .. where, ui.lifeWidget,
+                            { "Long Life" })
+                    end
+                    for index = 1, 3 do
+                        local widget = type(ui.ledgerWidgets) == "table"
+                            and ui.ledgerWidgets[index] or nil
+                        if index == 1 and ledgerEmpty then
+                            checkWidget(ui, page, "records ledger" .. where, widget,
+                                { "Danger Ledger" })
+                        elseif type(widget) == "table" then
+                            local text = widgetText(widget)
+                            say(true, "records ledger slot " .. tostring(index) .. where
+                                .. (text ~= nil and " carries text" or " honestly empty"))
+                            say(effectiveShown(widget) == true,
+                                "records ledger slot " .. tostring(index) .. where .. " is shown")
+                        else
+                            say(false, "records ledger slot " .. tostring(index) .. where .. " exists")
+                        end
+                    end
+                elseif sectionId == "guide" then
+                    checkWidget(ui, page, "guide title" .. where, ui.guideTitle,
+                        { "Survival Guide" })
+                    local first = type(ui.guideWidgets) == "table" and ui.guideWidgets[1] or nil
+                    checkWidget(ui, page, "guide first line" .. where, first, nil)
+                elseif sectionId == "builder" then
+                    local types = 0
+                    if type(ui.typeButtons) == "table" then
+                        for _ in pairs(ui.typeButtons) do
+                            types = types + 1
+                        end
+                    end
+                    say(types == 5, "builder offers all five types" .. where
+                        .. " (" .. tostring(types) .. ")")
+                    if type(ui.builderOutput) == "table" then
+                        say(true, "builder output box exists" .. where)
+                        say(effectiveShown(ui.builderOutput) == true,
+                            "builder output box is shown" .. where)
+                    else
+                        say(false, "builder output box exists" .. where)
+                    end
+                end
+            end
+        end
+
+        ns:SelectHardcoreSection("check")
+    end
+
     -- B1 (2.1): one line per builder type. Clicking the stored type
     -- button assembles that type; the line quotes the output's
     -- character count (over 0) and the current character's name.

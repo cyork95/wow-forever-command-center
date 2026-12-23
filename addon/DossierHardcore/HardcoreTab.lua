@@ -240,18 +240,49 @@ local function PaintNavRow(row, label, selected)
     end
 end
 
-function ns:BuildTabPage(page)
+-- Section content helpers, shared by the legacy stacked page and the
+-- 2.2 section pages. Root and cursor are explicit: each returns the
+-- widget and the advanced cursor (unchanged when nothing was built).
+local function SectionTitle(theme, root, below, text)
+    local title = MakeText(theme, root, "GameFontNormal", "text")
+
+    if title ~= nil then
+        if below == nil then
+            -- First widget of a section anchors to the section
+            -- container explicitly: the anchor-walk (and any
+            -- harness without parent tracking) can follow it.
+            pcall(title.SetPoint, title, "TOPLEFT", root, "TOPLEFT", 8, -18)
+        else
+            PlaceBelow(title, below, -18)
+        end
+
+        SetText(title, text)
+        below = title
+    end
+
+    return title, below
+end
+
+local function BodyLine(theme, root, below)
+    local line = MakeText(theme, root, "GameFontHighlightSmall", "muted")
+
+    if line ~= nil then
+        PlaceBelow(line, below, -6)
+        below = line
+    end
+
+    return line, below
+end
+
+-- One section page's scroll region, sized like the legacy tab body so
+-- every section stays reachable at small window sizes. Each section
+-- page owns its scroll, so a stale offset can never blank a section
+-- (Step 0): offsets start at 0 and die with the page. Returns the ui
+-- table, the content root, and the content widths.
+function ns:BuildSectionShell(page)
     local theme = CoreTheme()
     local ui = { rows = {} }
 
-    -- 2.0.1: the 256px center watermark is gone from the tab body. It sat
-    -- under ~35 lines of guide text marching straight through it, and no
-    -- region of this page is text-free. The 48px header emblem stays.
-    ui.watermark = nil
-
-    -- 2.0.1: the whole tab lives in a page-level chromeless wheel-scroll
-    -- region (bare ScrollFrame, no slider template), so every section is
-    -- reachable at any window size instead of pouring past the frame.
     local pageWidth = 550
     if type(page.GetWidth) == "function" then
         local ok, width = pcall(page.GetWidth, page)
@@ -297,37 +328,15 @@ function ns:BuildTabPage(page)
     local panelW = math.max(200, pageWidth - NAV_WIDTH - 16)
     local wideW = math.min(520, math.max(200, panelW - 12))
 
-    -- Section panels: one container per section, parented to the scroll
-    -- content; the nav shows exactly one. The fixed left nav lives on
-    -- the page itself so it never scrolls away.
-    ui.sectionPanels = {}
-    ui.sectionBottom = {}
-    ui.navGroupButtons = {}
-    ui.navSectionButtons = {}
-    ui.typeButtons = {}
-    local navPanel = nil
-    if type(CreateFrame) == "function" then
-        local okNav, nav = pcall(CreateFrame, "Frame", nil, page)
-        if okNav and nav ~= nil then
-            pcall(nav.SetPoint, nav, "TOPLEFT", page, "TOPLEFT", 0, 0)
-            pcall(nav.SetPoint, nav, "BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
-            pcall(nav.SetWidth, nav, NAV_WIDTH)
-            navPanel = nav
-        end
-        for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do
-            local okPanel, panel = pcall(CreateFrame, "Frame", nil, ui.pageContent or page)
-            if okPanel and panel ~= nil then
-                pcall(panel.SetPoint, panel, "TOPLEFT", ui.pageContent or page, "TOPLEFT", NAV_WIDTH + 8, 0)
-                pcall(panel.SetWidth, panel, panelW)
-                ui.sectionPanels[sectionId] = panel
-            end
-        end
-    end
-    ui.navPanel = navPanel
+    return ui, root, panelW, wideW
+end
 
-    -- Check section: emblem, question, verdict, the five check rows,
-    -- and the Run check / Export the answer buttons.
-    root = ui.sectionPanels.check or root
+-- Survival Check content: emblem, question, verdict, the five check
+-- rows, and the Run check / Export the answer buttons. Shared by the
+-- legacy stacked page (root = check panel) and the 2.2 Check page
+-- (root = page content).
+function ns:BuildCheckContent(ui, root)
+    local theme = CoreTheme()
 
     local emblem = nil
     if theme ~= nil and type(theme.TryLoadTexture) == "function" then
@@ -406,54 +415,40 @@ function ns:BuildTabPage(page)
         end
     end
 
-    local below = exportButton or anchor
-    ui.sectionBottom.check = below
+    ui.sectionBottom = ui.sectionBottom or {}
+    ui.sectionBottom.check = exportButton or anchor
+end
 
-    local function SectionTitle(text)
-        local title = MakeText(theme, root, "GameFontNormal", "text")
-        if title ~= nil then
-            if below == nil then
-                -- First widget of a section anchors to the section
-                -- container explicitly: the anchor-walk (and any
-                -- harness without parent tracking) can follow it.
-                pcall(title.SetPoint, title, "TOPLEFT", root, "TOPLEFT", 8, -18)
-            else
-                PlaceBelow(title, below, -18)
-            end
-            SetText(title, text)
-            below = title
-        end
-        return title
-    end
-
-    local function BodyLine()
-        local line = MakeText(theme, root, "GameFontHighlightSmall", "muted")
-        if line ~= nil then
-            PlaceBelow(line, below, -6)
-            below = line
-        end
-        return line
-    end
-
-    -- Records: the Fallen, close calls, Long Life, and the Danger
-    -- Ledger, with honest empty states. Text refreshes in
-    -- RenderTabPage. All four bands share this one section.
-    root = ui.sectionPanels.records or root
-    below = nil
-    SectionTitle("Records")
-    ui.recordWidgets = { BodyLine(), BodyLine() }
-    ui.lifeWidget = BodyLine()
-    ui.ledgerWidgets = { BodyLine(), BodyLine(), BodyLine() }
+-- Records content: the Fallen, close calls, Long Life, and the Danger
+-- Ledger, with honest empty states. Text refreshes in RenderTabPage.
+function ns:BuildRecordsContent(ui, root)
+    local theme = CoreTheme()
+    local below = nil
+    local title
+    title, below = SectionTitle(theme, root, below, "Records")
+    ui.recordsTitle = title
+    local recordA, recordB, lifeLine, ledgerA, ledgerB, ledgerC
+    recordA, below = BodyLine(theme, root, below)
+    recordB, below = BodyLine(theme, root, below)
+    ui.recordWidgets = { recordA, recordB }
+    ui.lifeWidget, below = BodyLine(theme, root, below)
+    ledgerA, below = BodyLine(theme, root, below)
+    ledgerB, below = BodyLine(theme, root, below)
+    ledgerC, below = BodyLine(theme, root, below)
+    ui.ledgerWidgets = { ledgerA, ledgerB, ledgerC }
+    ui.sectionBottom = ui.sectionBottom or {}
     ui.sectionBottom.records = below
+end
 
-    -- Survival Guide: the full Guide.lua text gets the whole page at
-    -- last (no more fixed-height slot) with the player's own band
-    -- marked. Overflow rides the page-level scroll, which the whole tab
-    -- already lives in. Raw lines are kept so the marker can move on
-    -- re-render.
-    root = ui.sectionPanels.guide or root
-    below = nil
-    SectionTitle("Survival Guide")
+-- Survival Guide content: the full Guide.lua text with the player's
+-- own band marked. Overflow rides the page scroll. Raw lines are kept
+-- so the marker can move on re-render.
+function ns:BuildGuideContent(ui, root)
+    local theme = CoreTheme()
+    local below = nil
+    local title
+    title, below = SectionTitle(theme, root, below, "Survival Guide")
+    ui.guideTitle = title
     ui.guideRaw = {}
     ui.guideWidgets = {}
     ui.guideScroll = nil
@@ -475,18 +470,25 @@ function ns:BuildTabPage(page)
         end
         for line in string.gmatch(guideString .. "\n", "([^\n]*)\n") do
             ui.guideRaw[#ui.guideRaw + 1] = line
-            local widget = BodyLine()
+            local widget
+            widget, below = BodyLine(theme, root, below)
             ui.guideWidgets[#ui.guideWidgets + 1] = widget
             SetText(widget, line)
         end
     end
-
-    -- Prompt builder: one button per prompt type, a question box, the
-    -- assembled prompt, and a Copy button through the export window.
+    ui.sectionBottom = ui.sectionBottom or {}
     ui.sectionBottom.guide = below
-    root = ui.sectionPanels.builder or root
-    below = nil
-    SectionTitle("Prompt Builder")
+end
+
+-- Prompt Builder content: one button per prompt type, a question box,
+-- the assembled prompt, and a Copy button through the export window.
+function ns:BuildBuilderContent(ui, root, wideW)
+    local theme = CoreTheme()
+    local below = nil
+    local title
+    title, below = SectionTitle(theme, root, below, "Prompt Builder")
+    ui.builderTitle = title
+    ui.typeButtons = {}
     if theme ~= nil and type(theme.CreateButton) == "function" then
         for _, typeId in ipairs(self.PROMPT_TYPE_ORDER or {}) do
             -- Fresh local per iteration: WoW runs Lua 5.1, where the loop
@@ -611,9 +613,126 @@ function ns:BuildTabPage(page)
         end
     end
 
-    -- Records already holds the Danger Ledger above; the builder
-    -- closes the page.
+    ui.sectionBottom = ui.sectionBottom or {}
     ui.sectionBottom.builder = below
+end
+
+-- Finishes a 2.2 section page: registers it for render/refresh/selftest
+-- and paints it once.
+function ns:FinishSectionPage(page, ui)
+    page.HardcoreUI = ui
+    self.tabPages[page] = true
+
+    if type(page.HookScript) == "function" then
+        pcall(page.HookScript, page, "OnShow", function()
+            self:RenderTabPage(page)
+        end)
+    end
+
+    self:RenderTabPage(page)
+    return ui
+end
+
+function ns:BuildCheckPage(page)
+    local ui, root = self:BuildSectionShell(page)
+    if ui == nil or root == nil then
+        return nil
+    end
+    self:BuildCheckContent(ui, root)
+    return self:FinishSectionPage(page, ui)
+end
+
+function ns:BuildRecordsPage(page)
+    local ui, root = self:BuildSectionShell(page)
+    if ui == nil or root == nil then
+        return nil
+    end
+    self:BuildRecordsContent(ui, root)
+    return self:FinishSectionPage(page, ui)
+end
+
+function ns:BuildGuidePage(page)
+    local ui, root = self:BuildSectionShell(page)
+    if ui == nil or root == nil then
+        return nil
+    end
+    self:BuildGuideContent(ui, root)
+    return self:FinishSectionPage(page, ui)
+end
+
+function ns:BuildBuilderPage(page)
+    local ui, root, _, wideW = self:BuildSectionShell(page)
+    if ui == nil or root == nil then
+        return nil
+    end
+    self:BuildBuilderContent(ui, root, wideW)
+    return self:FinishSectionPage(page, ui)
+end
+
+function ns:BuildTabPage(page)
+    local theme = CoreTheme()
+    local ui = { rows = {} }
+
+    -- 2.0.1: the 256px center watermark is gone from the tab body. It sat
+    -- under ~35 lines of guide text marching straight through it, and no
+    -- region of this page is text-free. The 48px header emblem stays.
+    ui.watermark = nil
+
+    -- 2.0.1: the whole tab lives in a page-level chromeless wheel-scroll
+    -- region (bare ScrollFrame, no slider template), so every section is
+    -- reachable at any window size instead of pouring past the frame.
+    -- The scroll setup is shared with the 2.2 section pages.
+    local shellUi, shellRoot, shellPanelW, shellWideW = self:BuildSectionShell(page)
+    ui.rows = shellUi.rows or ui.rows
+    ui.pageScroll = shellUi.pageScroll
+    ui.pageContent = shellUi.pageContent
+
+    local root = shellRoot
+    local panelW = shellPanelW
+    local wideW = shellWideW
+
+    -- Section panels: one container per section, parented to the scroll
+    -- content; the nav shows exactly one. The fixed left nav lives on
+    -- the page itself so it never scrolls away.
+    ui.sectionPanels = {}
+    ui.sectionBottom = {}
+    ui.navGroupButtons = {}
+    ui.navSectionButtons = {}
+    ui.typeButtons = {}
+    local navPanel = nil
+    if type(CreateFrame) == "function" then
+        local okNav, nav = pcall(CreateFrame, "Frame", nil, page)
+        if okNav and nav ~= nil then
+            pcall(nav.SetPoint, nav, "TOPLEFT", page, "TOPLEFT", 0, 0)
+            pcall(nav.SetPoint, nav, "BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
+            pcall(nav.SetWidth, nav, NAV_WIDTH)
+            navPanel = nav
+        end
+        for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do
+            local okPanel, panel = pcall(CreateFrame, "Frame", nil, ui.pageContent or page)
+            if okPanel and panel ~= nil then
+                pcall(panel.SetPoint, panel, "TOPLEFT", ui.pageContent or page, "TOPLEFT", NAV_WIDTH + 8, 0)
+                pcall(panel.SetWidth, panel, panelW)
+                ui.sectionPanels[sectionId] = panel
+            end
+        end
+    end
+    ui.navPanel = navPanel
+
+    -- Section content rides the shared builders (2.2): the same
+    -- widgets, text, and refresh path as the section pages. Only the
+    -- root differs (one panel per section on the legacy page).
+    root = ui.sectionPanels.check or root
+    self:BuildCheckContent(ui, root)
+
+    root = ui.sectionPanels.records or root
+    self:BuildRecordsContent(ui, root)
+
+    root = ui.sectionPanels.guide or root
+    self:BuildGuideContent(ui, root)
+
+    root = ui.sectionPanels.builder or root
+    self:BuildBuilderContent(ui, root, wideW)
 
     -- Section nav, built last so the content buttons keep their order:
     -- one collapsible group header plus one row per section, Core rail
@@ -1134,6 +1253,17 @@ function ns:RefreshHardcoreNavOn(ui, page)
                 end
             end
         end
+    end
+    -- Step-0 fix (2.2): switching sections resets the page scroll.
+    -- Without it a stale offset from taller content (the Guide) leaves
+    -- a short panel's content above the viewport: correct marker, blank
+    -- pane. Section pages own their scroll each, so the reset only
+    -- applies to the legacy stacked page (the only ui with panels).
+    if type(ui.sectionPanels) == "table"
+        and type(ui.pageScroll) == "table"
+        and type(ui.pageScroll.SetVerticalScroll) == "function"
+    then
+        pcall(ui.pageScroll.SetVerticalScroll, ui.pageScroll, 0)
     end
     if type(page) == "table" then
         self:SizeSectionContent(page, ui)
