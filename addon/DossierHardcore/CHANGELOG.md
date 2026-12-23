@@ -1,5 +1,15 @@
 # Dossier Hardcore Changelog
 
+## 2.3.0
+
+- Guide folded into the builder: the level_route prompt type carries the full Survival Guide as its own block (intent still quoted verbatim); every other type assembles exactly as before, and the export block is byte-identical apart from the version line. The Guide section leaves Core's rail; the legacy stacked page keeps its guide panel.
+- Builder fill fixed on section pages: type clicks fill every page that owns a builder output (was: first tab page in iteration order, usually a silent no-op). Copy path, button order, and the 2.2 closure fix unchanged.
+- Section scroll measured per page from the anchor chain (no more screen-geometry reads that return nil on hidden pages): the 1400px fallback is gone, floor stays 400.
+- Records redesigned as four full-width titled bands (The Fallen, Close calls, Long Life, Danger Ledger); each band clamps to the pane and wraps.
+- Survival Check is a designed report: every check row renders its name, Flag/Pass, one-line reason, and the numbers it used. New checks: hunter pet food (Combat pet diet route), hunter ammo (ammo slot), warlock soul shards, carried hearthstone; unspent points quote their route (client API, derived, unreadable). Each new veto flips the verdict.
+- Real rail icons per section (client stock textures rendered by Core's rail builder); the tab keeps its emblem.
+- Nothing else changes: the five checks and verdict wording, band targets, the parent-zone route, derived unspent points, event/guard fixes, Guardian behavior, no new SavedVariables. Core is untouched.
+
 ## 2.2.0
 
 - Sections move into Core's left rail on Dossier Core 5.1.0 (PLATFORM_API 2): group CHECK holds Survival Check; group SURVIVAL holds Records, Survival Guide, Prompt Builder. Each section is its own full page; opening the tab lands on Survival Check. Requires Core 5.1.0 for the rail sections; Core itself is untouched.

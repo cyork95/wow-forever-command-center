@@ -231,11 +231,18 @@ function ns.RunSelftest()
     do
         local navUi = nil
 
+        -- 2.3: section pages share tabPages with the legacy stacked
+        -- page, so prefer the ui that actually owns the section list.
         if type(ns.tabPages) == "table" then
             for page in pairs(ns.tabPages) do
                 if type(page) == "table" and type(page.HardcoreUI) == "table" then
-                    navUi = page.HardcoreUI
-                    break
+                    if navUi == nil then
+                        navUi = page.HardcoreUI
+                    end
+                    if type(page.HardcoreUI.sectionPanels) == "table" then
+                        navUi = page.HardcoreUI
+                        break
+                    end
                 end
             end
         end
@@ -731,6 +738,19 @@ function ns.RunSelftest()
                     -- lines read "The Fallen (2). Latest: ...".
                     checkWidget(ui, page, "records fallen" .. where, r1, { "The Fallen" })
                     checkWidget(ui, page, "records close calls" .. where, r2, { "Close calls" })
+                    -- H3 (2.3): the four full-width titled bands, in
+                    -- order. The bodies above carry the band text; the
+                    -- titles pin the layout.
+                    local bandTitles = type(ui.recordBandTitles) == "table"
+                        and ui.recordBandTitles or {}
+                    checkWidget(ui, page, "records band fallen" .. where,
+                        bandTitles.fallen, { "The Fallen" })
+                    checkWidget(ui, page, "records band calls" .. where,
+                        bandTitles.calls, { "Close calls" })
+                    checkWidget(ui, page, "records band life" .. where,
+                        bandTitles.life, { "Long Life" })
+                    checkWidget(ui, page, "records band ledger" .. where,
+                        bandTitles.ledger, { "Danger Ledger" })
                     if lifeBanked then
                         checkWidget(ui, page, "records life" .. where, ui.lifeWidget,
                             { "Time alive banked" })
@@ -754,11 +774,6 @@ function ns.RunSelftest()
                             say(false, "records ledger slot " .. tostring(index) .. where .. " exists")
                         end
                     end
-                elseif sectionId == "guide" then
-                    checkWidget(ui, page, "guide title" .. where, ui.guideTitle,
-                        { "Survival Guide" })
-                    local first = type(ui.guideWidgets) == "table" and ui.guideWidgets[1] or nil
-                    checkWidget(ui, page, "guide first line" .. where, first, nil)
                 elseif sectionId == "builder" then
                     local types = 0
                     if type(ui.typeButtons) == "table" then
@@ -776,6 +791,68 @@ function ns.RunSelftest()
                         say(false, "builder output box exists" .. where)
                     end
                 end
+            end
+        end
+
+        -- H6 (2.3): the Guide stands alone. It is off the rail but the
+        -- legacy page keeps its panel and BuildGuidePage still builds,
+        -- so the full text survives in both places.
+        do
+            local guideUi, guidePage, guideVia = sectionUI("guide")
+            if type(guideUi) ~= "table" then
+                lines[#lines + 1] = "guide proof skipped - no page (open the Hardcore tab and re-run)"
+            else
+                local gwhere = " [" .. tostring(guideVia) .. "]"
+                checkWidget(guideUi, guidePage, "guide standalone title" .. gwhere,
+                    guideUi.guideTitle, { "Survival Guide" })
+                local gfirst = type(guideUi.guideWidgets) == "table"
+                    and guideUi.guideWidgets[1] or nil
+                checkWidget(guideUi, guidePage, "guide standalone first line" .. gwhere,
+                    gfirst, nil)
+                local railHasGuide = false
+                for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do
+                    if sectionId == "guide" then
+                        railHasGuide = true
+                    end
+                end
+                say(railHasGuide == false, "guide stays off the rail")
+            end
+        end
+
+        -- H2 (2.3): every page sizes its own scroll content from the
+        -- anchor chain: no 1400 fallback, 400 floor everywhere, taller
+        -- builder than check. The heights below are real client pixels
+        -- (or stub estimates in the harness), never screen geometry.
+        do
+            local heights = {}
+            for _, sectionId in ipairs({ "check", "records", "guide", "builder" }) do
+                local ui = sectionUI(sectionId)
+                if type(ui) == "table" and type(ui.pageContent) == "table" then
+                    if type(ui.pageContent.GetHeight) == "function" then
+                        local ok, h = pcall(ui.pageContent.GetHeight, ui.pageContent)
+                        if ok and tonumber(h) ~= nil then
+                            heights[sectionId] = tonumber(h)
+                        end
+                    end
+                end
+            end
+            for _, sectionId in ipairs({ "check", "records", "guide", "builder" }) do
+                local h = heights[sectionId]
+                if h == nil then
+                    lines[#lines + 1] = "scroll proof skipped for " .. tostring(sectionId)
+                        .. " - no page (open the Hardcore tab and re-run)"
+                else
+                    say(h >= 400, "scroll content sized for " .. tostring(sectionId)
+                        .. " (" .. tostring(h) .. "px)")
+                    if sectionId == "check" or sectionId == "builder" then
+                        say(h ~= 1400, "no 1400 fallback on " .. tostring(sectionId))
+                    end
+                end
+            end
+            if heights.check ~= nil and heights.builder ~= nil then
+                say(heights.builder > heights.check,
+                    "builder scroll runs taller than check ("
+                    .. tostring(heights.builder) .. " vs " .. tostring(heights.check) .. ")")
             end
         end
 
@@ -962,13 +1039,20 @@ function ns.RunSelftest()
     do
         local layoutUi = nil
 
+        -- 2.3: prefer the ui that owns the guide widgets (legacy or
+        -- guide page); a bare check probe has no guide to measure.
         if type(ns.tabPages) == "table" then
             for page in pairs(ns.tabPages) do
                 if type(page) == "table"
                     and type(page.HardcoreUI) == "table"
                 then
-                    layoutUi = page.HardcoreUI
-                    break
+                    if layoutUi == nil then
+                        layoutUi = page.HardcoreUI
+                    end
+                    if type(page.HardcoreUI.guideWidgets) == "table" then
+                        layoutUi = page.HardcoreUI
+                        break
+                    end
                 end
             end
         end
@@ -1022,6 +1106,197 @@ function ns.RunSelftest()
             local after = callCount()
             if before ~= nil and after ~= nil then
                 say(before == after, "quiet dispatches record nothing")
+            end
+        end
+    end
+
+    -- 2.3: version and rail shape, the four new checks, the guide
+    -- fold, and the two-page builder fill. Pure-data lines run
+    -- everywhere; widget lines skip honestly with no page built.
+    do
+        say(ns.VERSION == "2.3.0", "version pins 2.3.0 (got " .. tostring(ns.VERSION) .. ")")
+
+        local orderIds = {}
+        for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do
+            orderIds[#orderIds + 1] = tostring(sectionId)
+        end
+        say(table.concat(orderIds, ",") == "check,records,builder",
+            "rail order locks check,records,builder (got " .. table.concat(orderIds, ",") .. ")")
+
+        local legacyIds = {}
+        for _, sectionId in ipairs(ns.HARDCORE_LEGACY_ORDER or {}) do
+            legacyIds[#legacyIds + 1] = tostring(sectionId)
+        end
+        say(table.concat(legacyIds, ",") == "check,records,guide,builder",
+            "legacy keeps all four panels (got " .. table.concat(legacyIds, ",") .. ")")
+
+        -- H5: one stock client icon per rail section.
+        local icons = type(ns.registeredSectionIcons) == "table"
+            and ns.registeredSectionIcons or nil
+        if icons == nil then
+            lines[#lines + 1] = "rail icons skipped - variant never registered"
+        else
+            for _, sectionId in ipairs({ "check", "records", "builder" }) do
+                local icon = icons[sectionId]
+                say(type(icon) == "string"
+                    and icon:find("Interface\\Icons\\", 1, true) == 1,
+                    "rail icon resolves for " .. tostring(sectionId)
+                    .. " (" .. tostring(icon) .. ")")
+            end
+        end
+
+        -- H4: the four new checks plus the talent route, on synthetic
+        -- inputs so they run with no character state at all.
+        if type(ns.Evaluate) ~= "function" then
+            lines[#lines + 1] = "survival checks skipped - Evaluate missing"
+        else
+            local function hcSlots(mainEquip)
+                local slots = {}
+                for _, label in ipairs({ "Head", "Neck", "Shoulder", "Back", "Chest", "Wrist", "Hands",
+                    "Waist", "Legs", "Feet", "Finger 1", "Finger 2", "Trinket 1", "Trinket 2",
+                    "Main Hand", "Off Hand" }) do
+                    local equip = "INVTYPE_WEAPON"
+                    if label == "Main Hand" then
+                        equip = mainEquip
+                    end
+                    slots[#slots + 1] = { label = label,
+                        item = { itemLevel = 28, equipLoc = equip, durabilityCurrent = 100, durabilityMax = 100 } }
+                end
+                return slots
+            end
+            local function hcBase(over)
+                local t = { name = "T", realm = "R", level = 28, class = "Hunter", timestamp = "t",
+                    gearSlots = hcSlots("INVTYPE_WEAPON"), zone = "Redridge Mountains",
+                    bags = { [929] = 5, [1251] = 8, [4540] = 10, [15954] = 6 }, unspent = 0,
+                    pet = { status = "out", name = "Paws", diet = "Bread" },
+                    ammo = 200, shards = 1, hearthstone = true }
+                for k, v in pairs(over or {}) do
+                    t[k] = v
+                end
+                return t
+            end
+            local function flagNames(result)
+                local names = {}
+                for _, flag in ipairs(type(result) == "table" and result.flags or {}) do
+                    names[#names + 1] = tostring(flag.text or "")
+                end
+                return table.concat(names, "\n")
+            end
+
+            local full = ns.Evaluate(hcBase())
+            say(full.verdict == "READY", "stocked hunter passes the new checks")
+
+            local fishy = ns.Evaluate(hcBase({ pet = { status = "out", name = "Fins", diet = "Fish" } }))
+            say(fishy.verdict == "READY" and fishy.details.petFood == nil
+                and type(fishy.details.petNote) == "string"
+                and fishy.details.petNote:find("Fish", 1, true) ~= nil,
+                "unmapped diet reports by name, never vetoes")
+
+            local dry = ns.Evaluate(hcBase({ gearSlots = hcSlots("INVTYPE_RANGED"), ammo = 0 }))
+            say(dry.verdict ~= "READY"
+                and flagNames(dry):find("ammunition", 1, true) ~= nil,
+                "empty ammo slot vetoes by name")
+
+            local shardless = ns.Evaluate(hcBase({ class = "Warlock", shards = 0 }))
+            local hunterNoShards = ns.Evaluate(hcBase({ shards = 0 }))
+            say(shardless.verdict ~= "READY"
+                and flagNames(shardless):find("soul shards", 1, true) ~= nil
+                and hunterNoShards.verdict == "READY",
+                "missing shards veto warlocks only")
+
+            local stranded = ns.Evaluate(hcBase({ hearthstone = false }))
+            say(stranded.verdict ~= "READY"
+                and flagNames(stranded):find("hearthstone", 1, true) ~= nil,
+                "forgotten hearthstone vetoes")
+
+            local tiered = ns.Evaluate(hcBase({ unspent = 2, unspentSource = "derived" }))
+            say(tiered.details.talentSource == "derived",
+                "talent tier rides the details")
+
+            -- A nil override cannot delete a key through pairs, so the
+            -- pre-check fixture drops the fields outright instead.
+            local missing = hcBase()
+            missing.pet, missing.ammo = nil, nil
+            missing.shards, missing.hearthstone = nil, nil
+            local legacy = ns.Evaluate(missing)
+            say(full.verdict == "READY" and legacy.verdict == "READY",
+                "missing-field fixtures predate the new checks")
+        end
+
+        -- H6: level_route alone carries the guide; every 4-arg call
+        -- assembles exactly as before.
+        if type(ns.AssembleHardcorePrompt) ~= "function"
+            or type(ns.BuildPromptData) ~= "function"
+        then
+            lines[#lines + 1] = "guide fold skipped - prompt builder missing"
+        else
+            local okData, foldData = pcall(ns.BuildPromptData)
+            if not okData then
+                lines[#lines + 1] = "guide fold skipped - no prompt data"
+            else
+                local okFold, withGuide = pcall(ns.AssembleHardcorePrompt,
+                    "level_route", foldData, nil, nil, true)
+                say(okFold and type(withGuide) == "string"
+                    and withGuide:find("== Survival Guide ==", 1, true) ~= nil,
+                    "level_route carries the guide on request")
+                local okPlain, plain = pcall(ns.AssembleHardcorePrompt,
+                    "level_route", foldData, nil, nil)
+                say(okPlain and type(plain) == "string"
+                    and plain:find("== Survival Guide ==", 1, true) == nil,
+                    "level_route omits the guide by default")
+                local okKeep, kept = pcall(ns.AssembleHardcorePrompt,
+                    "keep_going", foldData, nil, nil)
+                say(okKeep and type(kept) == "string"
+                    and kept:find("== Survival Guide ==", 1, true) == nil,
+                    "other types never absorb the guide")
+            end
+        end
+
+        -- H1: one type click fills every builder output on every page.
+        do
+            local legacyUi, builderUi = nil, nil
+            if type(ns.tabPages) == "table" then
+                for page in pairs(ns.tabPages) do
+                    if type(page) == "table" and type(page.HardcoreUI) == "table" then
+                        local ui = page.HardcoreUI
+                        if type(ui.sectionPanels) == "table" then
+                            legacyUi = ui
+                        elseif ui.pageSection == "builder"
+                            or (builderUi == nil and type(ui.builderOutput) == "table")
+                        then
+                            builderUi = ui
+                        end
+                    end
+                end
+            end
+            if legacyUi == nil or builderUi == nil
+                or type(legacyUi.typeButtons) ~= "table"
+                or legacyUi.typeButtons.keep_going == nil
+                or type(legacyUi.builderOutput) ~= "table"
+                or type(builderUi.builderOutput) ~= "table"
+            then
+                lines[#lines + 1] = "two-page fill skipped - pages missing (open the Hardcore tab and re-run)"
+            else
+                if type(legacyUi.builderOutput.SetText) == "function" then
+                    pcall(legacyUi.builderOutput.SetText, legacyUi.builderOutput, "SENTINEL")
+                end
+                if type(builderUi.builderOutput.SetText) == "function" then
+                    pcall(builderUi.builderOutput.SetText, builderUi.builderOutput, "SENTINEL")
+                end
+                local button = legacyUi.typeButtons.keep_going
+                if type(button.Click) == "function" then
+                    pcall(button.Click, button)
+                end
+                local function filled(ui)
+                    if type(ui.builderOutput.GetText) ~= "function" then
+                        return false
+                    end
+                    local ok, text = pcall(ui.builderOutput.GetText, ui.builderOutput)
+                    return ok and type(text) == "string"
+                        and text:find("Verdict:", 1, true) ~= nil
+                end
+                say(filled(legacyUi), "one click fills the legacy builder output")
+                say(filled(builderUi), "one click fills the section builder output")
             end
         end
     end

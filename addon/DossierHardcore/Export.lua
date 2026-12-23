@@ -82,10 +82,22 @@ function ns.BuildExport(result, inputs)
         lines[#lines + 1] = "Water check skipped (" .. tostring(details.waterSkipped) .. ")."
     end
 
+    -- 2.3: pet, ammo, shard, and hearthstone evidence rides the tab
+    -- report and the flag list, never these lines: hand-built inputs
+    -- that predate a check must leave the frozen export byte-identical.
+    -- The one new export line is the talent-count route, and only when
+    -- the run actually resolved it.
     lines[#lines + 1] = ""
     lines[#lines + 1] = "== Talents =="
     if details.unspent == nil then
         lines[#lines + 1] = "Unspent talent points: unreadable - no talent verdict."
+    elseif type(details.talentSource) == "string"
+        and (details.talentSource == "client" or details.talentSource == "derived")
+    then
+        local route = details.talentSource == "client"
+            and "client API" or "level and spent trees"
+        lines[#lines + 1] = string.format("Unspent talent points: %d (%s).",
+            details.unspent, route)
     else
         lines[#lines + 1] = string.format("Unspent talent points: %d.", details.unspent)
     end

@@ -173,8 +173,46 @@ end
 local function ReadUnspentTalents(level)
     local talents = DossierModule("Data.Talents")
     local collected = SafeCollect(talents)
-    local value = ns.ResolveUnspentTalentPoints(level, collected)
-    return value
+    local value, source = ns.ResolveUnspentTalentPoints(level, collected)
+    return value, source
+end
+
+-- The hunter's pet through Core's own Combat pet route: status plus
+-- the diet words the client reports for it. Anything else about the
+-- pet stays in Dossier's export, not here.
+local function ReadPet()
+    local petModule = DossierModule("Data.Pet")
+    local collected = SafeCollect(petModule)
+    if type(collected) ~= "table" then
+        return nil
+    end
+    local active = collected.active
+    return {
+        status = collected.status,
+        name = (type(active) == "table" and active.name) or nil,
+        diet = (type(active) == "table" and active.diet) or nil,
+    }
+end
+
+-- Ammunition in the ammo slot, by slot - never an item-ID list.
+-- GetInventorySlotInfo resolves the slot; the count is what is
+-- equipped there. Anything unreadable is nil, never zero.
+local function ReadAmmoCount()
+    if type(GetInventorySlotInfo) ~= "function" then
+        return nil
+    end
+    local okSlot, slotId = pcall(GetInventorySlotInfo, "AmmoSlot")
+    if not okSlot or tonumber(slotId) == nil then
+        return nil
+    end
+    if type(GetInventoryItemCount) ~= "function" then
+        return nil
+    end
+    local okCount, count = pcall(GetInventoryItemCount, "player", slotId)
+    if not okCount or tonumber(count) == nil then
+        return nil
+    end
+    return math.floor(tonumber(count))
 end
 
 local function ReadTimestamp()
@@ -247,10 +285,14 @@ function ns.CollectInputs(levelOverride)
         return nil, "character level unreadable"
     end
 
-    local unspent = ReadUnspentTalents(level)
+    local unspent, unspentSource = ReadUnspentTalents(level)
     if unspent ~= nil then
         unspent = tonumber(unspent)
     end
+
+    local bags = BagCounts(bags)
+    local hearthId = tonumber(ns.HEARTHSTONE_ID) or 6948
+    local shardId = tonumber(ns.SOUL_SHARD_ID) or 6265
 
     return {
         name = identity.name,
@@ -262,7 +304,12 @@ function ns.CollectInputs(levelOverride)
         zone = ReadZone(),
         parentZone = ReadParentZone(),
         subzone = ReadSubZone(),
-        bags = BagCounts(bags),
+        bags = bags,
         unspent = unspent,
+        unspentSource = unspentSource,
+        pet = ReadPet(),
+        ammo = (identity.class == "Hunter") and ReadAmmoCount() or nil,
+        shards = (tonumber(bags[shardId]) or 0),
+        hearthstone = (tonumber(bags[hearthId]) or 0) > 0,
     }
 end

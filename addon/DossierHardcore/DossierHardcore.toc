@@ -3,7 +3,7 @@
 ## Notes: Survival-state checks for WoW Forever Hardcore. Runs a narrow catastrophic-risk check on every level-up and on demand, and builds a targeted AI export answering one question: am I in a good state to keep going with Hardcore, or do I need to fix something? Requires Dossier.
 ## Category: Hardcore
 ## Author: Dossier
-## Version: 2.2.0
+## Version: 2.3.0
 ## X-License: MIT
 ## SavedVariables: DossierHardcoreDB
 ## SavedVariablesPerCharacter: DossierHardcoreDBChar

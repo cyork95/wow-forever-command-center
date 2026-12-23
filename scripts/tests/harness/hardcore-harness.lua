@@ -59,6 +59,14 @@ local function baseInputs(overrides)
         zone = "Redridge Mountains",
         bags = bagsFixture(5, 8, 10, 6),
         unspent = 0,
+        -- 2.3: the four new check inputs ride every canned fixture.
+        -- Bread (4540) feeds the Bread-diet pet; ammo, shards, and the
+        -- hearthstone are all carried, so the all-good shape stays
+        -- READY and the frozen golden holds.
+        pet = { status = "out", name = "Paws", diet = "Bread" },
+        ammo = 200,
+        shards = 1,
+        hearthstone = true,
     }
     if overrides ~= nil then
         for key, value in pairs(overrides) do
@@ -165,6 +173,64 @@ do
     say(result.details.waterSkipped ~= nil, "skipped water records why")
 end
 
+-- 9b. (2.3) New consumables vetoes: pet food, ammo, shards,
+-- hearthstone. Every veto flips the verdict; readable abundance
+-- passes with its count on record.
+do
+    local hungry = NS.Evaluate(baseInputs({
+        pet = { status = "out", name = "Paws", diet = "Meat" },
+    }))
+    say(hungry.verdict == "FIX BEFORE CONTINUING", "hungry hunter pet vetoes")
+    say(string.find(flagText(hungry), "No pet food", 1, true) ~= nil,
+        "pet food veto names the diet")
+    local fed = NS.Evaluate(baseInputs())
+    say(fed.verdict == "READY", "fed hunter pet passes")
+    say(fed.details.petFood == 10, "pet food counts the diet stack")
+    local fishy = NS.Evaluate(baseInputs({
+        pet = { status = "out", name = "Fins", diet = "Fish" },
+    }))
+    say(fishy.verdict == "READY", "unmapped diet never vetoes")
+    say(fishy.details.petFood == nil and fishy.details.petNote ~= nil,
+        "unmapped diet reports by name")
+    local ranged = gearFixture(22, {
+        ["Main Hand"] = { itemLevel = 22, equipLoc = "INVTYPE_RANGED", durabilityCurrent = 100, durabilityMax = 100 },
+    })
+    local dry = NS.Evaluate(baseInputs({ gearSlots = ranged, ammo = 0 }))
+    say(dry.verdict == "FIX BEFORE CONTINUING", "empty ammo slot vetoes")
+    say(string.find(flagText(dry), "ammunition", 1, true) ~= nil,
+        "ammo veto names the slot")
+    local melee = NS.Evaluate(baseInputs({ ammo = 0 }))
+    say(melee.verdict == "READY", "melee hunter skips the ammo verdict")
+    local shardless = NS.Evaluate(baseInputs({ class = "Warlock", shards = 0 }))
+    say(shardless.verdict == "FIX BEFORE CONTINUING", "shardless warlock vetoes")
+    local stocked = NS.Evaluate(baseInputs({ class = "Warlock", shards = 2 }))
+    say(stocked.verdict == "READY" and stocked.details.shards == 2,
+        "shards count for warlocks")
+    local homeless = NS.Evaluate(baseInputs({ hearthstone = false }))
+    say(homeless.verdict == "FIX BEFORE CONTINUING", "missing hearthstone vetoes")
+end
+
+-- 9c. (2.3) Unspent points quote their route: client API, derived
+-- from level and spent trees, or unreadable. The tier rides the
+-- details and the export alike.
+do
+    local derived = NS.Evaluate(baseInputs({ unspent = 2, unspentSource = "derived" }))
+    say(derived.details.talentSource == "derived", "talent tier rides the details")
+    local derivedText = NS.BuildExport(derived, baseInputs({ unspent = 2, unspentSource = "derived" }))
+    say(string.find(derivedText, "Unspent talent points: 2 (level and spent trees).", 1, true) ~= nil,
+        "export quotes the derived route")
+    local cliented = NS.Evaluate(baseInputs({ unspent = 1, unspentSource = "client" }))
+    local clientText = NS.BuildExport(cliented, baseInputs({ unspent = 1, unspentSource = "client" }))
+    say(string.find(clientText, "Unspent talent points: 1 (client API).", 1, true) ~= nil,
+        "export quotes the client route")
+    local unsourced = NS.BuildExport(
+        NS.Evaluate(baseInputs({ unspent = 2 })),
+        baseInputs({ unspent = 2 }))
+    say(string.find(unsourced, "Unspent talent points: 2.", 1, true) ~= nil
+        and string.find(unsourced, "Unspent talent points: 2 %(", 1, true) == nil,
+        "pre-tier inputs read exactly as 2.2")
+end
+
 -- 10. Two-hander means no off hand to fill; shirt and tabard never count.
 do
     local slots = gearFixture(22, {
@@ -193,7 +259,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.2.0",
+        "Dossier Hardcore 2.3.0",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -458,6 +524,7 @@ local fakeDossier = {
                     { itemID = 1251, count = 8 },
                     { itemID = 4540, count = 10 },
                     { itemID = 15954, count = 6 },
+                    { itemID = 6948, count = 1 },
                 } } } }
             end }
         end
@@ -560,7 +627,7 @@ say(string.find(tostring(ui.rows.gear._text), "1.0", 1, true) ~= nil,
 -- 16. Run + Export buttons use the real paths. The 2.0 prompt builder
 -- adds five type buttons, Update prompt, and Copy prompt after them.
 -- 2.1 appends the section nav (two group headers, four section rows).
-say(#createdButtons == 15, "tab wires Run check and Export the answer")
+say(#createdButtons == 14, "tab wires Run check and Export the answer")
 
 -- 16b. The 1.1.1 button fix: fixed-size buttons take TOPLEFT only, so
 -- they keep their CreateButton widths (140 / 160) instead of stretching
@@ -588,8 +655,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.2.0", 1, true) ~= nil,
-    "export window titles the 2.2.0 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.3.0", 1, true) ~= nil,
+    "export window titles the 2.3.0 version")
 
 -- 16c. The 2.0 prompt builder: five type buttons in order, question box,
 -- prompt output, and Copy prompt through the export window.
@@ -743,7 +810,7 @@ do
     local count, which = shownPanels()
     say(NS._hardcoreSection == "records" and count == 1 and which == "records",
         "selecting a row shows only its panel")
-    say(navRows.guide ~= nil and navRows.guide._hidden ~= true, "selecting opens its group")
+    say(navRows.builder ~= nil and navRows.builder._hidden ~= true, "selecting opens its group")
     say(panels.check ~= nil and panels.check._hidden == true, "the previous panel hides")
     if navGroups.survival ~= nil then
         navGroups.survival:Click()
@@ -771,7 +838,7 @@ do
     local fakePage2 = stubWidget()
     registeredSpec.buildPage(fakePage2)
     local ui2 = fakePage2.HardcoreUI
-    local fallbackRow = ui2.navSectionButtons and ui2.navSectionButtons.guide or nil
+    local fallbackRow = ui2.navSectionButtons and ui2.navSectionButtons.builder or nil
     say(fallbackRow ~= nil and fallbackRow.IsObjectType ~= nil
         and fallbackRow:IsObjectType("Button") == false,
         "fallback rows are not buttons")
@@ -781,7 +848,7 @@ do
     if type(fn) == "function" then
         fn()
     end
-    say(NS._hardcoreSection == "guide", "fallback rows select through the same path")
+    say(NS._hardcoreSection == "builder", "fallback rows select through the same path")
     if type(NS.SelectHardcoreSection) == "function" then
         NS:SelectHardcoreSection("check")
     end
@@ -1002,7 +1069,7 @@ do
     say(childText(ui3.navSectionButtons.check) == "> Survival Check",
         "faithful check row reads selected")
     say(childText(ui3.navSectionButtons.records) == "Records", "faithful records row reads plain")
-    say(childText(ui3.navSectionButtons.guide) == "Survival Guide", "faithful guide row reads plain")
+    say(ui3.navSectionButtons.guide == nil, "guide row is withdrawn from the rail")
     say(childText(ui3.navSectionButtons.builder) == "Prompt Builder", "faithful builder row reads plain")
     ui3.navSectionButtons.records:Click()
     say(NS._hardcoreSection == "records", "faithful row click switches section")
@@ -1105,9 +1172,10 @@ end
 
 -- 20 (2.2): the API-2 registration. The spec follows the platform
 -- contract exactly (lowercase snake-case ids, titles, buildPage per
--- entry; no per-section icon exists, so icon stays nil), CHECK holds
--- Survival Check, SURVIVAL holds Records, Survival Guide, Prompt
--- Builder, and the bare tab builds Survival Check by default.
+-- entry), CHECK holds Survival Check, SURVIVAL holds Records and
+-- Prompt Builder at 2.3 (the Guide withdrew from the rail; 23b pins
+-- the per-section stock icons), and the bare tab builds Survival
+-- Check by default.
 do
     local api2Calls = 0
     local api2Spec = nil
@@ -1160,7 +1228,7 @@ do
         end
     end
     say(shapeOk, "every group/entry carries id, title, buildPage")
-    say(table.concat(seq, ",") == "Check:check,Survival:records,Survival:guide,Survival:builder",
+    say(table.concat(seq, ",") == "Check:check,Survival:records,Survival:builder",
         "sections unfold CHECK then SURVIVAL in order: " .. table.concat(seq, ","))
 
     -- The bare tab still builds Survival Check, so opening the tab
@@ -1232,7 +1300,7 @@ do
     say(okPage and type(ui) == "table" and ui.pageScroll ~= nil,
         "legacy page rebuilt for the scroll proof")
     if type(ui) == "table" and ui.pageScroll ~= nil then
-        NS:SelectHardcoreSection("guide")
+        NS:SelectHardcoreSection("builder")
         ui.pageScroll:SetVerticalScroll(600)
         NS:SelectHardcoreSection("records")
         say(ui.pageScroll:GetVerticalScroll() == 0,
@@ -1442,7 +1510,29 @@ do
             end
         end
     end
-    say(#entries == 4, "four section pages to prove (" .. tostring(#entries) .. ")")
+    say(#entries == 3, "three section pages to prove (" .. tostring(#entries) .. ")")
+
+    -- 23b. (2.3) Real rail icons: one client stock icon per section,
+    -- distinct, never the addon's own emblem; the tab keeps its emblem.
+    do
+        local seen, iconsOk = {}, true
+        for _, entry in ipairs(entries) do
+            local icon = entry.icon
+            if type(icon) ~= "string"
+                or string.find(icon, "Interface\\Icons", 1, true) == nil
+                or icon == "Interface\\AddOns\\DossierHardcore\\Textures\\emblem-hardcore.tga"
+                or seen[icon] ~= nil
+            then
+                iconsOk = false
+            elseif seen[icon] == nil then
+                seen[icon] = true
+            end
+        end
+        say(iconsOk, "sections carry three distinct stock icons")
+        say(type(NS.ART_EMBLEM) == "string"
+            and string.find(NS.ART_EMBLEM, "emblem", 1, true) ~= nil,
+            "tab keeps its emblem")
+    end
 
     for _, entry in ipairs(entries) do
         local probe = stubWidget()
@@ -1480,10 +1570,6 @@ do
             else
                 hBand(probe, tag .. " ledger", first, nil)
             end
-        elseif entry.id == "guide" then
-            hBand(probe, tag .. " title", ui.guideTitle, { "Survival Guide" })
-            local first = type(ui.guideWidgets) == "table" and ui.guideWidgets[1] or nil
-            hBand(probe, tag .. " first line", first, nil)
         elseif entry.id == "builder" then
             local types = 0
             if type(ui.typeButtons) == "table" then
@@ -1558,8 +1644,198 @@ do
     end
     say(hasOkTag("check verdict"), "selftest proves the check verdict renders")
     say(hasOkTag("records fallen"), "selftest proves Records renders its bands")
-    say(hasOkTag("guide title"), "selftest proves the guide title renders")
+    say(hasOkTag("guide standalone title"), "selftest proves the guide page stands alone")
     say(hasOkTag("builder offers all five types", "(5)"), "selftest proves the builder renders")
+
+-- 23c. (2.3) Builder fill is order-proof. Legacy and section builder
+-- pages each own a builder output; one type click must fill BOTH.
+-- The old first-page-wins iteration fills exactly one, so this fails
+-- on any code that still starves the builder page.
+do
+    local byId = {}
+    for _, entry in ipairs(entries) do
+        byId[entry.id] = entry
+    end
+    local legacy = stubWidget()
+    legacy:SetSize(748, 512)
+    local okLegacy, legacyErr = pcall(function()
+        return NS:BuildTabPage(legacy)
+    end)
+    local legacyUi = okLegacy and legacy.HardcoreUI or nil
+    local sectionProbe = stubWidget()
+    sectionProbe:SetSize(748, 512)
+    local okSection = byId.builder ~= nil and pcall(byId.builder.buildPage, sectionProbe)
+    local sectionUi = okSection and sectionProbe.HardcoreUI or nil
+    local ready = okLegacy and type(legacyUi) == "table"
+        and okSection and type(sectionUi) == "table"
+        and type(legacyUi.typeButtons) == "table"
+        and legacyUi.typeButtons.keep_going ~= nil
+        and legacyUi.builderOutput ~= nil
+        and sectionUi.builderOutput ~= nil
+    if not ready then
+        say(false, "builder fill proof needs both builder pages")
+    else
+        legacyUi.builderOutput._text = "SENTINEL-LEGACY"
+        sectionUi.builderOutput._text = "SENTINEL-SECTION"
+        legacyUi.typeButtons.keep_going:Click()
+        local legacyFilled = string.find(
+            tostring(legacyUi.builderOutput._text), "Verdict:", 1, true) ~= nil
+        local sectionFilled = string.find(
+            tostring(sectionUi.builderOutput._text), "Verdict:", 1, true) ~= nil
+        say(legacyFilled, "type click fills the legacy builder output")
+        say(sectionFilled, "type click fills the section builder output")
+    end
+end
+
+-- 23d. (2.3) Scroll content measures per page from the anchor chain:
+-- no 1400 fallback anywhere, sane floor, taller page for the taller
+-- builder. Hidden stub pages have no screen geometry, which is
+-- exactly the client defeat this fixes.
+do
+    local byId = {}
+    for _, entry in ipairs(entries) do
+        byId[entry.id] = entry
+    end
+    local heights = {}
+    local heightsOk = type(NS.SizeSectionContent) == "function"
+        and type(NS.SelectHardcoreSection) == "function"
+    for _, id in ipairs({ "check", "builder" }) do
+        local probe = stubWidget()
+        probe:SetSize(748, 512)
+        local ok = byId[id] ~= nil and pcall(byId[id].buildPage, probe)
+        local ui = ok and probe.HardcoreUI or nil
+        -- The render path sizes each page to its own section. Without
+        -- the 2.3 sizer (old code) there is nothing to measure.
+        if ok and type(ui) == "table" and type(NS.SizeSectionContent) == "function" then
+            NS:SizeSectionContent(probe, ui)
+        end
+        local h = type(ui) == "table" and type(ui.pageContent) == "table"
+            and tonumber(ui.pageContent._h) or nil
+        if h == nil then
+            heightsOk = false
+        else
+            heights[id] = h
+        end
+    end
+    say(heightsOk and heights.check ~= 1400, "check page escapes the 1400 fallback")
+    say(heightsOk and heights.builder ~= 1400, "builder page escapes the 1400 fallback")
+    say(heightsOk and heights.check >= 400 and heights.builder >= 400,
+        "every page honors the 400 floor")
+    say(heightsOk and heights.builder > heights.check,
+        "taller builder, taller scroll (" .. tostring(heights.builder)
+        .. " vs " .. tostring(heights.check) .. ")")
+    -- Per-page independence through the real nav path: selecting check
+    -- on the rail must not collapse the builder page to the floor.
+    if heightsOk and NS:SelectHardcoreSection("check") then
+        for _, id in ipairs({ "check", "builder" }) do
+            local probe = stubWidget()
+            probe:SetSize(748, 512)
+            if byId[id] ~= nil and pcall(byId[id].buildPage, probe) then
+                local ui = probe.HardcoreUI
+                NS:SizeSectionContent(probe, ui)
+                local h = tonumber(ui.pageContent._h)
+                if h == nil or (id == "builder" and h <= heights.check) then
+                    heightsOk = false
+                end
+                heights[id .. "AfterSelect"] = h
+            else
+                heightsOk = false
+            end
+        end
+    else
+        heightsOk = false
+    end
+    say(heightsOk and heights.builderAfterSelect ~= 1400
+        and heights.builderAfterSelect > heights.check,
+        "rail selection keeps every page on its own height")
+end
+
+-- 23e. (2.3) Records renders four full-width titled bands in order,
+-- clamped to a narrow pane: band n+1 anchors below band n, every
+-- band pins both top corners, nothing starts left of zero or runs
+-- past the pane.
+do
+    local recEntry = nil
+    for _, entry in ipairs(entries) do
+        if entry.id == "records" then
+            recEntry = entry
+        end
+    end
+    local narrow = stubWidget()
+    local okRec = recEntry ~= nil and pcall(recEntry.buildPage, narrow)
+    local rui = okRec and narrow.HardcoreUI or nil
+    local titles = type(rui) == "table" and rui.recordBandTitles or nil
+    local bandNames = { "The Fallen", "Close calls", "Long Life", "Danger Ledger" }
+    local seq = {}
+    if type(titles) == "table" then
+        seq = { titles.fallen, titles.calls, titles.life, titles.ledger }
+    end
+    local bandsOk = #seq == 4
+    local bodies = type(rui) == "table" and {
+        type(rui.recordWidgets) == "table" and rui.recordWidgets[1] or nil,
+        type(rui.recordWidgets) == "table" and rui.recordWidgets[2] or nil,
+        rui.lifeWidget,
+        type(rui.ledgerWidgets) == "table" and rui.ledgerWidgets[1] or nil,
+    } or {}
+    for i, band in ipairs(seq) do
+        if type(band) ~= "table" or band._text ~= bandNames[i] then
+            bandsOk = false
+        end
+    end
+    say(bandsOk, "records bands render all four titles in order")
+    -- Full width: TOPLEFT and TOPRIGHT pinned to the same anchor.
+    local pinnedOk = bandsOk
+    for _, w in ipairs(seq) do
+        local pts = w._points or {}
+        if #pts ~= 2 then
+            pinnedOk = false
+        end
+    end
+    say(pinnedOk, "bands pin both top corners (full width)")
+    -- Order: each band anchors below the previous widget.
+    local chain = {}
+    if bandsOk then
+        chain = { seq[1], bodies[1], seq[2], bodies[2], seq[3], bodies[3], seq[4], bodies[4] }
+    end
+    local chainOk = #chain == 8
+    for i = 2, #chain do
+        local anchor = type(chain[i]) == "table"
+            and type(chain[i]._anchors) == "table"
+            and chain[i]._anchors[1] or nil
+        if type(anchor) ~= "table" or anchor.relativeTo ~= chain[i - 1] then
+            chainOk = false
+        end
+    end
+    say(chainOk, "band n+1 anchors below band n")
+    -- Narrow pane: in the client a dual-anchored row stretches to its
+    -- anchor, never past the pane, so the stubs prove the pin geometry:
+    -- small non-negative x insets on every anchor, same anchor both
+    -- corners, chains reaching the pane (chainOk above).
+    local widthOk = bandsOk
+    local function insetOk(w)
+        if type(w) ~= "table" or type(w._anchors) ~= "table" then
+            return false
+        end
+        for _, anchor in ipairs(w._anchors) do
+            local x = anchor ~= nil and tonumber(anchor.x) or nil
+            if x == nil or x < 0 or x > 64 then
+                return false
+            end
+        end
+        return true
+    end
+    for _, w in ipairs(seq) do
+        if not insetOk(w) then
+            widthOk = false
+        end
+    end
+    for _, w in ipairs(bodies) do
+        if not insetOk(w) then
+            widthOk = false
+        end
+    end
+    say(widthOk, "bands clamp inside the narrow pane")
+end
 end
 
 print("passed: " .. tostring(passed))

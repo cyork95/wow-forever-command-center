@@ -64,3 +64,24 @@ ns.MANA_CLASSES = {
     Shaman = true,
     Warlock = true,
 }
+
+-- Hardcore pet-food table (2.3): hunter-pet diet words from the real
+-- Combat pet route (Core's Pet collector reads GetPetFoodTypes)
+-- mapped onto the curated food IDs above. Only unambiguous staples
+-- are mapped: fish is deliberately unmapped (the one fish in the
+-- list is Cooked Crab Claw, and crab-as-fish for pet diets is a
+-- guess), and ambiguous fare (Crab Cake, Monster Omelet) stays
+-- general food, never pet food. A diet word with no mapping here
+-- (Fish, Fruit, Fungus, anything else) reports by name - never a
+-- fake pass, never a blind flag.
+ns.PET_FOOD_IDS = {
+    Meat = { 4542, 2687, 2682, 2684, 1210, 12209, 12210, 17222 },
+    Bread = { 4540, 4541, 4544 },
+    Cheese = { 3927 },
+}
+
+-- Fixed singletons the checks read honestly: Soul Shard and
+-- Hearthstone are stable vanilla IDs, counted through Dossier's own
+-- bag collection (never a client guess).
+ns.SOUL_SHARD_ID = 6265
+ns.HEARTHSTONE_ID = 6948

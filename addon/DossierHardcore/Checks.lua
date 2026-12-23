@@ -217,6 +217,11 @@ end
 
 local function CheckTalents(inputs, flags, order, details)
     details.unspent = inputs.unspent
+    -- The resolution tier rides along so the report can quote the
+    -- route: client API, derived from level and spent trees, or
+    -- unreadable. A missing source means pre-tier inputs and reads
+    -- exactly like 2.2.
+    details.talentSource = inputs.unspentSource
 
     if inputs.unspent == nil then
         details.talentNote = "unspent points unreadable - no talent verdict."
@@ -228,6 +233,145 @@ local function CheckTalents(inputs, flags, order, details)
             "Unspent talent points: %d - spend them; banked survival is wasted.",
             inputs.unspent), "talents")
     end
+end
+
+-- Splits a diet string ("Meat, Fish") into its words.
+local function DietWords(diet)
+    local words = {}
+    if type(diet) ~= "string" then
+        return words
+    end
+    for word in string.gmatch(diet, "([^,%s]+)") do
+        words[#words + 1] = word
+    end
+    return words
+end
+
+-- Hunter pet food through the Combat pet route: the pet's diet words
+-- from Core's collector, counted against the Hardcore diet table.
+-- Warlock demons eat nothing (shards cover warlocks separately) and
+-- every other class has no pet-food verdict at all.
+local function CheckPetFood(inputs, flags, order, details)
+    if inputs.class ~= "Hunter" then
+        return
+    end
+    local pet = inputs.pet
+    if type(pet) ~= "table" or pet.status == nil then
+        details.petNote = "pet state unreadable - no pet-food verdict."
+        return
+    end
+    if pet.status ~= "out" and pet.status ~= "dismissed" then
+        details.petNote = "no pet out - no pet-food verdict."
+        return
+    end
+    local words = DietWords(pet.diet)
+    local lists = ns.PET_FOOD_IDS or {}
+    local counted, named, missing = 0, {}, {}
+    for _, word in ipairs(words) do
+        local ids = lists[word]
+        if type(ids) ~= "table" then
+            missing[#missing + 1] = word
+        else
+            named[#named + 1] = word
+            for _, id in ipairs(ids) do
+                counted = counted + (tonumber(inputs.bags and inputs.bags[id]) or 0)
+            end
+        end
+    end
+    -- An uncovered diet leaves no count: there is nothing to count
+    -- against, so readers see the note, never a zero that looks
+    -- measured. Covered words (even partly) still report the count.
+    if #named == 0 then
+        details.petNote = "diet " .. tostring(pet.diet or "?")
+            .. " not covered - no pet-food verdict."
+        return
+    end
+    details.petFood = counted
+    if #missing > 0 then
+        details.petNote = "diet " .. table.concat(missing, "/")
+            .. " not covered; counting " .. table.concat(named, "/") .. " only."
+    end
+    if counted <= 0 then
+        AddFlag(flags, order, SEV_CONSUMABLE + 1, string.format(
+            "No pet food for a %s-eating pet (0 in bags) - feed %s.",
+            table.concat(named, "/"), tostring(pet.name or "the pet")), "consumables")
+    elseif details.petNote == nil then
+        details.petNote = string.format("%d %s food in bags.",
+            counted, table.concat(named, "/"))
+    end
+end
+
+local function HasRangedEquipped(slots)
+    for _, slot in ipairs(slots or {}) do
+        local item = slot.item
+        local equipLoc = (type(item) == "table" and item.equipLoc)
+            or slot.equipLoc
+        if (equipLoc == "INVTYPE_RANGED" or equipLoc == "INVTYPE_RANGEDRIGHT")
+            and item ~= nil
+        then
+            return true
+        end
+    end
+    return false
+end
+
+-- Hunter ammunition, read from the ammo slot itself - never an
+-- item-ID list. Only applies with a ranged weapon equipped.
+local function CheckAmmo(inputs, flags, order, details)
+    if inputs.class ~= "Hunter" then
+        return
+    end
+    details.hasRanged = HasRangedEquipped(inputs.gearSlots)
+    if not details.hasRanged then
+        details.ammoNote = "no ranged weapon equipped - no ammo verdict."
+        return
+    end
+    local ammo = tonumber(inputs.ammo)
+    if ammo == nil then
+        details.ammoNote = "ammo count unreadable - no ammo verdict."
+        return
+    end
+    details.ammo = ammo
+    if ammo <= 0 then
+        AddFlag(flags, order, SEV_CONSUMABLE + 2,
+            "No ammunition in the ammo slot - ranged attacks stop.", "consumables")
+    else
+        details.ammoNote = string.format("%d shots in the ammo slot.", ammo)
+    end
+end
+
+-- Warlock soul shards, counted through Dossier's own bags.
+local function CheckShards(inputs, flags, order, details)
+    if inputs.class ~= "Warlock" then
+        return
+    end
+    local shards = tonumber(inputs.shards)
+    if shards == nil then
+        details.shardNote = "soul shard count unreadable - no shard verdict."
+        return
+    end
+    details.shards = shards
+    if shards <= 0 then
+        AddFlag(flags, order, SEV_CONSUMABLE + 1,
+            "No soul shards - no summon, no soulstone, no healthstone.", "consumables")
+    else
+        details.shardNote = string.format("%d soul shards in bags.", shards)
+    end
+end
+
+-- The hearthstone every class carries. A hand-built input without
+-- the field predates the check and is not a veto; a real run always
+-- carries the field, and false there means left it behind.
+local function CheckHearthstone(inputs, flags, order, details)
+    if inputs.hearthstone == nil then
+        return
+    end
+    if inputs.hearthstone == true then
+        details.hearthstoneNote = "hearthstone carried."
+        return
+    end
+    AddFlag(flags, order, SEV_CONSUMABLE + 1,
+        "No hearthstone carried - the fastest way out is missing.", "consumables")
 end
 
 local function CheckDurability(inputs, flags, order, details)
@@ -271,6 +415,10 @@ function ns.Evaluate(inputs)
     CheckGear(inputs, flags, order, details)
     CheckZone(inputs, flags, order, details)
     CheckConsumables(inputs, flags, order, details)
+    CheckPetFood(inputs, flags, order, details)
+    CheckAmmo(inputs, flags, order, details)
+    CheckShards(inputs, flags, order, details)
+    CheckHearthstone(inputs, flags, order, details)
     CheckTalents(inputs, flags, order, details)
     CheckDurability(inputs, flags, order, details)
 

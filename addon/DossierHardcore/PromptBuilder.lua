@@ -419,8 +419,10 @@ end
 
 -- Assembles the finished prompt. checkText is the check export text
 -- (the same engine as Export); question is the player's typed question
--- and is appended verbatim when present.
-function ns.AssembleHardcorePrompt(typeId, data, checkText, question)
+-- and is appended verbatim when present. includeGuide appends the full
+-- Survival Guide text as its own block, like any data section; it
+-- defaults off, so every existing call assembles exactly as before.
+function ns.AssembleHardcorePrompt(typeId, data, checkText, question, includeGuide)
     local known = false
 
     for _, id in ipairs(ns.PROMPT_TYPE_ORDER) do
@@ -448,6 +450,16 @@ function ns.AssembleHardcorePrompt(typeId, data, checkText, question)
 
     for _, line in ipairs(TypeContent(typeId, data, checkText)) do
         lines[#lines + 1] = line
+    end
+
+    if includeGuide == true and type(ns.GuideText) == "function" then
+        local level = tonumber(type(data) == "table" and data.level) or 1
+        local okGuide, guide = pcall(ns.GuideText, level)
+        if okGuide and type(guide) == "string" and guide ~= "" then
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = "== Survival Guide =="
+            lines[#lines + 1] = guide
+        end
     end
 
     if NonBlank(question) ~= nil then

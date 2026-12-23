@@ -11,20 +11,23 @@ local NAV_WIDTH = 156
 -- Section navigation (HC2): Hardcore stays a single tab on the host rail
 -- and gets its own section list inside the page, styled like Core's rail
 -- groups (uppercase toggle headers, indented rows, one section visible
--- at a time). Four sections in two groups; the platform is untouched.
+-- at a time). Three sections in two groups; the platform is untouched.
 -- Records holds all four bands (Fallen, close calls, Long Life, ledger).
-ns.HARDCORE_SECTION_ORDER = { "check", "records", "guide", "builder" }
+-- The Guide section is withdrawn (2.3): its text lives in the Prompt
+-- Builder and the legacy stacked page keeps its guide panel, so the
+-- legacy list still names all four panels.
+ns.HARDCORE_SECTION_ORDER = { "check", "records", "builder" }
+ns.HARDCORE_LEGACY_ORDER = { "check", "records", "guide", "builder" }
 
 ns.HARDCORE_SECTIONS = {
     check = { title = "Survival Check" },
     records = { title = "Records" },
-    guide = { title = "Survival Guide" },
     builder = { title = "Prompt Builder" },
 }
 
 ns.HARDCORE_SECTION_GROUPS = {
     { id = "check", title = "Check", sections = { "check" } },
-    { id = "survival", title = "Survival", sections = { "records", "guide", "builder" } },
+    { id = "survival", title = "Survival", sections = { "records", "builder" } },
 }
 
 ns._hardcoreSection = ns._hardcoreSection or "check"
@@ -90,6 +93,34 @@ local function PassLine(check, details)
     return ""
 end
 
+-- Supplementary evidence for the designed report: only what the run
+-- actually read. Checks with nothing beyond their reason return nil.
+local function DetailLine(check, details)
+    details = details or {}
+    if check == "consumables" then
+        local bits = {}
+        for _, key in ipairs({ "petNote", "ammoNote", "shardNote", "hearthstoneNote" }) do
+            if type(details[key]) == "string" and details[key] ~= "" then
+                bits[#bits + 1] = details[key]
+            end
+        end
+        if #bits > 0 then
+            return table.concat(bits, " ")
+        end
+        return nil
+    elseif check == "talents" then
+        if details.unspent ~= nil and type(details.talentSource) == "string" then
+            if details.talentSource == "client" then
+                return "Count from the client API."
+            elseif details.talentSource == "derived" then
+                return "Count derived from level and spent trees."
+            end
+        end
+        return nil
+    end
+    return nil
+end
+
 local function RowModel(result)
     local rows = {}
     local legacy = false
@@ -124,11 +155,16 @@ local function RowModel(result)
     for _, row in ipairs(CHECK_ROWS) do
         local flags = byCheck[row.id] or {}
         if #flags > 0 then
-            rows[#rows + 1] = { label = row.label, state = "flag", reason = tostring(flags[1].text) }
+            rows[#rows + 1] = {
+                label = row.label, state = "flag",
+                reason = tostring(flags[1].text),
+                details = DetailLine(row.id, result.details),
+            }
         else
             rows[#rows + 1] = {
                 label = row.label, state = "pass",
                 reason = PassLine(row.id, result.details),
+                details = DetailLine(row.id, result.details),
             }
         end
     end
@@ -420,18 +456,41 @@ function ns:BuildCheckContent(ui, root)
 end
 
 -- Records content: the Fallen, close calls, Long Life, and the Danger
--- Ledger, with honest empty states. Text refreshes in RenderTabPage.
+-- Ledger, each on its own full-width titled band, with honest empty
+-- states. Text refreshes in RenderTabPage. Every band pins TOPLEFT and
+-- TOPRIGHT through PlaceBelow, so a long compact line wraps inside the
+-- pane instead of collapsing a shared column; band n+1 stacks below
+-- band n by construction.
 function ns:BuildRecordsContent(ui, root)
     local theme = CoreTheme()
     local below = nil
     local title
     title, below = SectionTitle(theme, root, below, "Records")
     ui.recordsTitle = title
-    local recordA, recordB, lifeLine, ledgerA, ledgerB, ledgerC
+    ui.recordBandTitles = {}
+    local function band(bandTitle)
+        local head = MakeText(theme, root, "GameFontNormal", "text")
+        if head ~= nil then
+            if below == nil then
+                pcall(head.SetPoint, head, "TOPLEFT", root, "TOPLEFT", 8, -18)
+            else
+                PlaceBelow(head, below, -10)
+            end
+            SetText(head, bandTitle)
+            below = head
+        end
+        return head
+    end
+    ui.recordBandTitles.fallen = band("The Fallen")
+    local recordA, recordB
     recordA, below = BodyLine(theme, root, below)
+    ui.recordBandTitles.calls = band("Close calls")
     recordB, below = BodyLine(theme, root, below)
     ui.recordWidgets = { recordA, recordB }
+    ui.recordBandTitles.life = band("Long Life")
     ui.lifeWidget, below = BodyLine(theme, root, below)
+    ui.recordBandTitles.ledger = band("Danger Ledger")
+    local ledgerA, ledgerB, ledgerC
     ledgerA, below = BodyLine(theme, root, below)
     ledgerB, below = BodyLine(theme, root, below)
     ledgerC, below = BodyLine(theme, root, below)
@@ -638,6 +697,7 @@ function ns:BuildCheckPage(page)
     if ui == nil or root == nil then
         return nil
     end
+    ui.pageSection = "check"
     self:BuildCheckContent(ui, root)
     return self:FinishSectionPage(page, ui)
 end
@@ -647,6 +707,7 @@ function ns:BuildRecordsPage(page)
     if ui == nil or root == nil then
         return nil
     end
+    ui.pageSection = "records"
     self:BuildRecordsContent(ui, root)
     return self:FinishSectionPage(page, ui)
 end
@@ -656,6 +717,7 @@ function ns:BuildGuidePage(page)
     if ui == nil or root == nil then
         return nil
     end
+    ui.pageSection = "guide"
     self:BuildGuideContent(ui, root)
     return self:FinishSectionPage(page, ui)
 end
@@ -665,6 +727,7 @@ function ns:BuildBuilderPage(page)
     if ui == nil or root == nil then
         return nil
     end
+    ui.pageSection = "builder"
     self:BuildBuilderContent(ui, root, wideW)
     return self:FinishSectionPage(page, ui)
 end
@@ -708,7 +771,10 @@ function ns:BuildTabPage(page)
             pcall(nav.SetWidth, nav, NAV_WIDTH)
             navPanel = nav
         end
-        for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do
+        -- Legacy panels follow the legacy list, not the rail order:
+        -- the guide panel stands alone here even though the Guide
+        -- section is withdrawn from the rail.
+        for _, sectionId in ipairs(ns.HARDCORE_LEGACY_ORDER or ns.HARDCORE_SECTION_ORDER or {}) do
             local okPanel, panel = pcall(CreateFrame, "Frame", nil, ui.pageContent or page)
             if okPanel and panel ~= nil then
                 pcall(panel.SetPoint, panel, "TOPLEFT", ui.pageContent or page, "TOPLEFT", NAV_WIDTH + 8, 0)
@@ -923,15 +989,21 @@ function ns:RefreshRecordWidgets(ui)
     end
 end
 
+-- Step-0 fix (2.3): fill EVERY page that owns a builder output, not
+-- the first HardcoreUI pairs() happens to land on. With one builder
+-- page the behavior is identical; with section hosting the builder
+-- page can no longer starve when another page wins the iteration.
 function ns:RefreshPromptBuilder()
-    local ui = nil
+    local targets = {}
     for page in pairs(self.tabPages or {}) do
         if type(page) == "table" and type(page.HardcoreUI) == "table" then
-            ui = page.HardcoreUI
-            break
+            local ui = page.HardcoreUI
+            if type(ui) == "table" and ui.builderOutput ~= nil then
+                targets[#targets + 1] = ui
+            end
         end
     end
-    if type(ui) ~= "table" or ui.builderOutput == nil then
+    if #targets == 0 then
         return
     end
 
@@ -967,9 +1039,13 @@ function ns:RefreshPromptBuilder()
 
     local typeId = ns._promptType or "keep_going"
     local question = ns._promptQuestion
+    -- The leveling type carries the full Survival Guide now that the
+    -- Guide section is withdrawn; every other type assembles exactly
+    -- as before.
+    local includeGuide = typeId == "level_route"
     local text = nil
     if type(self.AssembleHardcorePrompt) == "function" then
-        local ok, assembled = pcall(self.AssembleHardcorePrompt, typeId, data, checkText, question)
+        local ok, assembled = pcall(self.AssembleHardcorePrompt, typeId, data, checkText, question, includeGuide)
         if ok and type(assembled) == "string" then
             text = assembled
         end
@@ -977,7 +1053,9 @@ function ns:RefreshPromptBuilder()
 
     if text ~= nil then
         ns._lastPrompt = text
-        SetText(ui.builderOutput, text)
+        for _, ui in ipairs(targets) do
+            SetText(ui.builderOutput, text)
+        end
     end
 end
 
@@ -986,6 +1064,11 @@ function ns:RenderTabPage(page)
     if ui == nil then
         return
     end
+
+    -- Size on every render, not just on nav clicks: a section page shown
+    -- straight from the rail (OnShow) never passes through the legacy
+    -- nav, so without this its scroll content keeps the shell default.
+    self:SizeSectionContent(page, ui)
 
     self:RefreshRecordWidgets(ui)
 
@@ -1028,7 +1111,11 @@ function ns:RenderTabPage(page)
             local model = models[index]
             if widget ~= nil and model ~= nil then
                 local prefix = model.state == "flag" and "FLAGGED: " or "Pass: "
-                SetText(widget, model.label .. " - " .. prefix .. tostring(model.reason))
+                local text = model.label .. " - " .. prefix .. tostring(model.reason)
+                if type(model.details) == "string" and model.details ~= "" then
+                    text = text .. " " .. model.details
+                end
+                SetText(widget, text)
             end
         end
     end
@@ -1270,23 +1357,98 @@ function ns:RefreshHardcoreNavOn(ui, page)
     end
 end
 
--- Sizes the scroll content to the selected section, measured live when
--- the client offers geometry. Falls back roomy when it does not.
+-- Resolves a widget's top edge relative to the scroll content through
+-- the TOPLEFT anchor chain PlaceBelow builds. Anchors exist whether the
+-- page is shown or not, so this works on hidden section pages where
+-- GetTop/GetBottom return nil - the Step-0 root cause of the 1400px
+-- fallback persisting into a page of infinite white.
+local function ChainTop(widget, root, seen)
+    if widget == nil then
+        return nil
+    end
+    if widget == root then
+        return 0
+    end
+    if type(widget.GetPoint) ~= "function" then
+        return nil
+    end
+    seen = seen or {}
+    if seen[widget] then
+        return nil
+    end
+    seen[widget] = true
+    local ok, point, rel, relPoint, x, y = pcall(widget.GetPoint, widget, 1)
+    if not ok or (point ~= "TOPLEFT" and point ~= "BOTTOMLEFT") then
+        return nil
+    end
+    if type(rel) ~= "table" then
+        if type(widget.GetParent) ~= "function" then
+            return nil
+        end
+        local okP, p = pcall(widget.GetParent, widget)
+        if not okP or type(p) ~= "table" then
+            return nil
+        end
+        rel, relPoint = p, point
+    end
+    local base
+    if rel == root then
+        if relPoint == "TOPLEFT" or relPoint == "TOPRIGHT" then
+            base = 0
+        else
+            return nil
+        end
+    else
+        base = ChainTop(rel, root, seen)
+        if base == nil then
+            return nil
+        end
+        if relPoint == "BOTTOMLEFT" or relPoint == "BOTTOMRIGHT" then
+            local h = nil
+            if type(rel.GetHeight) == "function" then
+                local okH, hv = pcall(rel.GetHeight, rel)
+                if okH and tonumber(hv) ~= nil then
+                    h = tonumber(hv)
+                end
+            end
+            if h == nil then
+                return nil
+            end
+            base = base + h
+        elseif relPoint ~= "TOPLEFT" and relPoint ~= "TOPRIGHT" then
+            return nil
+        end
+    end
+    return base - (tonumber(y) or 0)
+end
+
+-- Sizes the scroll content to the selected section's real rendered
+-- height, per page, measured from the anchor chain. No shared
+-- constant: hidden pages measure the same as shown ones, and the
+-- 1400px fallback is gone (400 remains as the floor for degenerate
+-- sections, matching the old minimum).
 function ns:SizeSectionContent(page, ui)
     if type(page) ~= "table" or type(ui) ~= "table" then
         return
     end
-    local selected = ns._hardcoreSection or "check"
+    -- A single-section page sizes to its own section: the global rail
+    -- selection belongs to the legacy stacked page (pageSection nil).
+    -- Without this, viewing the builder page while "check" is selected
+    -- measures a missing bottom and collapses the scroll to the floor.
+    local selected = ui.pageSection or ns._hardcoreSection or "check"
     local bottom = ui.sectionBottom and ui.sectionBottom[selected] or nil
-    local contentH = 1400
-    if type(page.GetTop) == "function"
-        and type(bottom) == "table"
-        and type(bottom.GetBottom) == "function"
-    then
-        local okT, top = pcall(page.GetTop, page)
-        local okB, bot = pcall(bottom.GetBottom, bottom)
-        if okT and okB and tonumber(top) ~= nil and tonumber(bot) ~= nil then
-            contentH = math.max(tonumber(top) - tonumber(bot) + 24, 400)
+    local contentH = 400
+    if type(bottom) == "table" and ui.pageContent ~= nil then
+        local top = ChainTop(bottom, ui.pageContent, {})
+        local h = nil
+        if type(bottom.GetHeight) == "function" then
+            local okH, hv = pcall(bottom.GetHeight, bottom)
+            if okH and tonumber(hv) ~= nil then
+                h = tonumber(hv)
+            end
+        end
+        if top ~= nil and h ~= nil then
+            contentH = math.max(400, top + h + 24)
         end
     end
     if ui.pageContent ~= nil then
