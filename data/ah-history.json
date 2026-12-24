@@ -3,9 +3,9 @@
  "metric": "Average price from the Top sellers in Americas table (items with 20+ units sold)",
  "range": {
   "start": "2026-11-15",
-  "end": "2026-12-20"
+  "end": "2026-12-23"
  },
- "updated": "2026-12-21",
+ "updated": "2026-12-24",
  "items": {
   "Black Lotus": [
    {
@@ -224,6 +224,27 @@
     "units_sold": 10490,
     "gold_traded": 789637800,
     "source": "americas"
+   },
+   {
+    "date": "2026-12-21",
+    "avg_price_copper": 77057,
+    "units_sold": 9350,
+    "gold_traded": 720484800,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-22",
+    "avg_price_copper": 78977,
+    "units_sold": 9346,
+    "gold_traded": 738126200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-23",
+    "avg_price_copper": 72760,
+    "units_sold": 9037,
+    "gold_traded": 657536900,
+    "source": "americas"
    }
   ],
   "Flask of the Titans": [
@@ -423,6 +444,27 @@
     "avg_price_copper": 176600,
     "units_sold": 3269,
     "gold_traded": 577370400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-21",
+    "avg_price_copper": 186900,
+    "units_sold": 2761,
+    "gold_traded": 516233100,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-22",
+    "avg_price_copper": 183000,
+    "units_sold": 2497,
+    "gold_traded": 457060700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-23",
+    "avg_price_copper": 175400,
+    "units_sold": 2574,
+    "gold_traded": 451558100,
     "source": "americas"
    }
   ],
@@ -758,6 +800,27 @@
     "units_sold": 5495,
     "gold_traded": 1359588400,
     "source": "americas"
+   },
+   {
+    "date": "2026-12-21",
+    "avg_price_copper": 244700,
+    "units_sold": 4744,
+    "gold_traded": 1161115300,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-22",
+    "avg_price_copper": 246200,
+    "units_sold": 5027,
+    "gold_traded": 1237842700,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-23",
+    "avg_price_copper": 240700,
+    "units_sold": 5944,
+    "gold_traded": 1431221200,
+    "source": "americas"
    }
   ],
   "Dreamfoil": [
@@ -893,6 +956,27 @@
     "units_sold": 189628,
     "gold_traded": 711368000,
     "source": "americas"
+   },
+   {
+    "date": "2026-12-21",
+    "avg_price_copper": 4004,
+    "units_sold": 174181,
+    "gold_traded": 697572000,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-22",
+    "avg_price_copper": 3940,
+    "units_sold": 185566,
+    "gold_traded": 731134200,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-23",
+    "avg_price_copper": 3989,
+    "units_sold": 162819,
+    "gold_traded": 649526100,
+    "source": "americas"
    }
   ],
   "Icecap": [],
@@ -937,6 +1021,13 @@
     "avg_price_copper": 7169,
     "units_sold": 67469,
     "gold_traded": 483692400,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-21",
+    "avg_price_copper": 3775,
+    "units_sold": 95936,
+    "gold_traded": 362188100,
     "source": "americas"
    }
   ],
@@ -1171,6 +1262,27 @@
     "avg_price_copper": 421400,
     "units_sold": 3110,
     "gold_traded": 1310639600,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-21",
+    "avg_price_copper": 415100,
+    "units_sold": 2742,
+    "gold_traded": 1138358900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-22",
+    "avg_price_copper": 407700,
+    "units_sold": 2755,
+    "gold_traded": 1123367900,
+    "source": "americas"
+   },
+   {
+    "date": "2026-12-23",
+    "avg_price_copper": 398300,
+    "units_sold": 3569,
+    "gold_traded": 1421758900,
     "source": "americas"
    }
   ]
