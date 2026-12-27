@@ -301,7 +301,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.3.1",
+        "Dossier Hardcore 2.3.2",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -675,6 +675,14 @@ local fakeTheme = {
         b.Click = function(self)
             self._handler()
         end
+        -- 2.3.2 (H4): record Core's selected-state drive so the
+        -- suite can prove the page marks the active type (which is
+        -- what re-tints the icon chip readable in the client).
+        b.selected = false
+        b.SetSelected = function(self, v)
+            self._selected = (v == true)
+            self.selected = (v == true)
+        end
         createdButtons[#createdButtons + 1] = b
         return b
     end,
@@ -842,9 +850,10 @@ say(string.find(tostring(ui.rows.gear._text), "1.0", 1, true) ~= nil,
     "legacy save asks for a fresh run instead of guessing rows")
 
 -- 16. Run + Export buttons use the real paths. The 2.0 prompt builder
--- adds five type buttons, Update prompt, and Copy prompt after them.
+-- adds five type buttons and Copy prompt after them (2.3.2: no Update
+-- prompt - typing re-assembles live, like Core's builder).
 -- 2.1 appends the section nav (two group headers, four section rows).
-say(#createdButtons == 14, "tab wires Run check and Export the answer")
+say(#createdButtons == 13, "tab wires Run check and Export the answer")
 
 -- 16b. The 1.1.1 button fix: fixed-size buttons take TOPLEFT only, so
 -- they keep their CreateButton widths (140 / 160) instead of stretching
@@ -872,12 +881,12 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.3.1", 1, true) ~= nil,
-    "export window titles the 2.3.1 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.3.2", 1, true) ~= nil,
+    "export window titles the 2.3.2 version")
 
 -- 16c. (2.3.1) The Core-mirrored prompt builder: five full-width
 -- type tabs with stock icons in order over a bare wheel scroll, a
--- search box, the question box, and Update/Copy beside the output.
+-- search box, the question box, and Copy beside the output.
 do
     local expected = { "Should I keep going?", "Safest way to level from here", "Gear for survival", "What nearly killed me", "Plan my next session" }
     local labelsOk, pinsOk, iconsOk = true, true, true
@@ -904,13 +913,16 @@ do
     say(labelsOk, "prompt builder lists all five types in order")
     say(pinsOk, "type tabs span the full list width")
     say(iconsOk, "type tabs carry five distinct stock icons")
-    local updateButton = createdButtons[8]
-    say(updateButton ~= nil and updateButton._label == "Update prompt", "builder has an Update prompt button")
-    say(updateButton ~= nil and updateButton._width == 160, "Update prompt keeps its 160 width")
-    say(updateButton ~= nil and #(updateButton._points or {}) == 1
-        and updateButton._points[1] == "TOPLEFT",
-        "Update prompt pins TOPLEFT only")
-    local copyButton = createdButtons[9]
+    -- 2.3.2 (H3): the Update prompt button is gone; Copy prompt
+    -- moves up to slot 8 and no created button carries that label.
+    local noUpdate = true
+    for _, b in ipairs(createdButtons) do
+        if type(b) == "table" and b._label == "Update prompt" then
+            noUpdate = false
+        end
+    end
+    say(noUpdate, "no Update prompt button exists anywhere")
+    local copyButton = createdButtons[8]
     say(copyButton ~= nil and copyButton._label == "Copy prompt", "builder has a Copy prompt button")
     say(copyButton ~= nil and copyButton._width == 160, "Copy prompt keeps its 160 width")
     say(copyButton ~= nil and #(copyButton._points or {}) == 1
@@ -989,10 +1001,19 @@ say(string.find(tostring(ui.builderOutput._text), "is STV safe at 32?", 1, true)
     "typed question joins the prompt verbatim")
 say(string.find(tostring(ui.builderOutput._text), "Redridge Mountains", 1, true) ~= nil,
     "level route inlines the real zone")
+-- 2.3.2 (H3): typing re-assembles live with no Update control. Drive
+-- the real OnTextChanged path: set the entry text, fire the script
+-- the client fires per keystroke, and the output must carry it.
+ui.builderEntry._text = "is Loch Modan safe at 14?"
+local entryScript = ui.builderEntry ~= nil and type(ui.builderEntry.GetScript) == "function"
+    and ui.builderEntry:GetScript("OnTextChanged") or nil
+say(type(entryScript) == "function", "question box wires a live re-assembly script")
+if type(entryScript) == "function" then
+    entryScript(ui.builderEntry)
+end
+say(string.find(tostring(ui.builderOutput._text), "is Loch Modan safe at 14?", 1, true) ~= nil,
+    "typing re-assembles the prompt without any Update control")
 createdButtons[8]:Click()
-say(string.find(tostring(ui.builderOutput._text), "is STV safe at 32?", 1, true) ~= nil,
-    "Update prompt rebuilds from the entry box")
-createdButtons[9]:Click()
 
 -- 16d. (2.1) Full-page guide: page-level scroll, no fixed-height
 -- guide slot, every raw line rendered, and no watermark under text.
@@ -2198,6 +2219,229 @@ do
     end
     say(wideOk, "records entries flow wide off the full chain")
 end
+end
+
+-- 24. (2.3.2) H1: every Survival Check row shares one left edge,
+-- aligned with the verdict banner's left edge. The shared renderer
+-- serves both pages, so one fresh page proves it for both.
+do
+    local hp = stubWidget()
+    hp._h = 496
+    registeredSpec.buildPage(hp)
+    local hui = hp.HardcoreUI
+    DossierHardcoreDBChar.lastResult = NS.Evaluate(baseInputs())
+    NS:RenderTabPage(hp)
+    local order = { "gear", "zone", "consumables", "talents",
+        "durability", "bags", "hearth", "ranged" }
+    -- Absolute left edge: walk the TOPLEFT chain back to the page.
+    local function absLeft(widget, root, seen)
+        if widget == nil then
+            return nil
+        end
+        if widget == root then
+            return 0
+        end
+        if type(widget.GetPoint) ~= "function" then
+            return nil
+        end
+        local ok, point, relativeTo, relativePoint, x =
+            pcall(widget.GetPoint, widget, 1)
+        if not ok or point ~= "TOPLEFT" then
+            return nil
+        end
+        if type(relativeTo) ~= "table" then
+            return nil
+        end
+        local rp = relativePoint
+        local extra = 0
+        if rp == "TOPRIGHT" or rp == "BOTTOMRIGHT" then
+            -- Anchored off the relative's right edge (the question
+            -- hangs off the emblem this way): add its width.
+            if type(relativeTo.GetWidth) ~= "function" then
+                return nil
+            end
+            local okW, w = pcall(relativeTo.GetWidth, relativeTo)
+            if not okW or tonumber(w) == nil then
+                return nil
+            end
+            extra = tonumber(w)
+        elseif rp ~= "TOPLEFT" and rp ~= "BOTTOMLEFT" then
+            return nil
+        end
+        seen = seen or {}
+        if seen[widget] then
+            return nil
+        end
+        seen[widget] = true
+        local base = absLeft(relativeTo, root, seen)
+        if base == nil then
+            return nil
+        end
+        return base + extra + (tonumber(x) or 0)
+    end
+    local edges = {}
+    local edgesOk = true
+    for _, id in ipairs(order) do
+        local widget = type(hui.rows) == "table" and hui.rows[id] or nil
+        local edge = type(widget) == "table" and absLeft(widget, hp, {}) or nil
+        edges[id] = edge
+        if edge == nil then
+            edgesOk = false
+        end
+    end
+    say(edgesOk, "every check row resolves a left edge off the page")
+    local first = edges["gear"]
+    local aligned = edgesOk and first ~= nil
+    for _, id in ipairs(order) do
+        if aligned and math.abs((edges[id] or -1) - first) > 1 then
+            aligned = false
+        end
+    end
+    say(aligned, "every check row shares the first row's left edge (within 1px)")
+    -- Construction: the first row indents 16 past the verdict while
+    -- the banner reaches 4 left of it, so the 16px icon starts at
+    -- the banner's left edge; later rows chain straight down (x 0).
+    local rowAnchor = hui.rows ~= nil and hui.rows.gear ~= nil
+        and hui.rows.gear._anchors ~= nil and hui.rows.gear._anchors[1] or nil
+    local bannerAnchor = hui.verdictBanner ~= nil
+        and hui.verdictBanner._anchors ~= nil and hui.verdictBanner._anchors[1] or nil
+    say(type(rowAnchor) == "table" and rowAnchor.x == 16
+        and type(bannerAnchor) == "table" and bannerAnchor.x == -4,
+        "first row sits 16 past the verdict, banner 4 before it")
+    local chainOk = true
+    for i = 2, #order do
+        local widget = hui.rows[order[i]]
+        local anchor = type(widget) == "table" and type(widget._anchors) == "table"
+            and widget._anchors[1] or nil
+        if type(anchor) ~= "table" or anchor.x ~= 0
+            or anchor.relativeTo ~= hui.rows[order[i - 1]]
+        then
+            chainOk = false
+        end
+    end
+    say(chainOk, "later rows chain straight down with no indent")
+end
+
+-- 25. (2.3.2) H2: unreadable is never a Pass. A fixture with the
+-- ranged route unreadable renders its honest state, keeps the
+-- verdict, and a stocked hunter still passes.
+do
+    local hp = stubWidget()
+    hp._h = 496
+    registeredSpec.buildPage(hp)
+    local hui = hp.HardcoreUI
+    DossierHardcoreDBChar.lastResult = NS.Evaluate(baseInputs())
+    NS:RenderTabPage(hp)
+    local rangedText = tostring(hui.rows.ranged._text)
+    say(string.find(rangedText, "Not checked:", 1, true) ~= nil
+        and string.find(rangedText, "Ranged slot unreadable.", 1, true) ~= nil,
+        "unreadable ranged renders Not checked with its reason")
+    say(string.find(rangedText, "Pass:", 1, true) == nil,
+        "unreadable ranged carries no Pass text")
+    say(DossierHardcoreDBChar.lastResult.verdict == "READY",
+        "unreadable rows never move the verdict")
+    -- Zone with no verdict and banked-but-unreadable talents agree.
+    local zoneless = baseInputs({ zone = "" })
+    local zoneResult = NS.Evaluate(zoneless)
+    DossierHardcoreDBChar.lastResult = zoneResult
+    NS:RenderTabPage(hp)
+    local zoneText = tostring(hui.rows.zone._text)
+    say(zoneResult.verdict == "READY"
+        and string.find(zoneText, "Not checked:", 1, true) ~= nil,
+        "zone with no verdict renders Not checked, never a flag")
+    local talentless = baseInputs()
+    talentless.unspent = nil
+    local talentResult = NS.Evaluate(talentless)
+    DossierHardcoreDBChar.lastResult = talentResult
+    NS:RenderTabPage(hp)
+    local talentText = tostring(hui.rows.talents._text)
+    say(string.find(talentText, "Not checked:", 1, true) ~= nil
+        and string.find(talentText, "Pass:", 1, true) == nil,
+        "unreadable talents render Not checked, never Pass")
+    local gearless = baseInputs({ gearSlots = {} })
+    local gearResult = NS.Evaluate(gearless)
+    DossierHardcoreDBChar.lastResult = gearResult
+    NS:RenderTabPage(hp)
+    say(string.find(tostring(hui.rows.durability._text), "Not checked:", 1, true) ~= nil,
+        "durability with no gear list renders Not checked")
+    -- The stocked hunter still passes everywhere: the honest state
+    -- fires only when a route is unreadable.
+    local stocked = baseInputs({ hasRanged = true, freeBagSlots = 6,
+        hearthstoneCooldownSec = 0 })
+    DossierHardcoreDBChar.lastResult = NS.Evaluate(stocked)
+    NS:RenderTabPage(hp)
+    local allText = ""
+    for _, id in ipairs({ "gear", "zone", "consumables", "talents",
+        "durability", "bags", "hearth", "ranged" }) do
+        allText = allText .. tostring(hui.rows[id]._text) .. "\n"
+    end
+    say(string.find(allText, "Not checked:", 1, true) == nil
+        and string.find(allText, "Pass:", 1, true) ~= nil,
+        "readable routes still pass with no Not checked")
+end
+
+-- 26. (2.3.2) H4: the page marks the active builder type selected,
+-- which is what re-tints the icon chip readable in the client. The
+-- §16c icon-string lines are guards (they pass on both trees); the
+-- selection drive below is the proof.
+do
+    local selectedOk = true
+    for _, typeId in ipairs(NS.PROMPT_TYPE_ORDER or {}) do
+        local button = ui.typeButtons[typeId]
+        if type(button) == "table" and type(button.Click) == "function" then
+            button:Click()
+        end
+        for _, otherId in ipairs(NS.PROMPT_TYPE_ORDER or {}) do
+            local other = ui.typeButtons[otherId]
+            local marked = type(other) == "table" and other.selected == true
+            if (otherId == typeId) ~= marked then
+                selectedOk = false
+            end
+        end
+    end
+    say(selectedOk, "clicking a type marks it selected and clears the rest")
+    say(ui.typeButtons ~= nil and ui.typeButtons.keep_going ~= nil
+        and ui.typeButtons.keep_going._icon ~= nil
+        and ui.typeButtons.level_route._icon ~= ui.typeButtons.keep_going._icon,
+        "type icons stay distinct stock strings (guard: passes on both trees)")
+end
+
+-- 27. (2.3.2) The client selftest carries the same proofs, one line
+-- each: every 2.3.2 selftest line must read ok here, none may on the
+-- pre-fix code (where the lines are absent or fail).
+do
+    local selfLines = NS.RunSelftest()
+    local wanted = {
+        "check rows share one left edge",
+        "check rows align with the banner's left edge",
+        "unreadable ranged models Not checked",
+        "unreadable bags model Not checked",
+        "unreadable hearth models Not checked",
+        "zone with no verdict models Not checked",
+        "unreadable talents model Not checked",
+        "durability with no gear list models Not checked",
+        "readable routes still model passes",
+        "question box wires a live re-assembly script",
+        "typing re-assembles the prompt without any Update control",
+        "intent block drops the Update row",
+        "clicking a type marks exactly one type selected",
+    }
+    local missingOk = true
+    for _, needle in ipairs(wanted) do
+        local found = nil
+        for _, line in ipairs(type(selfLines) == "table" and selfLines or {}) do
+            if string.find(line, needle, 1, true) ~= nil then
+                found = line
+                break
+            end
+        end
+        say(found ~= nil and string.sub(tostring(found), 1, 2) == "ok",
+            "selftest 2.3.2: " .. needle)
+        if found == nil then
+            missingOk = false
+        end
+    end
+    say(missingOk, "client selftest quotes every 2.3.2 proof line")
 end
 
 print("passed: " .. tostring(passed))

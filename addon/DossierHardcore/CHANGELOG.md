@@ -1,5 +1,13 @@
 # Dossier Hardcore Changelog
 
+## 2.3.2
+
+- Survival Check rows share one left edge: the first row indents 16px past the verdict so its icon starts at the verdict banner's left edge, and every later row chains straight down instead of staircasing 24px per row. The shared renderer serves the rail-section and legacy pages alike, so both get the fix.
+- Unreadable is not a pass: any check whose data route returned unreadable now renders "Not checked: <reason>" in the neutral color with no Pass wording - zone with no verdict, unspent points unreadable, durability with no gear list, bag space unreadable, hearthstone unreadable, ranged with no verdict. Unreadable never flags, never vetoes, never moves the verdict; the frozen export is byte-identical apart from the version line.
+- Prompt Builder drops the Update prompt button and fills live like Core's builder: selecting a type assembles its prompt immediately, and typing in the question box re-assembles on every keystroke. Copy prompt is unchanged (focus output, select all). Types, Guide fold-in, and prompt content are unchanged.
+- Builder type rows drive Core's selected state, so their stock icons render readable: the five icon strings were always valid (the same pool Core 5.1.2 renders), but the chips kept Core's near-black header tint because SetSelected was never called; the active type is now marked selected like Core's builder.
+- Nothing else changes: recording behavior (The Fallen, Close Calls, Long Life, Danger Ledger), the Guardian, the 2.1.2 event-error fixes, the 2.3.0 scroll fixes, and the frozen 1.x export block (byte-identical apart from the version line). No new SavedVariables. Core is untouched.
+
 ## 2.3.1
 
 - Records bands span the pane: the first title pins both top corners, so no band can inherit a text-sized width again, and each header bar (title plus live count) carries its entries one per line. Leftover narrowing found in testing (bodies chained from the inset titles) now chains from the full-width bars.

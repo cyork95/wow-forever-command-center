@@ -451,6 +451,12 @@ end
 
 local function CheckDurability(inputs, flags, order, details)
     local lowestPct, lowestSlot, broken = nil, nil, {}
+    -- 2.3.2 (H2): no gear list means nothing was read - the row must
+    -- not pass. The note rides the details (the frozen export never
+    -- prints it); the renderer turns it into its own honest state.
+    if type(inputs.gearSlots) ~= "table" or #inputs.gearSlots == 0 then
+        details.durabilityNote = "gear unreadable - no durability verdict."
+    end
 
     for _, slot in ipairs(inputs.gearSlots or {}) do
         local item = slot.item

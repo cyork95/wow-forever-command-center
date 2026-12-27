@@ -145,6 +145,48 @@ local function DetailLine(check, details)
     return nil
 end
 
+-- 2.3.2 (H2): the honest note for a check whose data route returned
+-- unreadable, or nil when the check genuinely passed. Only the routes
+-- that can come back unreadable are named: zone (no zone text, or no
+-- range for it), talents (no unspent count), durability (no gear list
+-- to read), bags (no bag sections), hearth (neither carried state
+-- nor cooldown read), ranged (no ranged verdict for this hunter, or
+-- no ranged verdict at all for other classes). Gear and consumables
+-- always evaluate from counted data, so they never return unreadable.
+local function UnreadableReason(check, details)
+    details = details or {}
+    if check == "zone" then
+        -- Both no-verdict notes end with "verdict." ("no zone
+        -- verdict.", "no verdict."); genuine notes end with "pass."
+        -- or "range.", so the suffix tells them apart exactly.
+        local note = details.zoneNote
+        if type(note) == "string" and string.sub(note, -8) == "verdict." then
+            return note
+        end
+    elseif check == "talents" then
+        if details.unspent == nil then
+            return tostring(details.talentNote or "Unspent points unreadable.")
+        end
+    elseif check == "durability" then
+        if type(details.durabilityNote) == "string" then
+            return details.durabilityNote
+        end
+    elseif check == "bags" then
+        if details.freeBagSlots == nil then
+            return "Bag space unreadable."
+        end
+    elseif check == "hearth" then
+        if details.hearthstoneNote == nil and details.hearthstoneCooldownSec == nil then
+            return "Hearthstone unreadable - no hearth verdict."
+        end
+    elseif check == "ranged" then
+        if details.hasRanged ~= true then
+            return tostring(details.rangedNote or "Ranged slot unreadable.")
+        end
+    end
+    return nil
+end
+
 local function RowModel(result)
     local rows = {}
     local legacy = false
@@ -199,11 +241,23 @@ local function RowModel(result)
                 details = DetailLine(row.id, result.details),
             }
         else
-            rows[#rows + 1] = {
-                label = row.label, state = "pass",
-                reason = PassLine(row.id, result.details),
-                details = DetailLine(row.id, result.details),
-            }
+            -- 2.3.2 (H2): unreadable is its own state, never a pass.
+            -- It carries no flag and no warning, so the verdict line
+            -- ignores it exactly like a pass; only the row is honest.
+            local unreadable = UnreadableReason(row.id, result.details)
+            if unreadable ~= nil then
+                rows[#rows + 1] = {
+                    label = row.label, state = "unknown",
+                    reason = unreadable,
+                    details = nil,
+                }
+            else
+                rows[#rows + 1] = {
+                    label = row.label, state = "pass",
+                    reason = PassLine(row.id, result.details),
+                    details = DetailLine(row.id, result.details),
+                }
+            end
         end
     end
 
@@ -413,7 +467,7 @@ function ns:BuildSectionShell(page)
     return ui, root, panelW, wideW
 end
 
--- Survival Check content: emblem, question, verdict, the five check
+-- Survival Check content: emblem, question, verdict, the eight check
 -- rows, and the Run check / Export the answer buttons. Shared by the
 -- legacy stacked page (root = check panel) and the 2.2 Check page
 -- (root = page content).
@@ -471,7 +525,13 @@ function ns:BuildCheckContent(ui, root)
     -- row never shows a missing-texture box.
     ui.rowIcons = {}
     ui.rowIconOk = {}
-    for _, row in ipairs(CHECK_ROWS) do
+    -- 2.3.2 (H1): one left edge for every row. The verdict text sits 8px
+    -- off the pane and the banner extends 4px left of it, so the first
+    -- row indents 16px past the verdict: its 16px icon then starts at
+    -- the banner's left edge (8 + 16 - 16 - 4 = 4). Later rows chain
+    -- straight down (x 0), so every icon, name, and evidence line
+    -- shares that edge instead of staircasing 24px per row.
+    for index, row in ipairs(CHECK_ROWS) do
         local line = MakeText(theme, root, "GameFontHighlightSmall", "muted")
         if line ~= nil then
             PlaceBelow(line, anchor, -6)
@@ -489,7 +549,8 @@ function ns:BuildCheckContent(ui, root)
             ui.rowIconOk[row.id] = iconOk
             if iconOk then
                 pcall(line.ClearAllPoints, line)
-                pcall(line.SetPoint, line, "TOPLEFT", anchor, "BOTTOMLEFT", 24, -6)
+                pcall(line.SetPoint, line, "TOPLEFT", anchor, "BOTTOMLEFT",
+                    (index == 1) and 16 or 0, -6)
                 pcall(line.SetPoint, line, "TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -6)
             else
                 ui.rowChipPrefix = ui.rowChipPrefix or {}
@@ -698,8 +759,11 @@ local HC_BUILDER_COLUMN_GAP = 6
 local HC_BUILDER_INTENT_LABEL_H = 22
 local HC_BUILDER_INTENT_BOX_H = 96
 local HC_BUILDER_INTENT_HELP_H = 30
-local HC_BUILDER_BUTTON_H = 22
 local HC_BUILDER_COPY_H = 28
+
+-- Forward declaration: defined beside BuilderSelectType below, called
+-- during the builder build above.
+local MarkBuilderSelection
 
 -- Pure geometry of the builder page for a pane of the given size, in
 -- Core LayoutMetrics shape: the selftest compares these numbers
@@ -712,10 +776,11 @@ function ns.BuilderLayoutMetrics(width)
         typeCount = 5
     end
     local typeListH = typeCount * HC_BUILDER_TYPE_ROW_HEIGHT
+    -- 2.3.2 (H3): the Update row is gone, so the intent block no
+    -- longer reserves its height.
     local intentBlockH = HC_BUILDER_INTENT_LABEL_H + HC_BUILDER_COLUMN_GAP
         + HC_BUILDER_INTENT_BOX_H + HC_BUILDER_COLUMN_GAP
         + HC_BUILDER_INTENT_HELP_H + HC_BUILDER_COLUMN_GAP
-        + HC_BUILDER_BUTTON_H + HC_BUILDER_COLUMN_GAP
         + HC_BUILDER_COPY_H + HC_BUILDER_COLUMN_GAP
         + HC_BUILDER_INTENT_HELP_H
     return {
@@ -738,9 +803,9 @@ end
 -- search box over a scrollable type list (bare ScrollFrame, wheel
 -- scroll, no slider), the question box below it, and the output box
 -- filling the right side from under the title to the page bottom.
--- Update rebuilds from the question box; Copy focuses the output and
--- selects it all, exactly like Core's Copy. The five Hardcore types
--- and the Guide reference-block injection do not change.
+-- Typing rebuilds from the question box live; Copy focuses the output
+-- and selects it all, exactly like Core's Copy. The five Hardcore
+-- types and the Guide reference-block injection do not change.
 function ns:BuildBuilderContent(ui, root, wideW)
     local theme = CoreTheme()
     local below = nil
@@ -888,6 +953,7 @@ function ns:BuildBuilderContent(ui, root, wideW)
     end
     ui.layoutBuilderTypes = layoutTypeList
     layoutTypeList(nil)
+    MarkBuilderSelection(ui, ns._promptType or "keep_going")
 
     if ui.builderSearch ~= nil and type(ui.builderSearch.SetScript) == "function" then
         pcall(ui.builderSearch.SetScript, ui.builderSearch, "OnTextChanged", function(box)
@@ -904,8 +970,9 @@ function ns:BuildBuilderContent(ui, root, wideW)
     below = ui.builderTypeContent or ui.builderTypeList or below
 
     -- Question block under the list: label, multi-line box, helper,
-    -- Update, Copy, copy help - Core's proportions, top-chained so the
-    -- page measurement can walk it.
+    -- Copy, copy help - Core's proportions, top-chained so the page
+    -- measurement can walk it. 2.3.2 (H3): no Update button (Core has
+    -- none); typing re-assembles the prompt live like Core's builder.
     local function questionLine(template, color, text, gapBefore)
         local line = MakeText(theme, root, template or "GameFontHighlightSmall", color or "muted")
         if line ~= nil then
@@ -930,19 +997,27 @@ function ns:BuildBuilderContent(ui, root, wideW)
             if ns._promptQuestion ~= nil and type(entry.SetText) == "function" then
                 pcall(entry.SetText, entry, tostring(ns._promptQuestion))
             end
+            -- 2.3.2 (H3): typing re-assembles live, like Core's intent
+            -- box. The entry text is stashed first so every builder
+            -- instance (legacy and section pages) assembles the same.
+            if type(entry.SetScript) == "function" then
+                pcall(entry.SetScript, entry, "OnTextChanged", function(box)
+                    local text = nil
+                    if type(box.GetText) == "function" then
+                        local okGet, value = pcall(box.GetText, box)
+                        if okGet and type(value) == "string" then
+                            text = value
+                        end
+                    end
+                    ns._promptQuestion = text
+                    self:RefreshPromptBuilder()
+                end)
+            end
         end
     end
     questionLine(nil, nil, "Type here and it joins the prompt on the right as you type.")
 
     if theme ~= nil and type(theme.CreateButton) == "function" then
-        local ok, update = pcall(theme.CreateButton, root, "Update prompt", 160,
-            HC_BUILDER_BUTTON_H, nil, function()
-                self:BuilderSelectType(ui, ns._promptType or "keep_going")
-            end)
-        if ok and update ~= nil then
-            PlaceBelow(update, below, -HC_BUILDER_COLUMN_GAP)
-            below = update
-        end
         local okCopy, copy = pcall(theme.CreateButton, root, "Copy prompt", 160,
             HC_BUILDER_COPY_H, "default", function()
                 self:BuilderCopyOutput(ui)
@@ -1022,6 +1097,24 @@ function ns:BuildBuilderContent(ui, root, wideW)
     ui.sectionBottom.builder = below
 end
 
+-- 2.3.2 (H4): drive the type buttons' selected state the way
+-- Core's builder does. Core's CreateTab tints the icon chip near-black
+-- ("header") until SetSelected re-tints it ("text" when selected,
+-- "muted" when not), so a button that is never selected keeps its
+-- stock icon unreadably dark. Marking the active type - and clearing
+-- the rest - is what makes the icons readable, and it highlights the
+-- current type exactly like Core.
+MarkBuilderSelection = function(ui, typeId)
+    if type(ui) ~= "table" or type(ui.typeButtons) ~= "table" then
+        return
+    end
+    for id, button in pairs(ui.typeButtons) do
+        if type(button) == "table" and type(button.SetSelected) == "function" then
+            pcall(button.SetSelected, button, id == typeId)
+        end
+    end
+end
+
 -- One type click: stash the question box, select, rebuild. Shared by
 -- every builder instance so the legacy and section pages fill alike.
 function ns:BuilderSelectType(ui, typeId)
@@ -1034,6 +1127,7 @@ function ns:BuilderSelectType(ui, typeId)
         end
     end
     ns._promptType = typeId
+    MarkBuilderSelection(ui, typeId)
     self:RefreshPromptBuilder()
 end
 
@@ -1485,7 +1579,9 @@ function ns:RefreshPromptBuilder()
 end
 
 -- Row verdict color: crimson for vetoes, amber for warnings, the
--- theme default for passes. Neutral means uncolored, exactly as before.
+-- theme default for passes. Neutral means uncolored, exactly as
+-- before; 2.3.2 not-checked rows keep it too (neutral text, no
+-- Pass wording; the per-check identifier texture is unchanged).
 local function PaintRowColor(widget, state)
     if widget == nil or type(widget.SetTextColor) ~= "function" then
         return
@@ -1590,6 +1686,8 @@ function ns:RenderTabPage(page)
                     prefix = "FLAGGED: "
                 elseif model.state == "warn" then
                     prefix = "Warning: "
+                elseif model.state == "unknown" then
+                    prefix = "Not checked: "
                 end
                 local text = model.label .. " - " .. prefix .. tostring(model.reason)
                 if type(model.details) == "string" and model.details ~= "" then

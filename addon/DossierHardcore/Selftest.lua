@@ -733,6 +733,45 @@ function ns.RunSelftest()
                         checkWidget(ui, page, "check row " .. tostring(row.id) .. where,
                             widget, { tostring(row.label) })
                     end
+                    -- H1 (2.3.2): every check row shares one left edge,
+                    -- at the verdict banner's left edge. The staircase
+                    -- chain fails both lines here and in the client.
+                    do
+                        local edges, edgesOk = {}, true
+                        for _, row in ipairs(checkRows) do
+                            local widget = type(ui.rows) == "table"
+                                and ui.rows[row.id] or nil
+                            local edge = type(widget) == "table"
+                                and leftOffset(widget, page, {}) or nil
+                            edges[row.id] = edge
+                            if edge == nil then
+                                edgesOk = false
+                            end
+                        end
+                        if not edgesOk then
+                            lines[#lines + 1] = "check row left edges skipped"
+                                .. " - unmeasurable here (client proves it)"
+                        else
+                            local first = edges[checkRows[1].id]
+                            local aligned = true
+                            for _, row in ipairs(checkRows) do
+                                if math.abs((edges[row.id] or -1) - first) > 1 then
+                                    aligned = false
+                                end
+                            end
+                            say(aligned, "check rows share one left edge" .. where)
+                            -- The row text sits 16px past the verdict
+                            -- while its 16px icon hangs 4px further
+                            -- left, so the icon's left edge lands 20px
+                            -- left of the text: exactly the banner's
+                            -- own 4px reach past the verdict.
+                            local bannerEdge = type(ui.verdictBanner) == "table"
+                                and leftOffset(ui.verdictBanner, page, {}) or nil
+                            say(bannerEdge ~= nil
+                                and math.abs((first - 20) - bannerEdge) < 1,
+                                "check rows align with the banner's left edge" .. where)
+                        end
+                    end
                 elseif sectionId == "records" then
                     -- One entry per line: the band titles carry the
                     -- name plus the live count, the body lines carry
@@ -1263,7 +1302,7 @@ function ns.RunSelftest()
     -- fold, and the two-page builder fill. Pure-data lines run
     -- everywhere; widget lines skip honestly with no page built.
     do
-        say(ns.VERSION == "2.3.1", "version pins 2.3.1 (got " .. tostring(ns.VERSION) .. ")")
+        say(ns.VERSION == "2.3.2", "version pins 2.3.2 (got " .. tostring(ns.VERSION) .. ")")
 
         local orderIds = {}
         for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do
@@ -1435,6 +1474,71 @@ function ns.RunSelftest()
             end
             say(hearthModel ~= nil and hearthModel.state == "warn",
                 "warning rows sort between flags and passes")
+
+            -- H2 (2.3.2): unreadable is its own row state, never a
+            -- pass. The crafted result carries no flags and no
+            -- warnings, so only the honest state can fire; old code
+            -- renders every one of these a pass.
+            do
+                local unreadableResult = { verdict = "READY", flags = {},
+                    warnings = {},
+                    details = {
+                        zoneNote = "zone unreadable - no zone verdict.",
+                        durabilityNote = "gear unreadable - no durability verdict.",
+                    } }
+                local models = ns.RowModel(unreadableResult)
+                local byLabel = {}
+                for _, model in ipairs(models) do
+                    byLabel[model.label] = model
+                end
+                local function unknownOk(label)
+                    local model = byLabel[label]
+                    return model ~= nil and model.state == "unknown"
+                        and type(model.reason) == "string" and model.reason ~= ""
+                        and model.details == nil
+                end
+                say(unknownOk("Ranged weapon"),
+                    "unreadable ranged models Not checked")
+                say(unknownOk("Bag space"),
+                    "unreadable bags model Not checked")
+                say(unknownOk("Hearthstone"),
+                    "unreadable hearth models Not checked")
+                say(unknownOk("Zone vs level"),
+                    "zone with no verdict models Not checked")
+                say(unknownOk("Talent points"),
+                    "unreadable talents model Not checked")
+                say(unknownOk("Durability"),
+                    "durability with no gear list models Not checked")
+                local stockedResult = { verdict = "READY", flags = {},
+                    warnings = {},
+                    details = {
+                        gearAverage = 22.0, gearCountedSlots = 16,
+                        gearWorstSlot = "Head", gearWorstLag = 2,
+                        zone = "Redridge Mountains", zoneMin = 15, zoneMax = 25,
+                        zoneNote = "Redridge Mountains expects level 15-25;"
+                            .. " level 24 is inside the range.",
+                        consumables = { potion = 5, bandage = 8,
+                            food = 10, water = 6 },
+                        unspent = 0, talentSource = "derived",
+                        lowestDurabilitySlot = "Head",
+                        lowestDurabilityPct = 1.0,
+                        freeBagSlots = 6,
+                        hearthstoneNote = "hearthstone carried.",
+                        hasRanged = true,
+                    } }
+                local stockedModels = ns.RowModel(stockedResult)
+                local stockedOk, passSeen = true, false
+                for _, model in ipairs(stockedModels) do
+                    if model.state == "unknown" then
+                        stockedOk = false
+                    end
+                    if model.state == "pass" then
+                        passSeen = true
+                    end
+                end
+                say(stockedOk and passSeen,
+                    "readable routes still model passes")
+            end
         end
 
         -- H3: the section-page report widgets - verdict banner plus one
@@ -1699,6 +1803,119 @@ function ns.RunSelftest()
                 end
                 say(filled(legacyUi), "one click fills the legacy builder output")
                 say(filled(builderUi), "one click fills the section builder output")
+            end
+        end
+
+        -- H3 (2.3.2): no Update prompt button; typing re-assembles
+        -- live through the entry box's real OnTextChanged path.
+        do
+            local typeUi = nil
+            if type(ns.tabPages) == "table" then
+                for page in pairs(ns.tabPages) do
+                    if type(page) == "table" and type(page.HardcoreUI) == "table"
+                        and type(page.HardcoreUI.builderEntry) == "table"
+                        and type(page.HardcoreUI.builderOutput) == "table"
+                    then
+                        typeUi = page.HardcoreUI
+                        break
+                    end
+                end
+            end
+            if typeUi == nil then
+                lines[#lines + 1] = "live typing proof skipped - no builder page"
+                    .. " (open the Hardcore tab and re-run)"
+            else
+                local script = type(typeUi.builderEntry.GetScript) == "function"
+                    and typeUi.builderEntry:GetScript("OnTextChanged") or nil
+                say(type(script) == "function",
+                    "question box wires a live re-assembly script")
+                if type(script) == "function" then
+                    if type(typeUi.builderEntry.SetText) == "function" then
+                        pcall(typeUi.builderEntry.SetText, typeUi.builderEntry,
+                            "selftest live-typing probe")
+                    elseif type(typeUi.builderEntry._text) ~= nil then
+                        typeUi.builderEntry._text = "selftest live-typing probe"
+                    end
+                    local okFire = pcall(script, typeUi.builderEntry)
+                    local text = nil
+                    if type(typeUi.builderOutput.GetText) == "function" then
+                        local okGet, value = pcall(typeUi.builderOutput.GetText,
+                            typeUi.builderOutput)
+                        if okGet and type(value) == "string" then
+                            text = value
+                        end
+                    end
+                    say(okFire and type(text) == "string"
+                        and text:find("selftest live-typing probe", 1, true) ~= nil,
+                        "typing re-assembles the prompt without any Update control")
+                end
+                -- The intent block lost exactly the Update row (22px
+                -- button plus its 6px gap); old code still reserves it.
+                local metrics = type(ns.BuilderLayoutMetrics) == "function"
+                    and ns.BuilderLayoutMetrics(550) or nil
+                say(type(metrics) == "table"
+                    and metrics.intentBlockHeight == 230,
+                    "intent block drops the Update row")
+            end
+        end
+
+        -- H4 (2.3.2): the page marks the active builder type
+        -- selected, which re-tints its icon chip readable. The five
+        -- icon strings were always valid (guard); the selection
+        -- drive is the proof and fails where SetSelected was never
+        -- called.
+        do
+            local typeUi = nil
+            if type(ns.tabPages) == "table" then
+                for page in pairs(ns.tabPages) do
+                    if type(page) == "table" and type(page.HardcoreUI) == "table"
+                        and type(page.HardcoreUI.typeButtons) == "table"
+                        and page.HardcoreUI.typeButtons.keep_going ~= nil
+                    then
+                        typeUi = page.HardcoreUI
+                        break
+                    end
+                end
+            end
+            if typeUi == nil then
+                lines[#lines + 1] = "type selection proof skipped - no builder page"
+                    .. " (open the Hardcore tab and re-run)"
+            else
+                local probed = false
+                for _, typeId in ipairs(ns.PROMPT_TYPE_ORDER or {}) do
+                    local button = typeUi.typeButtons[typeId]
+                    if type(button) == "table" and type(button.Click) == "function" then
+                        pcall(button.Click, button)
+                        probed = true
+                        break
+                    end
+                end
+                local marked = false
+                local selectedCount = 0
+                if probed then
+                    for _, typeId in ipairs(ns.PROMPT_TYPE_ORDER or {}) do
+                        local button = typeUi.typeButtons[typeId]
+                        if type(button) == "table" and button.selected == true then
+                            selectedCount = selectedCount + 1
+                        end
+                    end
+                    marked = selectedCount == 1
+                end
+                say(probed and marked,
+                    "clicking a type marks exactly one type selected")
+                local icons, distinct = {}, true
+                for _, typeId in ipairs(ns.PROMPT_TYPE_ORDER or {}) do
+                    local path = ns.PROMPT_TYPE_ICONS
+                        and ns.PROMPT_TYPE_ICONS[typeId] or nil
+                    if type(path) ~= "string" or path == "" then
+                        distinct = false
+                    elseif icons[path] then
+                        distinct = false
+                    else
+                        icons[path] = true
+                    end
+                end
+                say(distinct, "type icons stay distinct stock strings")
             end
         end
     end
