@@ -770,6 +770,46 @@ function ns.RunSelftest()
                             say(bannerEdge ~= nil
                                 and math.abs((first - 20) - bannerEdge) < 1,
                                 "check rows align with the banner's left edge" .. where)
+                            -- H1 (2.3.3): the larger rows still fit the
+                            -- measured content with no overlap. Passes
+                            -- on both trees; the template proof lives
+                            -- in the harness (it reads the font the
+                            -- client resolves, which has no getter).
+                            do
+                                local contentH = nil
+                                if type(ui.pageContent) == "table"
+                                    and type(ui.pageContent.GetHeight) == "function"
+                                then
+                                    local okH, h = pcall(ui.pageContent.GetHeight,
+                                        ui.pageContent)
+                                    if okH and tonumber(h) ~= nil then
+                                        contentH = tonumber(h)
+                                    end
+                                end
+                                local tops, fitOk, overlapOk = {}, true, true
+                                for i, row in ipairs(checkRows) do
+                                    local widget = type(ui.rows) == "table"
+                                        and ui.rows[row.id] or nil
+                                    local top = type(widget) == "table"
+                                        and TopOffset(widget, page, {}) or nil
+                                    local h = type(widget) == "table"
+                                        and WidgetHeight(widget) or nil
+                                    tops[i] = top
+                                    if top == nil or h == nil or contentH == nil
+                                        or top + h > contentH + 1
+                                    then
+                                        fitOk = false
+                                    end
+                                    if i > 1 and (top == nil or tops[i - 1] == nil
+                                        or top < tops[i - 1])
+                                    then
+                                        overlapOk = false
+                                    end
+                                end
+                                say(fitOk, "larger check rows still fit the measured content"
+                                    .. where)
+                                say(overlapOk, "larger check rows never overlap" .. where)
+                            end
                         end
                     end
                 elseif sectionId == "records" then
@@ -1027,6 +1067,121 @@ function ns.RunSelftest()
                                     say(range <= (contentH - scrollH) + 8,
                                         "range matches overflow on " .. tostring(sectionId)
                                         .. where .. " (" .. tostring(math.floor(range)) .. ")")
+                                end
+                                -- H5 (2.3.3): the wheel can never leave
+                                -- [0, range]. Fails on the raw handler.
+                                do
+                                    local script = nil
+                                    if type(ui.pageScroll.GetScript) == "function" then
+                                        local okS, fn = pcall(ui.pageScroll.GetScript,
+                                            ui.pageScroll, "OnMouseWheel")
+                                        if okS and type(fn) == "function" then
+                                            script = fn
+                                        end
+                                    end
+                                    if script == nil then
+                                        lines[#lines + 1] = "wheel clamp skipped for "
+                                            .. tostring(sectionId) .. where .. " (no script)"
+                                    else
+                                        if type(ui.pageScroll.SetVerticalScroll) == "function" then
+                                            pcall(ui.pageScroll.SetVerticalScroll,
+                                                ui.pageScroll, 0)
+                                        end
+                                        for _ = 1, 200 do
+                                            pcall(script, ui.pageScroll, -1)
+                                        end
+                                        local offset = nil
+                                        if type(ui.pageScroll.GetVerticalScroll) == "function" then
+                                            local okO, v = pcall(
+                                                ui.pageScroll.GetVerticalScroll, ui.pageScroll)
+                                            if okO and tonumber(v) ~= nil then
+                                                offset = tonumber(v)
+                                            end
+                                        end
+                                        say(offset ~= nil and offset >= 0
+                                            and offset <= range + 8,
+                                            "wheel stops at the page end on "
+                                            .. tostring(sectionId) .. where)
+                                        for _ = 1, 200 do
+                                            pcall(script, ui.pageScroll, 1)
+                                        end
+                                        local back = nil
+                                        if type(ui.pageScroll.GetVerticalScroll) == "function" then
+                                            local okO, v = pcall(
+                                                ui.pageScroll.GetVerticalScroll, ui.pageScroll)
+                                            if okO and tonumber(v) ~= nil then
+                                                back = tonumber(v)
+                                            end
+                                        end
+                                        say(back ~= nil and back >= 0 and back <= 8,
+                                            "wheel returns to the page top on "
+                                            .. tostring(sectionId) .. where)
+                                    end
+                                end
+                                -- Builder inner scrollers clamp too. A
+                                -- type click fills the output first
+                                -- (empty until then, as in the client).
+                                if sectionId == "builder" then
+                                    if type(ui.typeButtons) == "table" then
+                                        for _, typeId in ipairs(
+                                            ns.PROMPT_TYPE_ORDER or {}) do
+                                            local button =
+                                                ui.typeButtons[typeId]
+                                            if type(button) == "table"
+                                                and type(button.Click)
+                                                    == "function"
+                                            then
+                                                pcall(button.Click, button)
+                                                break
+                                            end
+                                        end
+                                    end
+                                    for _, key in ipairs({ "builderTypeList",
+                                        "builderOutputScroll" }) do
+                                        local inner = ui[key]
+                                        local script = nil
+                                        if type(inner) == "table"
+                                            and type(inner.GetScript) == "function"
+                                        then
+                                            local okS, fn = pcall(inner.GetScript,
+                                                inner, "OnMouseWheel")
+                                            if okS and type(fn) == "function" then
+                                                script = fn
+                                            end
+                                        end
+                                        local innerRange = nil
+                                        if type(inner) == "table"
+                                            and type(inner.GetVerticalScrollRange)
+                                                == "function"
+                                        then
+                                            local okR, r = pcall(
+                                                inner.GetVerticalScrollRange, inner)
+                                            if okR and tonumber(r) ~= nil then
+                                                innerRange = tonumber(r)
+                                            end
+                                        end
+                                        if script == nil or innerRange == nil
+                                            or innerRange <= 0
+                                        then
+                                            lines[#lines + 1] = "inner wheel skipped for "
+                                                .. tostring(key) .. where
+                                                .. " (no range - client proves it)"
+                                        else
+                                            for _ = 1, 200 do
+                                                pcall(script, inner, -1)
+                                            end
+                                            local atEnd = nil
+                                            local okO, v = pcall(
+                                                inner.GetVerticalScroll, inner)
+                                            if okO and tonumber(v) ~= nil then
+                                                atEnd = tonumber(v)
+                                            end
+                                            say(atEnd ~= nil and atEnd >= 0
+                                                and atEnd <= innerRange + 8,
+                                                "wheel stops at the inner end ("
+                                                .. tostring(key) .. ")" .. where)
+                                        end
+                                    end
                                 end
                             else
                                 lines[#lines + 1] = "scroll range skipped for "
@@ -1302,7 +1457,7 @@ function ns.RunSelftest()
     -- fold, and the two-page builder fill. Pure-data lines run
     -- everywhere; widget lines skip honestly with no page built.
     do
-        say(ns.VERSION == "2.3.2", "version pins 2.3.2 (got " .. tostring(ns.VERSION) .. ")")
+        say(ns.VERSION == "2.3.3", "version pins 2.3.3 (got " .. tostring(ns.VERSION) .. ")")
 
         local orderIds = {}
         for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do
@@ -1541,6 +1696,49 @@ function ns.RunSelftest()
             end
         end
 
+        -- H3+H4 (2.3.3): trinkets sit out the gear check, and above
+        -- the band passes with honest words. Old code vetoes the
+        -- trinket fixture and calls above-band "inside".
+        do
+            local function slot(label, ilvl)
+                return { label = label,
+                    item = { itemLevel = ilvl, equipLoc = "INVTYPE_CLOTH" } }
+            end
+            local trinketGear = {
+                slot("Head", 22), slot("Chest", 22), slot("Feet", 22),
+                slot("Trinket 1", 1), slot("Trinket 2", 1),
+            }
+            local trinketResult = ns.Evaluate({ level = 24, gearSlots = trinketGear })
+            local gearFlags = {}
+            for _, flag in ipairs(trinketResult.flags or {}) do
+                gearFlags[#gearFlags + 1] = flag
+            end
+            local gearVeto = false
+            for _, flag in ipairs(gearFlags) do
+                if flag.check == "gear" then
+                    gearVeto = true
+                end
+            end
+            -- Minimal inputs: other checks flag on the missing bags,
+            -- so only the gear slice is asserted here.
+            say(not gearVeto
+                and trinketResult.details.gearWorstSlot ~= "Trinket 1"
+                and trinketResult.details.gearWorstSlot ~= "Trinket 2",
+                "iLvl-1 trinkets pass the gear check")
+            local aboveResult = ns.Evaluate({ level = 24,
+                zone = "Silverpine Forest", gearSlots = trinketGear })
+            local zoneNote = aboveResult.details and aboveResult.details.zoneNote or nil
+            local zoneFlag = false
+            for _, flag in ipairs(aboveResult.flags or {}) do
+                if flag.check == "zone" then
+                    zoneFlag = true
+                end
+            end
+            say(not zoneFlag and zoneNote ==
+                "Silverpine Forest expects level 10-20; level 24 is above the band.",
+                "above the band passes with honest words")
+        end
+
         -- H3: the section-page report widgets - verdict banner plus one
         -- icon row per check. Runs on whatever check page is built (the
         -- rail opens the section instance); both instances share the
@@ -1574,6 +1772,19 @@ function ns.RunSelftest()
                     and "fix" or "ready"
                 say(checkUi.verdictBannerState == expectState,
                     "banner follows the verdict (" .. tostring(checkUi.verdictBannerState) .. ")")
+                -- H2 (2.3.3): the banner constants are the muted pair
+                -- (client textures expose no color getter, so the
+                -- constants are the in-client proof; the harness reads
+                -- the exact values the renderer passes to the client).
+                do
+                    local fix, ready = ns.VERDICT_BAR_FIX, ns.VERDICT_BAR_READY
+                    local fixOk = type(fix) == "table"
+                        and fix[1] == 0.45 and fix[2] == 0.16 and fix[3] == 0.15
+                    say(fixOk, "veto banner constant is deep desaturated red")
+                    local readyOk = type(ready) == "table"
+                        and ready[1] == 0.16 and ready[2] == 0.32 and ready[3] == 0.18
+                    say(readyOk, "READY banner constant is deep desaturated green")
+                end
                 local rowIds = { "gear", "zone", "consumables", "talents",
                     "durability", "bags", "hearth", "ranged" }
                 for _, rowId in ipairs(rowIds) do

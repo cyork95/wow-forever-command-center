@@ -28,9 +28,15 @@ local SEV_ZONE_THIN = 50
 local SEV_TALENT = 20
 local SEV_CONSUMABLE = 10
 
-local COSMETIC_SLOTS = {
+-- 2.3.3 (H3): trinkets read armor item levels but are not armor -
+-- an iLvl-1 trinket can be the correct choice at 60, so both
+-- trinket slots sit out the gear-vs-level check entirely: never
+-- the worst slot, never in the average or the counted slots.
+local EXCLUDED_SLOTS = {
     Shirt = true,
     Tabard = true,
+    ["Trinket 1"] = true,
+    ["Trinket 2"] = true,
 }
 
 -- Each flag also names its check ("gear", "zone", "consumables", "talents",
@@ -53,7 +59,7 @@ end
 local function CountedSlots(slots, mainHandTwoHanded)
     local counted = {}
     for _, slot in ipairs(slots or {}) do
-        if not COSMETIC_SLOTS[slot.label] then
+        if not EXCLUDED_SLOTS[slot.label] then
             if slot.label ~= "Off Hand" or not mainHandTwoHanded then
                 counted[#counted + 1] = slot
             end
@@ -162,6 +168,13 @@ local function CheckZone(inputs, flags, order, details)
         AddFlag(flags, order, SEV_ZONE_THIN, string.format(
             "%s expects level %d-%d; level %d has a thin %d-level margin.",
             zone, entry.min, entry.max, inputs.level, inputs.level - entry.min), "zone")
+    elseif inputs.level > entry.max then
+        -- 2.3.3 (H4): above the band is a pass with honest words.
+        -- The logic is unchanged (the danger is being UNDER the
+        -- band); only the evidence text stops claiming "inside".
+        details.zoneNote = string.format(
+            "%s expects level %d-%d; level %d is above the band.",
+            zone, entry.min, entry.max, inputs.level)
     else
         details.zoneNote = string.format(
             "%s expects level %d-%d; level %d is inside the range.",

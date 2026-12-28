@@ -1,5 +1,14 @@
 # Dossier Hardcore Changelog
 
+## 2.3.3
+
+- Survival Check text is one standard step larger: check names and evidence lines move from GameFontHighlightSmall to GameFontHighlight; verdict, question, and buttons do not change. Short-fixture rows that wrap past one line (zone, consumables) still fit the measured content with no overlap.
+- The verdict banner wears its own muted pair: deep desaturated red on a veto, deep desaturated green when READY. Verdict text, wording, icon, and placement do not change.
+- Trinkets sit out the gear-vs-level check: both trinket slots are excluded from the average, the counted slots, and the worst slot, like shirt and tabard already were. A same-gap piece in a real armor slot still vetoes exactly as before.
+- Above the band passes with honest words: a character over a zone's maximum now renders "above the band" instead of "inside the range". Thresholds and flags are untouched (below vetoes, thin margin warns, thin-or-better passes).
+- Wheel clamp on every scroller: page scrolls and the builder's two inner scrollers (type list, prompt output) read the real scroll range, ignore the wheel when it is 0, and clamp the offset into [0, range] - the same contract as Core's CreatePlainScroll (Hardcore keeps its 20px step). Short pages no longer scroll; tall pages stop exactly at their end and top.
+- Nothing else changes: recording behavior (The Fallen, Close Calls, Long Life, Danger Ledger), the Guardian, the frozen 1.x export block (byte-identical apart from the version line and the two excluded-slot deltas), and prompt content. No new SavedVariables. Core is untouched.
+
 ## 2.3.2
 
 - Survival Check rows share one left edge: the first row indents 16px past the verdict so its icon starts at the verdict banner's left edge, and every later row chains straight down instead of staircasing 24px per row. The shared renderer serves the rail-section and legacy pages alike, so both get the fix.

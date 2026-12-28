@@ -265,6 +265,8 @@ local function RowModel(result)
 end
 
 ns.RowModel = RowModel
+-- 2.3.3 (H1): the row order for the template/fit proofs.
+ns.CHECK_ROWS = CHECK_ROWS
 
 local function SetText(widget, value)
     if widget ~= nil and type(widget.SetText) == "function" then
@@ -408,6 +410,47 @@ local function BodyLine(theme, root, below)
     return line, below
 end
 
+-- 2.3.3 (H5): one clamped wheel step shared by every Hardcore
+-- scroller - pages and the builder's two inner scrollers alike.
+-- Core's CreatePlainScroll reads the real range, ignores the wheel
+-- when the range is 0, and clamps the new offset into [0, range];
+-- Hardcore's three handlers used to apply current - delta * 20 raw,
+-- so any short page scrolled forever past its end. Same 20px step,
+-- same clamp contract as Core (Core steps 40px; Hardcore keeps its
+-- own quieter 20px step).
+local function ClampWheelScroll(box, delta)
+    if type(box) ~= "table" then
+        return
+    end
+    local range = 0
+    if type(box.GetVerticalScrollRange) == "function" then
+        local ok, value = pcall(box.GetVerticalScrollRange, box)
+        if ok and tonumber(value) ~= nil then
+            range = tonumber(value)
+        end
+    end
+    if range <= 0 then
+        return
+    end
+    local current = 0
+    if type(box.GetVerticalScroll) == "function" then
+        local ok, value = pcall(box.GetVerticalScroll, box)
+        if ok and tonumber(value) ~= nil then
+            current = tonumber(value)
+        end
+    end
+    local nextPos = current - (tonumber(delta) or 0) * 20
+    if nextPos < 0 then
+        nextPos = 0
+    end
+    if nextPos > range then
+        nextPos = range
+    end
+    if type(box.SetVerticalScroll) == "function" then
+        pcall(box.SetVerticalScroll, box, nextPos)
+    end
+end
+
 -- One section page's scroll region, sized like the legacy tab body so
 -- every section stays reachable at small window sizes. Each section
 -- page owns its scroll, so a stale offset can never blank a section
@@ -437,13 +480,10 @@ function ns:BuildSectionShell(page)
             if type(scroll.EnableMouseWheel) == "function" then
                 pcall(scroll.EnableMouseWheel, scroll, true)
                 if type(scroll.SetScript) == "function" then
+                    -- 2.3.3 (H5): clamped like Core - no range, no
+                    -- scroll; offset can never leave [0, range].
                     pcall(scroll.SetScript, scroll, "OnMouseWheel", function(box, delta)
-                        if type(box.GetVerticalScroll) == "function"
-                            and type(box.SetVerticalScroll) == "function"
-                        then
-                            local current = box:GetVerticalScroll() or 0
-                            box:SetVerticalScroll(current - (tonumber(delta) or 0) * 20)
-                        end
+                        ClampWheelScroll(box, delta)
                     end)
                 end
             end
@@ -532,7 +572,10 @@ function ns:BuildCheckContent(ui, root)
     -- straight down (x 0), so every icon, name, and evidence line
     -- shares that edge instead of staircasing 24px per row.
     for index, row in ipairs(CHECK_ROWS) do
-        local line = MakeText(theme, root, "GameFontHighlightSmall", "muted")
+        -- 2.3.3 (H1): one standard font step up (Small -> base) for
+        -- the check names and evidence lines. Verdict and question
+        -- already sit at GameFontNormal and do not change.
+        local line = MakeText(theme, root, "GameFontHighlight", "muted")
         if line ~= nil then
             PlaceBelow(line, anchor, -6)
             local iconOk = false
@@ -860,13 +903,10 @@ function ns:BuildBuilderContent(ui, root, wideW)
             if type(scroll.EnableMouseWheel) == "function" then
                 pcall(scroll.EnableMouseWheel, scroll, true)
                 if type(scroll.SetScript) == "function" then
+                    -- 2.3.3 (H5): clamped like Core - the type list
+                    -- can no longer overshoot its 4px range.
                     pcall(scroll.SetScript, scroll, "OnMouseWheel", function(box, delta)
-                        if type(box.GetVerticalScroll) == "function"
-                            and type(box.SetVerticalScroll) == "function"
-                        then
-                            local current = box:GetVerticalScroll() or 0
-                            box:SetVerticalScroll(current - (tonumber(delta) or 0) * 20)
-                        end
+                        ClampWheelScroll(box, delta)
                     end)
                 end
             end
@@ -1061,13 +1101,10 @@ function ns:BuildBuilderContent(ui, root, wideW)
                 if type(scroll.EnableMouseWheel) == "function" then
                     pcall(scroll.EnableMouseWheel, scroll, true)
                     if type(scroll.SetScript) == "function" then
+                        -- 2.3.3 (H5): clamped like Core - the prompt
+                        -- can no longer ride up past its own end.
                         pcall(scroll.SetScript, scroll, "OnMouseWheel", function(box, delta)
-                            if type(box.GetVerticalScroll) == "function"
-                                and type(box.SetVerticalScroll) == "function"
-                            then
-                                local current = box:GetVerticalScroll() or 0
-                                box:SetVerticalScroll(current - (tonumber(delta) or 0) * 20)
-                            end
+                            ClampWheelScroll(box, delta)
                         end)
                     end
                 end
@@ -1600,8 +1637,18 @@ local function PaintRowColor(widget, state)
     end
 end
 
--- The verdict banner follows the verdict: crimson while any veto
--- stands, neutral once the page is READY (warnings included).
+-- 2.3.3 (H2): the banner's own muted pair, shared by both states
+-- so they read as designed together. Deep desaturated red on a veto,
+-- deep desaturated green when READY. Core's palette has no such pair
+-- and Core files are out of scope, so the values live here with the
+-- banner. Before: theme danger (0.95, 0.42, 0.36) on a veto, theme
+-- card (0.09, 0.12, 0.14) when ready. Verdict text, wording, icon,
+-- and placement do not change.
+ns.VERDICT_BAR_FIX = { 0.45, 0.16, 0.15 }
+ns.VERDICT_BAR_READY = { 0.16, 0.32, 0.18 }
+
+-- The verdict banner follows the verdict: muted red while any veto
+-- stands, muted green once the page is READY (warnings included).
 local function PaintVerdictBanner(ui, hasVeto)
     if type(ui) ~= "table" then
         return
@@ -1610,13 +1657,10 @@ local function PaintVerdictBanner(ui, hasVeto)
     if ui.verdictBanner == nil then
         return
     end
-    local theme = CoreTheme()
-    if theme == nil or type(theme.Color) ~= "function" then
-        return
-    end
-    local ok, r, g, b = pcall(theme.Color, hasVeto and "danger" or "card")
-    if ok and r ~= nil then
-        pcall(ui.verdictBanner.SetColorTexture, ui.verdictBanner, r, g, b, 1)
+    local bar = hasVeto and ns.VERDICT_BAR_FIX or ns.VERDICT_BAR_READY
+    if type(bar) == "table" then
+        pcall(ui.verdictBanner.SetColorTexture, ui.verdictBanner,
+            bar[1], bar[2], bar[3], 1)
     end
 end
 

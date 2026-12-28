@@ -282,7 +282,8 @@ do
     local result = NS.Evaluate(baseInputs({ gearSlots = slots }))
     say(string.find(flagText(result), "Off Hand", 1, true) == nil,
         "empty off hand with a two-hander raises no flag")
-    say(result.details.gearCountedSlots == 15, "shirt, tabard, and 2H off hand stay out of the average")
+    -- 2.3.3 (H3, updated line): trinkets sit out too.
+    say(result.details.gearCountedSlots == 13, "shirt, tabard, trinkets, and 2H off hand stay out of the average")
 end
 
 -- 11. Capitals pass.
@@ -301,7 +302,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.3.2",
+        "Dossier Hardcore 2.3.3",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -311,7 +312,7 @@ do
         "No flags. All five checks pass.",
         "",
         "== Gear ==",
-        "Equipped average item level 22.0 across 16 counted slots.",
+        "Equipped average item level 22.0 across 14 counted slots.",
         "Worst slot: Head (2 behind level 24).",
         "",
         "== Zone ==",
@@ -530,14 +531,18 @@ local function stubWidget(extra)
         t.SetTexture = function(texSelf, path)
             texSelf._path = path
         end
-        t.SetColorTexture = function()
+        -- 2.3.3 (H2): record solid colors so the banner asserts read
+        -- the exact values the renderer passes to the client.
+        t.SetColorTexture = function(texSelf, r, g, b, a)
+            texSelf._color = { r, g, b, a }
         end
         return t
     end
     w.SetTexture = function(self, path)
         self._path = path
     end
-    w.SetColorTexture = function()
+    w.SetColorTexture = function(self, r, g, b, a)
+        self._color = { r, g, b, a }
     end
     w.ClearAllPoints = function(self)
         self._anchors = nil
@@ -622,6 +627,31 @@ end
 -- ancestor visibility resolve in-harness the way they do in the
 -- client. Buttons also expose _w for GetWidth.
 local fakeTheme = {
+    -- 2.3.3 (H2): Core's real palette values, so old-code banner
+    -- paints (danger/card) record exactly what the client got.
+    Color = function(name)
+        local palette = {
+            panel = { 0.06, 0.08, 0.10 },
+            header = { 0.08, 0.11, 0.13 },
+            card = { 0.09, 0.12, 0.14 },
+            cardHover = { 0.12, 0.16, 0.19 },
+            border = { 0.16, 0.34, 0.36 },
+            accent = { 0.25, 0.78, 0.82 },
+            accentDim = { 0.14, 0.40, 0.43 },
+            text = { 0.92, 0.94, 0.95 },
+            muted = { 0.58, 0.63, 0.67 },
+            disabled = { 0.36, 0.39, 0.42 },
+            warning = { 0.95, 0.74, 0.30 },
+            amber = { 0.95, 0.74, 0.30 },
+            danger = { 0.95, 0.42, 0.36 },
+            dark = { 0.04, 0.05, 0.06 },
+        }
+        local c = palette[name]
+        if c ~= nil then
+            return c[1], c[2], c[3]
+        end
+        return nil
+    end,
     CreateText = function(parent, template, color)
         local w = stubWidget()
         w._template = template
@@ -881,8 +911,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.3.2", 1, true) ~= nil,
-    "export window titles the 2.3.2 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.3.3", 1, true) ~= nil,
+    "export window titles the 2.3.3 version")
 
 -- 16c. (2.3.1) The Core-mirrored prompt builder: five full-width
 -- type tabs with stock icons in order over a bare wheel scroll, a
@@ -2406,6 +2436,386 @@ do
         "type icons stay distinct stock strings (guard: passes on both trees)")
 end
 
+-- 28. (2.3.3 H1) Check rows use the larger template, one standard
+-- step up, and still fit the measured content with no overlap.
+do
+    local hp = stubWidget()
+    hp._h = 496
+    registeredSpec.buildPage(hp)
+    local hui = hp.HardcoreUI
+    DossierHardcoreDBChar.lastResult = NS.Evaluate(baseInputs())
+    NS:RenderTabPage(hp)
+    -- Row ids fall back to the frozen order when the addon does
+    -- not expose them, so the template asserts below execute on the
+    -- old tree too (and fail there) instead of silently vanishing.
+    local checkIds = {}
+    for _, row in ipairs(NS.CHECK_ROWS or {}) do
+        if type(row) == "table" and type(row.id) == "string" then
+            checkIds[#checkIds + 1] = row.id
+        end
+    end
+    if #checkIds == 0 then
+        checkIds = { "gear", "zone", "consumables", "talents",
+            "durability", "bags", "hearth", "ranged" }
+    end
+    say(NS.CHECK_ROWS ~= nil and #NS.CHECK_ROWS == 8,
+        "check row order exposed for the template proof")
+    local templateOk = true
+    for _, id in ipairs(checkIds) do
+        local widget = type(hui.rows) == "table" and hui.rows[id] or nil
+        local template = type(widget) == "table" and widget._template or nil
+        say(template == "GameFontHighlight",
+            "check row uses the larger template (" .. tostring(id) .. ")")
+        if template ~= "GameFontHighlight" then
+            templateOk = false
+        end
+    end
+    -- No clipped text: every row sits inside the measured content.
+    local function absTop(widget, root, seen)
+        if widget == nil then
+            return nil
+        end
+        if widget == root then
+            return 0
+        end
+        if type(widget.GetPoint) ~= "function" then
+            return nil
+        end
+        local ok, point, relativeTo, relativePoint, x, y =
+            pcall(widget.GetPoint, widget, 1)
+        if not ok or (point ~= "TOPLEFT" and point ~= "BOTTOMLEFT") then
+            return nil
+        end
+        if type(relativeTo) ~= "table" then
+            return nil
+        end
+        seen = seen or {}
+        if seen[widget] then
+            return nil
+        end
+        seen[widget] = true
+        local base = absTop(relativeTo, root, seen)
+        if base == nil then
+            return nil
+        end
+        local extra = 0
+        if relativePoint == "BOTTOMLEFT" or relativePoint == "BOTTOMRIGHT" then
+            if type(relativeTo.GetHeight) ~= "function" then
+                return nil
+            end
+            local okH, h = pcall(relativeTo.GetHeight, relativeTo)
+            if not okH or tonumber(h) == nil then
+                return nil
+            end
+            extra = tonumber(h)
+        elseif relativePoint == "TOPRIGHT" then
+            -- Same height as TOPLEFT vertically: no extra.
+        elseif relativePoint ~= "TOPLEFT" then
+            return nil
+        end
+        if point == "BOTTOMLEFT" and type(widget.GetHeight) == "function" then
+            local okH, h = pcall(widget.GetHeight, widget)
+            if okH and tonumber(h) ~= nil then
+                return base + extra + (tonumber(y) or 0) + tonumber(h)
+            end
+        end
+        return base + extra + (tonumber(y) or 0)
+    end
+    local tops, fitOk, overlapOk = {}, true, true
+    local contentH = type(hui.pageContent) == "table"
+        and tonumber(hui.pageContent._h) or nil
+    for i, id in ipairs(checkIds) do
+        local widget = type(hui.rows) == "table" and hui.rows[id] or nil
+        local top = type(widget) == "table" and absTop(widget, hp, {}) or nil
+        local h = type(widget) == "table"
+            and type(widget.GetHeight) == "function" and widget:GetHeight() or nil
+        tops[i] = top
+        if top == nil or h == nil or contentH == nil or top + h > contentH + 1 then
+            fitOk = false
+        end
+        if i > 1 and (top == nil or tops[i - 1] == nil or top < tops[i - 1]) then
+            overlapOk = false
+        end
+    end
+    say(fitOk, "larger check rows still fit the measured content height")
+    say(overlapOk, "larger check rows never overlap")
+    -- Informational: which short-fixture rows wrap past one line
+    -- (client pixels may differ; the no-overlap line above is the
+    -- proof either way).
+    local wrapped = {}
+    for _, id in ipairs(checkIds) do
+        local widget = type(hui.rows) == "table" and hui.rows[id] or nil
+        if type(widget) == "table" and type(widget.GetHeight) == "function" then
+            local h = widget:GetHeight()
+            if tonumber(h) ~= nil and tonumber(h) > 15 then
+                wrapped[#wrapped + 1] = tostring(id)
+            end
+        end
+    end
+    print("note - short-fixture rows wrapping past one line: "
+        .. table.concat(wrapped, ","))
+end
+
+-- 29. (2.3.3 H2) The verdict banner wears the muted pair: deep
+-- desaturated red on a veto, deep desaturated green when READY.
+do
+    local function bannerColor(result)
+        local hp = stubWidget()
+        hp._h = 496
+        registeredSpec.buildPage(hp)
+        local hui = hp.HardcoreUI
+        DossierHardcoreDBChar.lastResult = result
+        NS:RenderTabPage(hp)
+        return type(hui.verdictBanner) == "table"
+            and hui.verdictBanner._color or nil
+    end
+    local function matches(color, r, g, b)
+        return type(color) == "table"
+            and tonumber(color[1]) == r
+            and tonumber(color[2]) == g
+            and tonumber(color[3]) == b
+    end
+    local vetoInputs = baseInputs()
+    vetoInputs.unspent = 2
+    local vetoResult = NS.Evaluate(vetoInputs)
+    local fixColor = bannerColor(vetoResult)
+    say(matches(fixColor, 0.45, 0.16, 0.15),
+        "veto banner is deep desaturated red, never full-saturation danger")
+    say(not matches(fixColor, 0.95, 0.42, 0.36),
+        "veto banner leaves the old danger red behind")
+    local readyColor = bannerColor(NS.Evaluate(baseInputs()))
+    say(matches(readyColor, 0.16, 0.32, 0.18),
+        "READY banner is deep desaturated green, never flat card gray")
+    say(not matches(readyColor, 0.09, 0.12, 0.14),
+        "READY banner leaves the old card gray behind")
+end
+
+-- 30. (2.3.3 H3) Trinkets sit out the gear-vs-level check: an
+-- iLvl-1 trinket pair passes, the same gap on feet vetoes.
+do
+    local function trinketGear(trinketIlvl, feetIlvl)
+        return gearFixture(22, {
+            ["Trinket 1"] = { itemLevel = trinketIlvl, equipLoc = "INVTYPE_TRINKET",
+                durabilityCurrent = 100, durabilityMax = 100 },
+            ["Trinket 2"] = { itemLevel = trinketIlvl, equipLoc = "INVTYPE_TRINKET",
+                durabilityCurrent = 100, durabilityMax = 100 },
+            ["Feet"] = { itemLevel = feetIlvl, equipLoc = "INVTYPE_FEET",
+                durabilityCurrent = 100, durabilityMax = 100 },
+        })
+    end
+    local trinketResult = NS.Evaluate(baseInputs({ gearSlots = trinketGear(1, 22) }))
+    say(trinketResult.verdict == "READY",
+        "iLvl-1 trinkets pass the gear check")
+    say(trinketResult.details.gearWorstSlot ~= nil
+        and not string.find(tostring(trinketResult.details.gearWorstSlot), "Trinket", 1, true),
+        "a trinket is never the worst slot")
+    say(trinketResult.details.gearCountedSlots == 14
+        and trinketResult.details.gearAverage == 22.0,
+        "trinkets leave the average and the counted slots")
+    local feetResult = NS.Evaluate(baseInputs({ gearSlots = trinketGear(22, 1) }))
+    say(feetResult.verdict == "FIX BEFORE CONTINUING"
+        and string.find(flagText(feetResult), "Feet", 1, true) ~= nil,
+        "the same iLvl-1 gap on feet still vetoes (guard: fails nowhere)")
+end
+
+-- 31. (2.3.3 H4) Above the band is a pass with honest words: the
+-- zone note says above the band, never inside, and raises no flag.
+do
+    -- Silverpine tops out at 20, so level 24 rides above it while
+    -- every other fixture value stays in its passing band.
+    local aboveInputs = baseInputs({ level = 24, zone = "Silverpine Forest" })
+    local aboveResult = NS.Evaluate(aboveInputs)
+    say(aboveResult.verdict == "READY",
+        "above the band stays a pass (guard: fails nowhere)")
+    say(aboveResult.details.zoneNote ==
+        "Silverpine Forest expects level 10-20; level 24 is above the band.",
+        "above-band note names the band (fails on inside-range wording)")
+    local hp = stubWidget()
+    hp._h = 496
+    registeredSpec.buildPage(hp)
+    local hui = hp.HardcoreUI
+    DossierHardcoreDBChar.lastResult = aboveResult
+    NS:RenderTabPage(hp)
+    local zoneText = tostring(hui.rows.zone._text)
+    say(string.find(zoneText, "above the band", 1, true) ~= nil
+        and string.find(zoneText, "inside the range", 1, true) == nil,
+        "rendered zone row says above the band, never inside")
+    -- Thresholds untouched: thin margin still flags, below still vetoes.
+    local thinResult = NS.Evaluate(baseInputs({ level = 16, zone = "Redridge Mountains" }))
+    say(thinResult.verdict == "FIX BEFORE CONTINUING"
+        and string.find(flagText(thinResult), "thin", 1, true) ~= nil,
+        "thin margin above the minimum still flags (guard)")
+    local insideResult = NS.Evaluate(baseInputs({ level = 24, zone = "Redridge Mountains" }))
+    say(string.find(tostring(insideResult.details.zoneNote), "inside the range", 1, true) ~= nil,
+        "inside the range wording is unchanged (guard)")
+end
+
+-- 32. (2.3.3 H5) Scroll range equals measured content height, and
+-- the wheel can never leave [0, range]. Per page, short then tall.
+do
+    -- The rail entries dispatch to these same builders (Register
+    -- sectionPage closures); calling them directly exercises the
+    -- identical page path without the §23-local entry table.
+    local sectionBuilders = {
+        check = NS.BuildCheckPage,
+        records = NS.BuildRecordsPage,
+        builder = NS.BuildBuilderPage,
+    }
+    local function buildSized(id, width, height)
+        if type(sectionBuilders[id]) ~= "function" then
+            return nil, nil
+        end
+        local probe = stubWidget()
+        probe:SetSize(width, height)
+        if not pcall(sectionBuilders[id], NS, probe) then
+            return nil, nil
+        end
+        local ui = probe.HardcoreUI
+        NS:SizeSectionContent(probe, ui)
+        return probe, ui
+    end
+    local function wheel(scroll, delta, times)
+        local script = type(scroll) == "table"
+            and type(scroll.GetScript) == "function"
+            and scroll:GetScript("OnMouseWheel") or nil
+        if type(script) ~= "function" then
+            return false
+        end
+        for _ = 1, times do
+            script(scroll, delta)
+        end
+        return true
+    end
+    local function offsetOf(scroll)
+        if type(scroll) ~= "table"
+            or type(scroll.GetVerticalScroll) ~= "function"
+        then
+            return nil
+        end
+        local ok, value = pcall(scroll.GetVerticalScroll, scroll)
+        if not ok or tonumber(value) == nil then
+            return nil
+        end
+        return tonumber(value)
+    end
+    local function rangeOf(scroll)
+        if type(scroll) ~= "table"
+            or type(scroll.GetVerticalScrollRange) ~= "function"
+        then
+            return nil
+        end
+        local ok, value = pcall(scroll.GetVerticalScrollRange, scroll)
+        if not ok or tonumber(value) == nil then
+            return nil
+        end
+        return tonumber(value)
+    end
+    for _, id in ipairs({ "check", "records", "builder" }) do
+        -- Short fixture: tall viewport, content fits, range is 0.
+        do
+            local probe, ui = buildSized(id, 748, 512)
+            local scroll = type(ui) == "table" and ui.pageScroll or nil
+            local range = type(scroll) == "table" and rangeOf(scroll) or nil
+            local contentH = type(ui) == "table"
+                and type(ui.pageContent) == "table"
+                and tonumber(ui.pageContent._h) or nil
+            say(range == 0,
+                id .. " short page carries no scroll range")
+            say(contentH ~= nil and contentH == 512,
+                id .. " short content still fills the viewport")
+            if type(scroll) == "table" and range == 0 then
+                wheel(scroll, -1, 10)
+                say(offsetOf(scroll) == 0,
+                    id .. " short page ignores the wheel (fails on 2.3.2)")
+            else
+                say(false, id .. " short page ignores the wheel (fails on 2.3.2)")
+            end
+        end
+        -- Tall fixture: short viewport, content overflows by range.
+        do
+            local probe, ui = buildSized(id, 748, 200)
+            local scroll = type(ui) == "table" and ui.pageScroll or nil
+            local range = type(scroll) == "table" and rangeOf(scroll) or nil
+            local contentH = type(ui) == "table"
+                and type(ui.pageContent) == "table"
+                and tonumber(ui.pageContent._h) or nil
+            -- The scroll sizes off its page anchors (no _h), so read
+            -- it the way the range math does.
+            local scrollH = nil
+            if type(scroll) == "table"
+                and type(scroll.GetHeight) == "function"
+            then
+                local okH, h = pcall(scroll.GetHeight, scroll)
+                if okH and tonumber(h) ~= nil then
+                    scrollH = tonumber(h)
+                end
+            end
+            say(range ~= nil and contentH ~= nil and scrollH ~= nil
+                and range == contentH - scrollH,
+                id .. " tall range equals measured content minus viewport"
+                .. " (range=" .. tostring(range) .. " content="
+                .. tostring(contentH) .. " scroll=" .. tostring(scrollH) .. ")")
+            if type(scroll) == "table" and range ~= nil and range > 0 then
+                wheel(scroll, -1, 50)
+                say(offsetOf(scroll) == range,
+                    id .. " tall page stops exactly at its end (fails on 2.3.2)")
+                wheel(scroll, 1, 3)
+                say(offsetOf(scroll) == range - 60,
+                    id .. " tall page still scrolls back up")
+                wheel(scroll, 1, 50)
+                say(offsetOf(scroll) == 0,
+                    id .. " tall page stops exactly at its top")
+            else
+                say(false, id .. " tall page stops exactly at its end (fails on 2.3.2)")
+                say(false, id .. " tall page still scrolls back up")
+                say(false, id .. " tall page stops exactly at its top")
+            end
+        end
+    end
+    -- The builder's inner scrollers clamp too: the 4px type list and
+    -- the long prompt output.
+    do
+        local probe, ui = buildSized("builder", 748, 512)
+        -- A type click fills the output box (empty until then), the
+        -- same real click path the builder tests drive.
+        if type(ui) == "table" and type(ui.typeButtons) == "table"
+            and type(ui.typeButtons.level_route) == "table"
+            and type(ui.typeButtons.level_route.Click) == "function"
+        then
+            ui.typeButtons.level_route:Click()
+        end
+        local typeList = type(ui) == "table" and ui.builderTypeList or nil
+        local typeRange = type(typeList) == "table" and rangeOf(typeList) or nil
+        if type(typeList) == "table" and typeRange ~= nil and typeRange > 0 then
+            wheel(typeList, -1, 10)
+            say(offsetOf(typeList) == typeRange,
+                "type list stops exactly at its end (fails on 2.3.2)")
+            wheel(typeList, 1, 10)
+            say(offsetOf(typeList) == 0,
+                "type list stops exactly at its top")
+        else
+            say(false, "type list stops exactly at its end (fails on 2.3.2)")
+            say(false, "type list stops exactly at its top")
+        end
+        local output = type(ui) == "table" and ui.builderOutputScroll or nil
+        local outRange = type(output) == "table" and rangeOf(output) or nil
+        if type(output) == "table" and outRange ~= nil and outRange > 0 then
+            wheel(output, -1, 200)
+            say(offsetOf(output) == outRange,
+                "prompt output stops exactly at its end (fails on 2.3.2)"
+                .. " (offset=" .. tostring(offsetOf(output))
+                .. " range=" .. tostring(outRange) .. ")")
+            wheel(output, 1, 200)
+            say(offsetOf(output) == 0,
+                "prompt output stops exactly at its top")
+        else
+            say(false, "prompt output stops exactly at its end (fails on 2.3.2)"
+                .. " (range=" .. tostring(outRange) .. ")")
+            say(false, "prompt output stops exactly at its top")
+        end
+    end
+end
+
 -- 27. (2.3.2) The client selftest carries the same proofs, one line
 -- each: every 2.3.2 selftest line must read ok here, none may on the
 -- pre-fix code (where the lines are absent or fail).
@@ -2425,6 +2835,15 @@ do
         "typing re-assembles the prompt without any Update control",
         "intent block drops the Update row",
         "clicking a type marks exactly one type selected",
+        "larger check rows still fit the measured content",
+        "larger check rows never overlap",
+        "veto banner constant is deep desaturated red",
+        "READY banner constant is deep desaturated green",
+        "iLvl-1 trinkets pass the gear check",
+        "above the band passes with honest words",
+        "wheel stops at the page end on ",
+        "wheel returns to the page top on ",
+        "wheel stops at the inner end (",
     }
     local missingOk = true
     for _, needle in ipairs(wanted) do
