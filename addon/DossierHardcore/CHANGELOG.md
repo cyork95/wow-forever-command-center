@@ -1,5 +1,9 @@
 # Dossier Hardcore Changelog
 
+## 2.3.4
+
+- The Forever context block that opens the builder prompt now reads "an official Blizzard release — not retail WoW and not Classic Era" (was "a custom World of Warcraft server"). Nothing else in the prompt changes.
+
 ## 2.3.3
 
 - Survival Check text is one standard step larger: check names and evidence lines move from GameFontHighlightSmall to GameFontHighlight; verdict, question, and buttons do not change. Short-fixture rows that wrap past one line (zone, consumables) still fit the measured content with no overlap.

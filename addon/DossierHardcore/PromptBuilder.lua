@@ -15,7 +15,7 @@ ns.HARDCORE_CONTEXT = table.concat({
     "Never invent deaths, close calls, gear, or locations: use only the character data pasted below.",
 }, "\n")
 
-ns.FOREVER_CONTEXT = "Context: this character is played on WoW Forever, a custom World of Warcraft server — not retail WoW and not Blizzard's Classic. The world is vanilla-era Azeroth (level cap 60) with custom features and tuning layered on top, so details can differ from any official version. Trust the character data in this prompt over assumptions from other versions of the game."
+ns.FOREVER_CONTEXT = "Context: this character is played on WoW Forever, an official Blizzard release — not retail WoW and not Classic Era. The world is vanilla-era Azeroth (level cap 60) with custom features and tuning layered on top, so details can differ from other versions of the game. Trust the character data in this prompt over assumptions from other versions of the game."
 
 -- Type icons: one stock client texture each, from the same pool Core
 -- renders for its own builder types (so every path resolves on the

@@ -1457,7 +1457,21 @@ function ns.RunSelftest()
     -- fold, and the two-page builder fill. Pure-data lines run
     -- everywhere; widget lines skip honestly with no page built.
     do
-        say(ns.VERSION == "2.3.3", "version pins 2.3.3 (got " .. tostring(ns.VERSION) .. ")")
+        say(ns.VERSION == "2.3.4", "version pins 2.3.4 (got " .. tostring(ns.VERSION) .. ")")
+
+        -- 2.3.4: Forever is an official Blizzard release. The
+        -- assembled prompt carries the new block verbatim and none
+        -- of the old fragments.
+        do
+            local NEW234 = "Context: this character is played on WoW Forever, an official Blizzard release — not retail WoW and not Classic Era. The world is vanilla-era Azeroth (level cap 60) with custom features and tuning layered on top, so details can differ from other versions of the game. Trust the character data in this prompt over assumptions from other versions of the game."
+            local okAsm, asm = pcall(ns.AssembleHardcorePrompt, "keep_going", nil, "", nil)
+            local text = (okAsm and type(asm) == "string") and asm or ""
+            say(text:find(NEW234, 1, true) ~= nil, "forever block is official release")
+            say(text:find("custom World of Warcraft server", 1, true) == nil
+                and text:find("any official version", 1, true) == nil
+                and text:find("Blizzard's Classic", 1, true) == nil,
+                "forever block has no old wording")
+        end
 
         local orderIds = {}
         for _, sectionId in ipairs(ns.HARDCORE_SECTION_ORDER or {}) do

@@ -302,7 +302,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.3.3",
+        "Dossier Hardcore 2.3.4",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -911,8 +911,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.3.3", 1, true) ~= nil,
-    "export window titles the 2.3.3 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.3.4", 1, true) ~= nil,
+    "export window titles the 2.3.4 version")
 
 -- 16c. (2.3.1) The Core-mirrored prompt builder: five full-width
 -- type tabs with stock icons in order over a bare wheel scroll, a
@@ -2861,6 +2861,29 @@ do
         end
     end
     say(missingOk, "client selftest quotes every 2.3.2 proof line")
+end
+
+-- 2.3.4: Forever is an official Blizzard release. The assembled
+-- Hardcore prompt carries the new block verbatim and none of the
+-- old fragments.
+do
+    local NEW234 = [[Context: this character is played on WoW Forever, an official Blizzard release — not retail WoW and not Classic Era. The world is vanilla-era Azeroth (level cap 60) with custom features and tuning layered on top, so details can differ from other versions of the game. Trust the character data in this prompt over assumptions from other versions of the game.]]
+    local okAsm, asm = pcall(NS.AssembleHardcorePrompt, "keep_going", baseInputs(), "", nil)
+    local text = (okAsm and type(asm) == "string") and asm or ""
+    say(text:find(NEW234, 1, true) ~= nil, "forever block is official release")
+    say(text:find("custom World of Warcraft server", 1, true) == nil
+        and text:find("any official version", 1, true) == nil
+        and text:find("Blizzard's Classic", 1, true) == nil,
+        "forever block has no old wording")
+    local selfLines = NS.RunSelftest()
+    local selfOk = 0
+    for _, line in ipairs(type(selfLines) == "table" and selfLines or {}) do
+        if string.find(line, "forever block", 1, true) ~= nil
+            and string.sub(tostring(line), 1, 2) == "ok" then
+            selfOk = selfOk + 1
+        end
+    end
+    say(selfOk == 2, "selftest 2.3.4 quotes both forever-block proof lines")
 end
 
 print("passed: " .. tostring(passed))
