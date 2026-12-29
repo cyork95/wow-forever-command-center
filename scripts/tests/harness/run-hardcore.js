@@ -32,7 +32,6 @@ const ADDON_FILES = [
     "Register.lua",
     "HardcoreTab.lua",
     "Events.lua",
-    "Selftest.lua",
     "Core.lua",
 ];
 

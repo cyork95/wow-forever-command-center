@@ -95,8 +95,8 @@ end
 -- Searches the obvious client APIs for an unspent-talent-points read
 -- without calling anything unverified: only the known getter is ever
 -- invoked; a _G name scan reports what else looks relevant so the
--- selftest can quote the search. Returns the value (or nil) plus the
--- list of candidate names found.
+-- the harness can quote the search. Returns the value (or nil) plus
+-- the list of candidate names found.
 local function SearchTalentPointAPIs()
     local candidates = {}
     local known = { "GetUnspentTalentPoints" }
@@ -122,12 +122,12 @@ local function SearchTalentPointAPIs()
     return candidates
 end
 
--- Exposed so the selftest can quote the search.
+-- Exposed so the harness can quote the search.
 ns.SearchTalentPointAPIs = SearchTalentPointAPIs
 
 -- Resolves unspent talent points in tiers: the client API first, then
 -- the earned-minus-spent identity, else unreadable (nil). Pure:
--- level and talentsData are arguments, so the selftest pins every tier.
+-- level and talentsData are arguments, so the harness pins every tier.
 --
 -- Earned is max(0, level - 9) for level 10 and up (one point per level
 -- from 10). Spent is the sum of per-tab points from Dossier's Talents
@@ -247,21 +247,72 @@ function ns.FreeBagSlots(sections)
     return free
 end
 
--- The hunter's ranged slot, by equip location - never an item-ID list.
--- True only with a ranged weapon actually equipped; false and nil both
+-- The ranged slot, by equip location - never an item-ID list. True
+-- only with a ranged weapon actually equipped; false and nil both
 -- flow through so callers can tell "read, absent" from "unreadable".
+-- Thrown weapons ride the same slot (INVTYPE_THROWN); the slot scan
+-- below answers first in the client, this stays the route for gear
+-- the collector lists with its item (hand-built inputs, older Core
+-- collectors that still enumerate the slot).
 function ns.HasRangedEquipped(slots)
     for _, slot in ipairs(slots or {}) do
         local item = slot.item
         local equipLoc = (type(item) == "table" and item.equipLoc)
             or slot.equipLoc
-        if (equipLoc == "INVTYPE_RANGED" or equipLoc == "INVTYPE_RANGEDRIGHT")
+        if (equipLoc == "INVTYPE_RANGED" or equipLoc == "INVTYPE_RANGEDRIGHT"
+            or equipLoc == "INVTYPE_THROWN")
             and item ~= nil
         then
             return true
         end
     end
     return false
+end
+
+-- 2.3.5 (H3): slot existence from the client, never a class list.
+-- GetInventorySlotInfo resolves the ranged slot when this character
+-- has one; nil means the client exposes no ranged slot (row scoped
+-- out downstream). A missing API means the client cannot answer, so
+-- nil preserves the pre-2.3.5 Hunter-gated behavior.
+local function ReadRangedSlot()
+    if type(GetInventorySlotInfo) ~= "function" then
+        return nil
+    end
+    local ok, slotId = pcall(GetInventorySlotInfo, "RangedSlot")
+    if not ok then
+        return nil
+    end
+    if tonumber(slotId) == nil then
+        return false
+    end
+    return true
+end
+
+local function ReadRangedSlotId()
+    if type(GetInventorySlotInfo) ~= "function" then
+        return nil
+    end
+    local ok, slotId = pcall(GetInventorySlotInfo, "RangedSlot")
+    if not ok then
+        return nil
+    end
+    return tonumber(slotId)
+end
+
+-- 2.3.5 (H3): what sits in the client's own ranged slot answers
+-- first - anything equipped there is equipped, whatever its equip
+-- location. The gear scan covers inputs and collectors without the
+-- slot route; a pcall failure falls through to it, but a resolved
+-- empty slot is authoritative and does not.
+local function ReadRangedEquipped(gear)
+    local slotId = ReadRangedSlotId()
+    if slotId ~= nil and type(GetInventoryItemLink) == "function" then
+        local okLink, link = pcall(GetInventoryItemLink, "player", slotId)
+        if okLink then
+            return (type(link) == "string" and link ~= "") and true or false
+        end
+    end
+    return ns.HasRangedEquipped(gear)
 end
 
 -- Hearthstone cooldown remaining in seconds, through GetItemCooldown on
@@ -378,11 +429,15 @@ function ns.CollectInputs(levelOverride)
         ammo = (identity.class == "Hunter") and ReadAmmoCount() or nil,
         shards = (tonumber(bags[shardId]) or 0),
         hearthstone = (tonumber(bags[hearthId]) or 0) > 0,
-        -- 2.3.1: the three new routes. All three stay nil when their
+        -- 2.3.1: the route-backed additions. Each stays nil when its
         -- route is unavailable, so hand-built inputs that predate them
         -- never veto and the frozen export never changes shape.
         freeBagSlots = ns.FreeBagSlots(bagSections),
-        hasRanged = ns.HasRangedEquipped(gear),
+        -- 2.3.5 (H3): the client slot answers equipped first; the
+        -- gear scan covers the rest. rangedSlot carries the client's
+        -- slot verdict (true/false) or nil when it cannot answer.
+        hasRanged = ReadRangedEquipped(gear),
+        rangedSlot = ReadRangedSlot(),
         hearthstoneCooldownSec = ReadHearthstoneCooldown(),
     }
 end

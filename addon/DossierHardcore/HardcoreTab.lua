@@ -150,9 +150,10 @@ end
 -- that can come back unreadable are named: zone (no zone text, or no
 -- range for it), talents (no unspent count), durability (no gear list
 -- to read), bags (no bag sections), hearth (neither carried state
--- nor cooldown read), ranged (no ranged verdict for this hunter, or
--- no ranged verdict at all for other classes). Gear and consumables
--- always evaluate from counted data, so they never return unreadable.
+-- nor cooldown read), ranged (slotless runs scope the row out before
+-- this; slotted runs pass with the optional note or report the
+-- unreadable route). Gear and consumables always evaluate from
+-- counted data, so they never return unreadable.
 local function UnreadableReason(check, details)
     details = details or {}
     if check == "zone" then
@@ -180,9 +181,22 @@ local function UnreadableReason(check, details)
             return "Hearthstone unreadable - no hearth verdict."
         end
     elseif check == "ranged" then
-        if details.hasRanged ~= true then
-            return tostring(details.rangedNote or "Ranged slot unreadable.")
+        -- 2.3.5 (H3): slotless classes never reach here (RowModel
+        -- skips them); a slot with nothing equipped is only unreadable
+        -- for hunters and unanswerable clients. Other classes pass
+        -- with the optional note.
+        if details.rangedSlot == false then
+            return nil
         end
+        if details.hasRanged == true then
+            return nil
+        end
+        if details.rangedSlot == true and details.rangedNote ~= nil
+            and string.find(details.rangedNote, "optional loadout", 1, true) ~= nil
+        then
+            return nil
+        end
+        return tostring(details.rangedNote or "Ranged slot unreadable.")
     end
     return nil
 end
@@ -226,37 +240,49 @@ local function RowModel(result)
     end
 
     for _, row in ipairs(CHECK_ROWS) do
-        local flags = byCheck[row.id] or {}
-        local warns = byWarn[row.id] or {}
-        if #flags > 0 then
-            rows[#rows + 1] = {
-                label = row.label, state = "flag",
-                reason = tostring(flags[1].text),
-                details = DetailLine(row.id, result.details),
-            }
-        elseif #warns > 0 then
-            rows[#rows + 1] = {
-                label = row.label, state = "warn",
-                reason = tostring(warns[1].text),
-                details = DetailLine(row.id, result.details),
-            }
-        else
-            -- 2.3.2 (H2): unreadable is its own state, never a pass.
-            -- It carries no flag and no warning, so the verdict line
-            -- ignores it exactly like a pass; only the row is honest.
-            local unreadable = UnreadableReason(row.id, result.details)
-            if unreadable ~= nil then
+        -- 2.3.5 (H3): no ranged slot, no ranged row - absent, not
+        -- "Not checked", and the verdict math (flags/warnings only)
+        -- ignores it exactly like a pass.
+        local scopedOut = row.id == "ranged" and result.details ~= nil
+            and result.details.rangedSlot == false
+        if not scopedOut then
+            local flags = byCheck[row.id] or {}
+            local warns = byWarn[row.id] or {}
+            if #flags > 0 then
                 rows[#rows + 1] = {
-                    label = row.label, state = "unknown",
-                    reason = unreadable,
-                    details = nil,
-                }
-            else
-                rows[#rows + 1] = {
-                    label = row.label, state = "pass",
-                    reason = PassLine(row.id, result.details),
+                    id = row.id,
+                    label = row.label, state = "flag",
+                    reason = tostring(flags[1].text),
                     details = DetailLine(row.id, result.details),
                 }
+            elseif #warns > 0 then
+                rows[#rows + 1] = {
+                    id = row.id,
+                    label = row.label, state = "warn",
+                    reason = tostring(warns[1].text),
+                    details = DetailLine(row.id, result.details),
+                }
+            else
+                -- 2.3.2 (H2): unreadable is its own state, never a
+                -- pass. It carries no flag and no warning, so the
+                -- verdict line ignores it exactly like a pass; only
+                -- the row is honest.
+                local unreadable = UnreadableReason(row.id, result.details)
+                if unreadable ~= nil then
+                    rows[#rows + 1] = {
+                        id = row.id,
+                        label = row.label, state = "unknown",
+                        reason = unreadable,
+                        details = nil,
+                    }
+                else
+                    rows[#rows + 1] = {
+                        id = row.id,
+                        label = row.label, state = "pass",
+                        reason = PassLine(row.id, result.details),
+                        details = DetailLine(row.id, result.details),
+                    }
+                end
             end
         end
     end
@@ -640,6 +666,10 @@ function ns:BuildCheckContent(ui, root)
         end
     end
 
+    -- 2.3.5 (H3): the buttons re-pin at render under the last visible
+    -- row, so a scoped-out trailing row moves them up with it.
+    ui.runButton = runButton
+    ui.exportButton = exportButton
     ui.sectionBottom = ui.sectionBottom or {}
     ui.sectionBottom.check = exportButton or anchor
 end
@@ -809,7 +839,7 @@ local HC_BUILDER_COPY_H = 28
 local MarkBuilderSelection
 
 -- Pure geometry of the builder page for a pane of the given size, in
--- Core LayoutMetrics shape: the selftest compares these numbers
+-- Core LayoutMetrics shape: the harness compares these numbers
 -- against Core's own LayoutMetrics at the same window size.
 function ns.BuilderLayoutMetrics(width)
     width = tonumber(width) or 550
@@ -1183,7 +1213,7 @@ function ns:BuilderCopyOutput(ui)
     return false
 end
 
--- Finishes a 2.2 section page: registers it for render/refresh/selftest
+-- Finishes a 2.2 section page: registers it for render/refresh
 -- and paints it once.
 function ns:FinishSectionPage(page, ui)
     page.HardcoreUI = ui
@@ -1647,6 +1677,60 @@ end
 ns.VERDICT_BAR_FIX = { 0.45, 0.16, 0.15 }
 ns.VERDICT_BAR_READY = { 0.16, 0.32, 0.18 }
 
+-- 2.3.5 (H1): the shown-state family re-asserts itself on every
+-- render. Cody's failing run measured section pages selected while
+-- the main frame stayed closed (creation under a hidden parent), and
+-- a line hidden after creation otherwise stays hidden across
+-- re-renders. Re-showing an already-shown widget is a no-op, so this
+-- only repairs a hidden state; it never fights the section nav (the
+-- nav hides panels, never these lines).
+local function EnsureShown(widget)
+    if type(widget) ~= "table" then
+        return
+    end
+    if type(widget.IsShown) == "function" then
+        local ok, shown = pcall(widget.IsShown, widget)
+        if ok and shown == true then
+            return
+        end
+    elseif widget._hidden ~= true then
+        return
+    end
+    if type(widget.Show) == "function" then
+        pcall(widget.Show, widget)
+    end
+end
+
+-- Every Records band line (Close Calls, Long Life, The Fallen, Danger
+-- Ledger) with its band header, and the builder's output box with the
+-- scroll and panel Hardcore owns around it.
+local function EnsureContentShown(ui)
+    if type(ui) ~= "table" then
+        return
+    end
+    for _, setName in ipairs({ "recordFallen", "recordCalls", "recordLife", "recordLedger" }) do
+        local set = ui[setName]
+        if type(set) == "table" then
+            for _, widget in ipairs(set) do
+                EnsureShown(widget)
+            end
+        end
+    end
+    if type(ui.recordBandTitles) == "table" then
+        for _, widget in pairs(ui.recordBandTitles) do
+            EnsureShown(widget)
+        end
+    end
+    if type(ui.recordBandBars) == "table" then
+        for _, widget in pairs(ui.recordBandBars) do
+            EnsureShown(widget)
+        end
+    end
+    EnsureShown(ui.builderOutputPanel)
+    EnsureShown(ui.builderOutputScroll)
+    EnsureShown(ui.builderOutput)
+end
+
 -- The verdict banner follows the verdict: muted red while any veto
 -- stands, muted green once the page is READY (warnings included).
 local function PaintVerdictBanner(ui, hasVeto)
@@ -1669,6 +1753,10 @@ function ns:RenderTabPage(page)
     if ui == nil then
         return
     end
+
+    -- 2.3.5 (H1): the shown-state family is re-shown on every render,
+    -- covering the initial build, OnShow, and active-tab refresh alike.
+    EnsureContentShown(ui)
 
     -- Size on every render, not just on nav clicks: a section page shown
     -- straight from the rail (OnShow) never passes through the legacy
@@ -1721,10 +1809,42 @@ function ns:RenderTabPage(page)
             line = line + 1
         end
     else
-        for index, row in ipairs(CHECK_ROWS) do
+        -- 2.3.5 (H3): models key by row id - a scoped-out row has no
+        -- model, so positional indexing would misalign the rows after
+        -- it. Scoped-out rows hide (row and icon) with followers
+        -- re-anchored under the last visible row, so absence leaves no
+        -- gap; present rows re-show for toon switches both ways.
+        local byId = {}
+        for _, model in ipairs(models) do
+            if type(model) == "table" and model.id ~= nil then
+                byId[model.id] = model
+            end
+        end
+        local lastWidget = nil
+        for _, row in ipairs(CHECK_ROWS) do
             local widget = ui.rows[row.id]
-            local model = models[index]
-            if widget ~= nil and model ~= nil then
+            local model = byId[row.id]
+            if widget == nil then
+                -- no widget built for this row: nothing to fill or hide.
+            elseif model == nil then
+                -- 2.3.5 (H3): the scoped-out row hides (and its icon);
+                -- the run row re-pins below under the last visible row.
+                if type(widget.Hide) == "function" then
+                    pcall(widget.Hide, widget)
+                end
+                local icon = ui.rowIcons ~= nil and ui.rowIcons[row.id] or nil
+                if type(icon) == "table" and type(icon.Hide) == "function" then
+                    pcall(icon.Hide, icon)
+                end
+            else
+                lastWidget = widget
+                if type(widget.Show) == "function" then
+                    pcall(widget.Show, widget)
+                end
+                local icon = ui.rowIcons ~= nil and ui.rowIcons[row.id] or nil
+                if type(icon) == "table" and type(icon.Show) == "function" then
+                    pcall(icon.Show, icon)
+                end
                 local prefix = "Pass: "
                 if model.state == "flag" then
                     prefix = "FLAGGED: "
@@ -1742,6 +1862,22 @@ function ns:RenderTabPage(page)
                 end
                 SetText(widget, text)
                 PaintRowColor(widget, model.state)
+            end
+        end
+        -- 2.3.5 (H3): the run row follows the last visible check row
+        -- under its build offsets, so a scoped trailing row closes the
+        -- gap and a returning row restores it. The sizing below walks
+        -- the button's own anchors, so the content height follows.
+        local leadButton = ui.runButton or ui.exportButton
+        if lastWidget ~= nil and type(leadButton) == "table"
+            and type(leadButton.ClearAllPoints) == "function"
+            and type(leadButton.SetPoint) == "function"
+        then
+            pcall(leadButton.ClearAllPoints, leadButton)
+            pcall(leadButton.SetPoint, leadButton, "TOPLEFT",
+                lastWidget, "BOTTOMLEFT", 0, -12)
+            if ui.sectionBottom ~= nil then
+                ui.sectionBottom.check = leadButton
             end
         end
     end
@@ -1839,7 +1975,7 @@ function ns:BuildTabSettings(card, width, localY)
     end
 
     local lines = {
-        "Hardcore runs a five-check survival scan on every level-up and on demand (/dhc check).",
+        "Hardcore runs a survival scan on every level-up and on demand (/dhc check): gear, zone, consumables, talents, durability, bag space, hearthstone, and ranged weapon - the ranged row only for classes with a ranged slot.",
         string.format("It flags gear lag over %d average or %d on one slot, low zones, low consumables, banked points, and worn gear.",
             tonumber(self.GEAR_AVG_LAG_MAX) or 10, tonumber(self.GEAR_SLOT_LAG_MAX) or 15),
         "Turning Hardcore off here hides its tab and home card. Saved results stay, and /dhc check keeps working while hidden.",

@@ -1,6 +1,6 @@
 local addonName, ns = ...
 
-ns.VERSION = "2.3.4"
+ns.VERSION = "2.3.5"
 ns.QUESTION = "Am I in a good state to keep going with Hardcore, or do I need to fix something?"
 ns.disabled = false
 ns.registered = false
@@ -136,32 +136,13 @@ ns.Say = ChatPrint
 local function PrintHelp()
     ChatPrint("Dossier Hardcore " .. tostring(ns.VERSION or "?") .. ": " .. ns.QUESTION)
     ChatPrint("/dhc check — run the survival check now and show the answer")
-    ChatPrint("/dhc selftest — per-feature counts, FAILED on impossible states")
     ChatPrint("/dhc help — this help")
 end
 
 local function HandleSlash(message)
     local argument = string.lower(string.gsub(tostring(message or ""), "^%s*(.-)%s*$", "%1"))
 
-    if argument == "selftest" then
-        if type(ns.RunSelftest) == "function" then
-            local ok, lines, failed = pcall(ns.RunSelftest)
-
-            if ok and type(lines) == "table" then
-                for _, line in ipairs(lines) do
-                    ChatPrint(tostring(line))
-                end
-
-                if tonumber(failed) ~= 0 then
-                    ChatPrint("Dossier Hardcore selftest: " .. tostring(failed) .. " FAILED")
-                end
-
-                return
-            end
-        end
-
-        ChatPrint("Dossier Hardcore selftest is unavailable.")
-    elseif argument == "check" or argument == "" then
+    if argument == "check" or argument == "" then
         local result, inputs = ns:RunCheck()
 
         if result then

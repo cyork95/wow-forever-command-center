@@ -435,13 +435,23 @@ local function CheckHearthstoneCooldown(inputs, warnings, order, details)
     end
 end
 
--- 2.3.1: the hunter's ranged slot, through the equip-location route
--- (ns.HasRangedEquipped over the collected gear). A hunter whose gear
--- was read and carries no ranged weapon vetoes: no ranged attack means
+-- 2.3.1: the ranged slot, through the client slot route (Collect)
+-- with the equip-location scan behind it. A hunter whose gear was
+-- read and carries no ranged weapon vetoes: no ranged attack means
 -- no safe tag and no finish. Unreadable gear (nil, or an empty slot
 -- list that proves nothing was read) stays silent.
+-- 2.3.5 (H3): scoped by the client's slot verdict, never a class
+-- list. rangedSlot == false means this character has no ranged slot:
+-- no row, no flag, the verdict ignores it. A slot with nothing
+-- equipped vetoes only hunters; other classes pass with an honest
+-- optional note. rangedSlot == nil means the client could not answer
+-- and preserves the pre-2.3.5 Hunter-gated behavior exactly.
 local function CheckRangedWeapon(inputs, flags, order, details)
-    if inputs.class ~= "Hunter" then
+    details.rangedSlot = inputs.rangedSlot
+    if inputs.rangedSlot == false then
+        return
+    end
+    if inputs.class ~= "Hunter" and inputs.rangedSlot ~= true then
         return
     end
     if inputs.hasRanged == nil then
@@ -456,6 +466,10 @@ local function CheckRangedWeapon(inputs, flags, order, details)
     end
     details.hasRanged = inputs.hasRanged
     if inputs.hasRanged == false then
+        if inputs.rangedSlot == true and inputs.class ~= "Hunter" then
+            details.rangedNote = "No ranged weapon equipped (optional loadout)."
+            return
+        end
         AddFlag(flags, order, SEV_CONSUMABLE + 2,
             "No ranged weapon equipped - a hunter with no ranged attack cannot tag or finish from safety.",
             "ranged")

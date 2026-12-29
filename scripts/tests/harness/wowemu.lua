@@ -135,16 +135,31 @@ function date(fmt, t)
 end
 
 -- -------------------------------------------------------------------- frames
-local frameMethods = {
-    RegisterEvent = function() end,
-    UnregisterEvent = function() end,
-    SetScript = function() end,
-    GetWidth = function() return 100 end,
-    GetHeight = function() return 100 end,
-}
+-- Honest shown-state (2.3.5 H1): a fresh frame is shown like the
+-- client, Show/Hide flip only its own flag, and IsShown/IsVisible
+-- walk the parent chain - a frame created under a hidden parent, or
+-- hidden after creation, counts as NOT shown. Anything else stays a
+-- no-op exactly like before.
+local function frameIsShown(self)
+    local node = self
+    while type(node) == "table" do
+        if node._shown == false then
+            return false
+        end
+        node = node._parent
+    end
+    return true
+end
 
-function CreateFrame(frameType, name, parent, template)
-    return setmetatable({}, {
+local frameMethods = {}
+
+local function newFrame(parent)
+    local frame = {}
+    if type(parent) == "table" then
+        frame._parent = parent
+    end
+    frame._shown = true
+    return setmetatable(frame, {
         __index = function(_, key)
             local known = frameMethods[key]
             if known ~= nil then
@@ -153,6 +168,53 @@ function CreateFrame(frameType, name, parent, template)
             return function() end
         end,
     })
+end
+
+frameMethods.RegisterEvent = function() end
+frameMethods.UnregisterEvent = function() end
+frameMethods.SetScript = function() end
+frameMethods.GetWidth = function() return 100 end
+frameMethods.GetHeight = function() return 100 end
+frameMethods.Show = function(self)
+    if type(self) == "table" then
+        self._shown = true
+    end
+end
+frameMethods.Hide = function(self)
+    if type(self) == "table" then
+        self._shown = false
+    end
+end
+frameMethods.IsShown = function(self)
+    return frameIsShown(self)
+end
+frameMethods.IsVisible = function(self)
+    return frameIsShown(self)
+end
+frameMethods.GetParent = function(self)
+    if type(self) == "table" then
+        return self._parent
+    end
+    return nil
+end
+frameMethods.SetParent = function(self, parent)
+    if type(self) == "table" then
+        if type(parent) == "table" then
+            self._parent = parent
+        else
+            self._parent = nil
+        end
+    end
+end
+frameMethods.CreateTexture = function(self)
+    return newFrame(self)
+end
+frameMethods.CreateFontString = function(self)
+    return newFrame(self)
+end
+
+function CreateFrame(frameType, name, parent, template)
+    return newFrame(parent)
 end
 
 C_Timer = {

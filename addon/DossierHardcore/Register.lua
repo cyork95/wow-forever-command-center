@@ -105,7 +105,7 @@ function ns:TryRegisterVariant()
             } },
         }
 
-        -- The registered rail icons, kept where the selftest can quote
+        -- The registered rail icons, kept where the harness can quote
         -- them: the spec table itself belongs to Core after RegisterVariant.
         local icons = {}
         for _, group in ipairs(spec.sections) do

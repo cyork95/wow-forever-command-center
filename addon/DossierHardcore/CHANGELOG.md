@@ -1,6 +1,11 @@
 # Dossier Hardcore Changelog
 
-## 2.3.4
+## 2.3.5
+
+- Shown-state family re-asserts itself on every render: every Records band line (Close Calls, Long Life, The Fallen, Danger Ledger) with its band header, and the builder's output box with its scroll and panel, are re-shown whenever their page renders. Cody's failing run measured section pages selected while the main frame stayed closed (creation under a hidden parent); a line hidden after creation now returns on re-render too. Nothing else changes about selection, nav, or sizing.
+- Ranged weapon row is slot-scoped, never class-listed: the client answers slot existence through GetInventorySlotInfo("RangedSlot"), and what sits in that slot answers equipped through GetInventoryItemLink, with the equip-location scan (now including INVTYPE_THROWN) behind both. Classes with no ranged slot carry no ranged row at all - absent, not "Not checked" - and the verdict ignores them. A slot with nothing equipped vetoes only hunters; other classes pass with an honest optional note. Where the client cannot answer, the pre-2.3.5 Hunter-gated behavior is preserved exactly.
+- The in-game selftest is removed: `/dhc selftest` and its check code are gone (the slash routes unknown words to help, as before), and the help output no longer advertises it. The build suite carries the same proofs directly. The settings card now describes the full eight-row survival scan including the slot-scoped ranged row.
+- Nothing else changes: recording behavior, the Guardian, level-up and home-card routes, prompt content, and the frozen export shape. No new SavedVariables. Core is untouched.
 
 - The Forever context block that opens the builder prompt now reads "an official Blizzard release — not retail WoW and not Classic Era" (was "a custom World of Warcraft server"). Nothing else in the prompt changes.
 

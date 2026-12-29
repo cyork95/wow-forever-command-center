@@ -250,6 +250,64 @@ do
         and NS.HasRangedEquipped({ { label = "Main Hand",
             item = { equipLoc = "INVTYPE_WEAPON" } } }) == false,
         "no ranged slot reads as absent, never as unreadable")
+    say(type(NS.HasRangedEquipped) == "function"
+        and NS.HasRangedEquipped({ { label = "Ranged",
+            item = { equipLoc = "INVTYPE_THROWN" } } }) == true,
+        "thrown weapons ride the ranged slot")
+end
+
+-- 9d. (2.3.5 H3, Step-0 pinned): slot-scoped ranged row. Core 5.1.8
+-- never collects a ranged slot, so in the client the gear scan is
+-- always empty; the slot verdict comes from the client instead.
+-- Slotless classes carry no ranged model (absent, not Not checked)
+-- and the verdict ignores them; a slot with nothing equipped vetoes
+-- only hunters. Each proof below fails on the pre-fix tree.
+do
+    local function modelById(result, id)
+        local models = NS.RowModel(result)
+        if type(models) ~= "table" then
+            return nil, 0
+        end
+        local found = nil
+        for _, model in ipairs(models) do
+            if type(model) == "table" and model.id == id then
+                found = model
+            end
+        end
+        return found, #models
+    end
+    local slotless = NS.Evaluate(baseInputs({ class = "Rogue",
+        rangedSlot = false, hasRanged = false }))
+    say(slotless.verdict == "READY", "slotless rogue ignores the ranged slot")
+    say(slotless.details ~= nil and slotless.details.rangedSlot == false,
+        "slot verdict rides the details")
+    local noRangedModel, modelCount = modelById(slotless, "ranged")
+    say(noRangedModel == nil and modelCount == 7,
+        "slotless check carries no ranged model (" .. tostring(modelCount) .. "/7)")
+    local slotHunter = NS.Evaluate(baseInputs({ rangedSlot = false,
+        hasRanged = false }))
+    say(slotHunter.verdict == "READY"
+        and string.find(flagText(slotHunter), "ranged weapon", 1, true) == nil,
+        "slotless hunter carries no ranged veto either")
+    local spareRogue = NS.Evaluate(baseInputs({ class = "Rogue",
+        rangedSlot = true, hasRanged = false }))
+    say(spareRogue.verdict == "READY", "unfilled slot vetoes no non-hunter")
+    local spareModel = modelById(spareRogue, "ranged")
+    say(type(spareModel) == "table" and spareModel.state == "pass"
+        and string.find(tostring(spareModel.reason), "optional loadout", 1, true) ~= nil,
+        "unfilled slot passes non-hunters with the optional note")
+    local armedRogue = NS.Evaluate(baseInputs({ class = "Rogue",
+        rangedSlot = true, hasRanged = true }))
+    local armedModel = modelById(armedRogue, "ranged")
+    say(type(armedModel) == "table" and armedModel.state == "pass"
+        and string.find(tostring(armedModel.reason), "Ranged weapon equipped", 1, true) ~= nil,
+        "equipped slot passes non-hunters like hunters")
+    local bareHunter = NS.Evaluate(baseInputs({ rangedSlot = true,
+        hasRanged = false }))
+    local bareModel = modelById(bareHunter, "ranged")
+    say(bareHunter.verdict == "FIX BEFORE CONTINUING"
+        and type(bareModel) == "table" and bareModel.state == "flag",
+        "unfilled slot still vetoes hunters")
 end
 
 -- 9c. (2.3) Unspent points quote their route: client API, derived
@@ -302,7 +360,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.3.4",
+        "Dossier Hardcore 2.3.5",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -813,6 +871,54 @@ local fakeDossier = {
 _G.Dossier = fakeDossier
 NS:Initialize()
 
+-- 13b. (2.3.5 H3): the client slot route answers through collection.
+-- No slot API: unanswerable, old behavior. Slot resolves: the slot
+-- verdict rides along; an equipped link wins, and a resolved empty
+-- slot is authoritative over the gear scan.
+do
+    local savedSlotInfo = _G.GetInventorySlotInfo
+    local savedItemLink = _G.GetInventoryItemLink
+    local collected0 = NS.CollectInputs()
+    say(collected0 ~= nil and collected0.rangedSlot == nil,
+        "no slot API leaves the slot verdict unanswerable")
+    say(collected0 ~= nil and collected0.hasRanged == true,
+        "gear scan still finds the collected ranged item")
+    _G.GetInventorySlotInfo = function(name)
+        if name == "RangedSlot" then
+            return 18
+        end
+        return nil
+    end
+    _G.GetInventoryItemLink = function(unit, slot)
+        if unit == "player" and tonumber(slot) == 18 then
+            return "|Hitem:12345|h[Worn Shortbow]|h"
+        end
+        return nil
+    end
+    local collected1 = NS.CollectInputs()
+    say(collected1 ~= nil and collected1.rangedSlot == true,
+        "resolved slot reports the slot exists")
+    say(collected1 ~= nil and collected1.hasRanged == true,
+        "equipped link reports the weapon equipped")
+    _G.GetInventoryItemLink = function(unit, slot)
+        return nil
+    end
+    local collected2 = NS.CollectInputs()
+    say(collected2 ~= nil and collected2.rangedSlot == true
+        and collected2.hasRanged == false,
+        "resolved empty slot reports nothing equipped")
+    _G.GetInventorySlotInfo = function(name)
+        return nil
+    end
+    local collected3 = NS.CollectInputs()
+    say(collected3 ~= nil and collected3.rangedSlot == false,
+        "unresolved slot reports no ranged slot")
+    say(collected3 ~= nil and collected3.hasRanged == true,
+        "unresolved slot still falls back to the gear scan")
+    _G.GetInventorySlotInfo = savedSlotInfo
+    _G.GetInventoryItemLink = savedItemLink
+end
+
 -- 14. Guard present: registration carries the spec.
 say(NS.registered == true, "platform present selects the tab path")
 say(registeredSpec ~= nil, "registration reached Core")
@@ -911,8 +1017,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.3.4", 1, true) ~= nil,
-    "export window titles the 2.3.4 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.3.5", 1, true) ~= nil,
+    "export window titles the 2.3.5 version")
 
 -- 16c. (2.3.1) The Core-mirrored prompt builder: five full-width
 -- type tabs with stock icons in order over a bare wheel scroll, a
@@ -1053,17 +1159,8 @@ say(ui.guideScroll == nil, "no fixed-height guide slot remains")
 say(type(ui.guideRaw) == "table" and #ui.guideRaw > 0
     and type(ui.guideWidgets) == "table" and #ui.guideWidgets == #ui.guideRaw,
     "guide renders every line on the full page")
-do
-    local lines, failed = NS.RunSelftest()
-    local layoutLine = nil
-    for _, line in ipairs(lines or {}) do
-        if string.find(line, "no fixed-height guide slot", 1, true) ~= nil then
-            layoutLine = line
-        end
-    end
-    say(layoutLine ~= nil and string.sub(tostring(layoutLine), 1, 2) == "ok",
-        "selftest full-page guide: " .. tostring(layoutLine))
-end
+-- 2.3.5 (H2): the client selftest is gone; the direct lines above
+-- carry the same proof, so no quoter remains.
 say(ui.builderOutput ~= nil and ui.builderOutput._focused == true,
     "Copy prompt focuses the output like Core's Copy")
 say(ui.builderOutput ~= nil and ui.builderOutput._highlighted == true,
@@ -1212,16 +1309,8 @@ do
         -- probe removed
     end
     say(b1ok, "every type button fills the builder with its own type and name")
-    -- The client selftest carries the same proof as one line per type;
-    -- all five must read ok here, none may on the pre-fix code.
-    local selfLines = NS.RunSelftest()
-    local typeLines = 0
-    for _, line in ipairs(type(selfLines) == "table" and selfLines or {}) do
-        if string.sub(tostring(line), 1, 19) == "ok - builder fills " then
-            typeLines = typeLines + 1
-        end
-    end
-    say(typeLines == 5, "selftest quotes one ok fill line per type (" .. tostring(typeLines) .. "/5)")
+    -- 2.3.5 (H2): the client selftest is gone; the direct fill loop
+    -- above carries the same proof, so no quoter remains.
 end
 
 -- V1 (2.1): parent zone resolves the inn; unknown parent keeps the
@@ -1629,8 +1718,73 @@ do
     end
 end
 
--- 23 (2.2): independent per-page geometry oracle (not Selftest's
--- helpers). Every section page's band anchors resolve inside the
+-- 22b. (2.3.5 H3): render half of the slot scoping. The slotless
+-- row hides and the hearth row closes ranks under durability;
+-- nothing else moves and no verdict shifts. Fails on the pre-fix
+-- tree (positional models misalign; nothing hides).
+do
+    local slotless = NS.Evaluate(baseInputs({ class = "Rogue",
+        rangedSlot = false, hasRanged = false }))
+    local hp = stubWidget()
+    hp._h = 496
+    registeredSpec.buildPage(hp)
+    local hui = hp.HardcoreUI
+    local savedLast = DossierHardcoreDBChar.lastResult
+    DossierHardcoreDBChar.lastResult = slotless
+    local okRender = pcall(NS.RenderTabPage, NS, hp)
+    say(okRender and type(hui) == "table", "slotless page renders")
+    if okRender and type(hui) == "table" then
+        local rangedWidget = hui.rows ~= nil and hui.rows.ranged or nil
+        say(type(rangedWidget) == "table" and rangedWidget._hidden == true,
+            "slotless ranged row hides")
+        local hearthWidget = hui.rows ~= nil and hui.rows.hearth or nil
+        local duraWidget = hui.rows ~= nil and hui.rows.durability or nil
+        local hearthText = type(hearthWidget) == "table" and hearthWidget._text or nil
+        say(type(hearthWidget) == "table" and hearthWidget._hidden ~= true
+            and type(hearthText) == "string" and hearthText ~= "",
+            "hearth row still shows after the scoped row")
+        local bagsWidget = hui.rows ~= nil and hui.rows.bags or nil
+        local relOk = false
+        if type(hearthWidget) == "table" and type(bagsWidget) == "table"
+            and type(hearthWidget.GetPoint) == "function" then
+            local _, rel = hearthWidget:GetPoint(1)
+            relOk = rel == bagsWidget
+        end
+        say(relOk, "hearth row keeps its anchor under bags (no gap)")
+        local runPinned = false
+        local runButton = hui.runButton
+        if type(runButton) == "table" and type(hearthWidget) == "table"
+            and type(runButton.GetPoint) == "function" then
+            local _, rel = runButton:GetPoint(1)
+            runPinned = rel == hearthWidget
+        end
+        say(runPinned, "run row follows the last visible row")
+        say(hui.sectionBottom ~= nil and hui.sectionBottom.check == runButton,
+            "sizing follows the re-pinned run row")
+        local shownCount, hiddenCount = 0, 0
+        for _, id in ipairs({ "gear", "zone", "consumables", "talents",
+            "durability", "bags", "hearth" }) do
+            local w = hui.rows ~= nil and hui.rows[id] or nil
+            if type(w) == "table" and w._hidden ~= true then
+                shownCount = shownCount + 1
+            end
+        end
+        if type(rangedWidget) == "table" and rangedWidget._hidden == true then
+            hiddenCount = 1
+        end
+        say(shownCount == 7 and hiddenCount == 1,
+            "seven rows show, exactly the scoped one hides")
+    else
+        say(false, "slotless ranged row hides")
+        say(false, "hearth row still shows after the scoped row")
+        say(false, "hearth row re-anchors under durability (no gap)")
+        say(false, "seven rows show, exactly the scoped one hides")
+    end
+    DossierHardcoreDBChar.lastResult = savedLast
+end
+
+-- 23 (2.2): independent per-page geometry oracle (own helpers,
+-- never the removed client's). Every section page's band anchors resolve inside the
 -- 748x512 page through real anchor chains and ancestor visibility,
 -- the check the old harness could not express.
 do
@@ -1899,7 +2053,7 @@ do
             hBand(probe, tag .. " life", titles.life, { "Long Life" })
             -- The fixture banks Danger data, so slot 1 carries a data
             -- line here; the empty-state name is proven by the
-            -- committed selftest under its own empty state.
+            -- empty-state block under its own empty state below.
             local ledgerEmpty = true
             if type(NS.DangerTop) == "function" then
                 local okD, top = pcall(NS.DangerTop, 3)
@@ -1970,53 +2124,339 @@ do
         end
     end
 
-    -- The committed selftest's own P1 lines, quoted: probe path (no Core
-    -- selection here), same builders, same geometry discipline.
-    local testLines = NS.RunSelftest()
-    -- Line names carry a [live]/[legacy]/[probe] via tag, so quote the
-    -- stable core plus the verdict word.
-    local function hasOkTag(core, tail)
-        for _, line in ipairs(testLines or {}) do
-            if string.sub(line, 1, 2) == "ok"
-                and string.find(line, core, 1, true) ~= nil
-                and string.find(line, tail or "exists", 1, true) ~= nil
-            then
-                return true
+    -- 23e. (2.3.5 H1, Step-0 pinned): the shown-state family. Cody's
+    -- failing run measured section pages selected while the main frame
+    -- stayed closed: every "[live] is shown" line failed with exists
+    -- and anchors green. Both ancestor states run through the real
+    -- section builders here: under a hidden ancestor nothing reports
+    -- shown (the repro - green before and after, it documents the
+    -- mechanism, not the fix); under a shown page everything does. The
+    -- fix proof is the third state: a line hidden after creation
+    -- returns on re-render (fails on the pre-fix tree).
+    do
+        local shutRoot = stubWidget()
+        shutRoot:Hide()
+        local shutRecords = stubWidget()
+        shutRecords._parent = shutRoot
+        local okShut = pcall(NS.BuildRecordsPage, NS, shutRecords)
+        local shutUi = okShut and shutRecords.HardcoreUI or nil
+        say(okShut and type(shutUi) == "table",
+            "records page builds under a closed panel")
+        if type(shutUi) == "table" then
+            local shutLine = type(shutUi.recordCalls) == "table"
+                and shutUi.recordCalls[1] or nil
+            say(type(shutLine) == "table", "closed-panel records line exists")
+            say(hShown(shutLine) == false,
+                "closed-panel records line is NOT shown (Step-0 repro)")
+            local shutLedger = type(shutUi.recordLedger) == "table"
+                and shutUi.recordLedger[1] or nil
+            say(hShown(shutLedger) == false,
+                "closed-panel ledger line is NOT shown (Step-0 repro)")
+        else
+            say(false, "closed-panel records line exists")
+            say(false, "closed-panel records line is NOT shown (Step-0 repro)")
+            say(false, "closed-panel ledger line is NOT shown (Step-0 repro)")
+        end
+        local shutBuilder = stubWidget()
+        shutBuilder._parent = shutRoot
+        local okShutB = pcall(NS.BuildBuilderPage, NS, shutBuilder)
+        local shutUiB = okShutB and shutBuilder.HardcoreUI or nil
+        if type(shutUiB) == "table" then
+            say(hShown(shutUiB.builderOutput) == false,
+                "closed-panel builder output is NOT shown (Step-0 repro)")
+        else
+            say(false, "closed-panel builder output is NOT shown (Step-0 repro)")
+        end
+        local openRecords = stubWidget()
+        openRecords:SetSize(748, 512)
+        local okOpen = pcall(NS.BuildRecordsPage, NS, openRecords)
+        local openUi = okOpen and openRecords.HardcoreUI or nil
+        say(okOpen and type(openUi) == "table",
+            "records page builds under an open panel")
+        if type(openUi) == "table" then
+            local allShown = true
+            for _, setName in ipairs({ "recordFallen", "recordCalls",
+                "recordLife", "recordLedger" }) do
+                local set = openUi[setName]
+                if type(set) ~= "table" or #set == 0 then
+                    allShown = false
+                else
+                    for _, widget in ipairs(set) do
+                        if not hShown(widget) then
+                            allShown = false
+                        end
+                    end
+                end
+            end
+            for _, group in ipairs({ openUi.recordBandTitles, openUi.recordBandBars }) do
+                if type(group) ~= "table" then
+                    allShown = false
+                else
+                    for _, widget in pairs(group) do
+                        if not hShown(widget) then
+                            allShown = false
+                        end
+                    end
+                end
+            end
+            say(allShown, "open-panel records bands are all shown")
+            local doomed = type(openUi.recordCalls) == "table"
+                and openUi.recordCalls[1] or nil
+            if type(doomed) == "table" and type(doomed.Hide) == "function" then
+                doomed:Hide()
+                say(hShown(doomed) == false,
+                    "setup: the hidden-after-creation line is not shown")
+                local okRender = pcall(NS.RenderTabPage, NS, openRecords)
+                say(okRender, "re-render runs after a line was hidden")
+                if okRender then
+                    say(hShown(doomed) == true,
+                        "re-render re-shows the hidden line (H1 fix)")
+                else
+                    say(false, "re-render re-shows the hidden line (H1 fix)")
+                end
+            else
+                say(false, "setup: the hidden-after-creation line is not shown")
+                say(false, "re-render runs after a line was hidden")
+                say(false, "re-render re-shows the hidden line (H1 fix)")
+            end
+        else
+            say(false, "open-panel records bands are all shown")
+            say(false, "setup: the hidden-after-creation line is not shown")
+            say(false, "re-render runs after a line was hidden")
+            say(false, "re-render re-shows the hidden line (H1 fix)")
+        end
+        local openBuilder = stubWidget()
+        openBuilder:SetSize(748, 512)
+        local okOpenB = pcall(NS.BuildBuilderPage, NS, openBuilder)
+        local openUiB = okOpenB and openBuilder.HardcoreUI or nil
+        if type(openUiB) == "table" then
+            say(hShown(openUiB.builderOutput) == true,
+                "open-panel builder output is shown")
+            say(hShown(openUiB.builderOutputScroll) == true,
+                "open-panel builder scroll is shown")
+            say(hShown(openUiB.builderOutputPanel) == true,
+                "open-panel builder panel is shown")
+            if type(openUiB.builderOutput) == "table"
+                and type(openUiB.builderOutput.Hide) == "function" then
+                openUiB.builderOutput:Hide()
+                pcall(NS.RenderTabPage, NS, openBuilder)
+                say(hShown(openUiB.builderOutput) == true,
+                    "re-render re-shows a hidden builder output (H1 fix)")
+            else
+                say(false, "re-render re-shows a hidden builder output (H1 fix)")
+            end
+        else
+            say(false, "open-panel builder output is shown")
+            say(false, "open-panel builder scroll is shown")
+            say(false, "open-panel builder panel is shown")
+            say(false, "re-render re-shows a hidden builder output (H1 fix)")
+        end
+    end
+
+    -- 2.3.5 (H2): the client selftest is gone; its P1 lines were
+    -- quotes of the same builders this block drives directly (verdict
+    -- and bands above, sizing in 23d, banner in test 29, icons above,
+    -- fixture vetoes in 9b, metrics in 16d). The quoter-only proofs
+    -- move to direct asserts in 23f below.
+
+-- 23f. (2.3.5 H2): quoter-only proofs, now direct. The deleted
+-- selftest quoted these; each runs the same builder or model here.
+do
+    -- Guide standalone title, and the guide stays off the rail.
+    local legacyPage = stubWidget()
+    legacyPage:SetSize(748, 512)
+    local okGuide = pcall(registeredSpec.buildPage, legacyPage)
+    local legacyUi = okGuide and legacyPage.HardcoreUI or nil
+    local guideTitle = type(legacyUi) == "table" and legacyUi.guideTitle or nil
+    local titleText = type(guideTitle) == "table" and guideTitle._text or nil
+    say(type(titleText) == "string"
+        and string.find(titleText, "Survival Guide", 1, true) ~= nil,
+        "guide page stands alone with its title")
+    local railHasGuide = false
+    for _, id in ipairs(NS.HARDCORE_SECTION_ORDER or {}) do
+        if id == "guide" then
+            railHasGuide = true
+        end
+    end
+    say(railHasGuide == false, "guide stays off the rail")
+    -- A warn state sorts between flag and pass on the shared RowModel.
+    local warnModels = NS.RowModel({ verdict = "READY", flags = {},
+        warnings = { { check = "hearth", severity = 10,
+            text = "Hearthstone on cooldown (15 more minutes) - wait." } },
+        details = {} })
+    local hearthModel = nil
+    for _, model in ipairs(type(warnModels) == "table" and warnModels or {}) do
+        if type(model) == "table" and model.id == "hearth" then
+            hearthModel = model
+        end
+    end
+    say(hearthModel ~= nil and hearthModel.state == "warn",
+        "warning rows sort between flags and passes")
+    -- Unreadable is its own row state, never a pass; a stocked run
+    -- passes everywhere. Crafted results, no fixtures needed.
+    do
+        local unreadableResult = { verdict = "READY", flags = {},
+            warnings = {},
+            details = {
+                zoneNote = "zone unreadable - no zone verdict.",
+                durabilityNote = "gear unreadable - no durability verdict.",
+            } }
+        local models = NS.RowModel(unreadableResult)
+        local byLabel = {}
+        for _, model in ipairs(type(models) == "table" and models or {}) do
+            if type(model) == "table" then
+                byLabel[model.label] = model
             end
         end
-        return false
+        local function unknownOk(label)
+            local model = byLabel[label]
+            return model ~= nil and model.state == "unknown"
+                and type(model.reason) == "string" and model.reason ~= ""
+                and model.details == nil
+        end
+        say(unknownOk("Ranged weapon"), "unreadable ranged models Not checked")
+        say(unknownOk("Bag space"), "unreadable bags model Not checked")
+        say(unknownOk("Hearthstone"), "unreadable hearth models Not checked")
+        say(unknownOk("Zone vs level"), "zone with no verdict models Not checked")
+        say(unknownOk("Talent points"), "unreadable talents model Not checked")
+        say(unknownOk("Durability"), "durability with no gear list models Not checked")
+        local stockedResult = { verdict = "READY", flags = {},
+            warnings = {},
+            details = {
+                gearAverage = 22.0, gearCountedSlots = 16,
+                gearWorstSlot = "Head", gearWorstLag = 2,
+                zone = "Redridge Mountains", zoneMin = 15, zoneMax = 25,
+                zoneNote = "Redridge Mountains expects level 15-25;"
+                    .. " level 24 is inside the range.",
+                consumables = { potion = 5, bandage = 8,
+                    food = 10, water = 6 },
+                unspent = 0, talentSource = "derived",
+                lowestDurabilitySlot = "Head",
+                lowestDurabilityPct = 1.0,
+                freeBagSlots = 6,
+                hearthstoneNote = "hearthstone carried.",
+                hasRanged = true,
+            } }
+        local stockedModels = NS.RowModel(stockedResult)
+        local stockedOk, passSeen = true, false
+        for _, model in ipairs(type(stockedModels) == "table" and stockedModels or {}) do
+            if type(model) == "table" then
+                if model.state == "unknown" then
+                    stockedOk = false
+                end
+                if model.state == "pass" then
+                    passSeen = true
+                end
+            end
+        end
+        say(stockedOk and passSeen, "readable routes still model passes")
     end
-    say(hasOkTag("check verdict"), "selftest proves the check verdict renders")
-    say(hasOkTag("records fallen"), "selftest proves Records renders its bands")
-    say(hasOkTag("guide standalone title"), "selftest proves the guide page stands alone")
-    say(hasOkTag("builder offers all five types", "(5)"), "selftest proves the builder renders")
-    -- 2.3.1 proof lines, quoted: each fails on the pre-fix tree
-    -- (the stash-back run below), none is a skip in the harness.
-    say(hasOkTag("records band fallen spans the pane", "spans the pane"),
-        "selftest proves the full-width bands (H1)")
-    say(hasOkTag("records entries flow wide", "flow wide"),
-        "selftest proves the wide entries (H1)")
-    say(hasOkTag("scroll content equals measured check", "measured"),
-        "selftest proves the exact scroll sizing (H2)")
-    say(hasOkTag("banner follows the verdict", "follows the verdict"),
-        "selftest proves the verdict banner (H3)")
-    say(hasOkTag("check row gear carries its icon", "carries its icon"),
-        "selftest proves the per-row icons (H3)")
-    say(hasOkTag("warning rows sort between flags and passes", "sort between"),
-        "selftest proves the warning tier (H3)")
-    say(hasOkTag("stocked hunter passes the new checks", "passes the new checks"),
-        "selftest proves the stocked fixture (H3)")
-    say(hasOkTag("zero free bag slots vetoes", "vetoes"),
-        "selftest proves the bag-space veto (H3)")
-    say(hasOkTag("hearthstone cooldown warns without vetoing", "warns without vetoing"),
-        "selftest proves the cooldown warning (H3)")
-    say(hasOkTag("hunter with no ranged weapon vetoes", "vetoes"),
-        "selftest proves the ranged veto (H3)")
-    -- H4's rail-icon line only runs where the variant registered
-    -- (the client): the harness proves the same swap directly on the
-    -- captured API-2 section entries below.
-    say(hasOkTag("builder metrics mirror Core's layout", "mirror Core's layout"),
-        "selftest proves the mirrored metrics (H5)")
+    -- Wheel clamps per section page: 200 kicks down stop at the end,
+    -- 200 back return to the top; builder inners clamp the same way.
+    -- No range or script here means the client proves it (neutral
+    -- note, never a green fill).
+    for _, entry in ipairs(entries) do
+        local probe = stubWidget()
+        probe:SetSize(748, 512)
+        local okBuild = pcall(entry.buildPage, probe)
+        local ui = okBuild and probe.HardcoreUI or nil
+        local tag = "wheel " .. tostring(entry.id)
+        if not okBuild or type(ui) ~= "table" then
+            say(false, tag .. " builds")
+        else
+            local scroll = ui.pageScroll
+            local script = type(scroll) == "table"
+                and type(scroll.GetScript) == "function"
+                and scroll:GetScript("OnMouseWheel") or nil
+            if type(script) ~= "function" then
+                print("note - " .. tag .. " has no wheel script (client proves it)")
+            else
+                if type(scroll.SetVerticalScroll) == "function" then
+                    pcall(scroll.SetVerticalScroll, scroll, 0)
+                end
+                local range = nil
+                if type(scroll.GetVerticalScrollRange) == "function" then
+                    local okR, r = pcall(scroll.GetVerticalScrollRange, scroll)
+                    if okR and tonumber(r) ~= nil then
+                        range = tonumber(r)
+                    end
+                end
+                if range == nil or range <= 0 then
+                    print("note - " .. tag .. " has no scroll range (client proves it)")
+                else
+                    for _ = 1, 200 do
+                        pcall(script, scroll, -1)
+                    end
+                    local offset = nil
+                    if type(scroll.GetVerticalScroll) == "function" then
+                        local okO, v = pcall(scroll.GetVerticalScroll, scroll)
+                        if okO and tonumber(v) ~= nil then
+                            offset = tonumber(v)
+                        end
+                    end
+                    say(offset ~= nil and offset >= 0 and offset <= range + 8,
+                        "wheel stops at the page end on " .. tostring(entry.id))
+                    for _ = 1, 200 do
+                        pcall(script, scroll, 1)
+                    end
+                    local back = nil
+                    if type(scroll.GetVerticalScroll) == "function" then
+                        local okO, v = pcall(scroll.GetVerticalScroll, scroll)
+                        if okO and tonumber(v) ~= nil then
+                            back = tonumber(v)
+                        end
+                    end
+                    say(back ~= nil and back >= 0 and back <= 8,
+                        "wheel returns to the page top on " .. tostring(entry.id))
+                end
+            end
+            if entry.id == "builder" then
+                if type(ui.typeButtons) == "table" then
+                    for _, typeId in ipairs(NS.PROMPT_TYPE_ORDER or {}) do
+                        local button = ui.typeButtons[typeId]
+                        if type(button) == "table"
+                            and type(button.Click) == "function" then
+                            pcall(button.Click, button)
+                            break
+                        end
+                    end
+                end
+                for _, key in ipairs({ "builderTypeList", "builderOutputScroll" }) do
+                    local inner = ui[key]
+                    local innerScript = type(inner) == "table"
+                        and type(inner.GetScript) == "function"
+                        and inner:GetScript("OnMouseWheel") or nil
+                    local innerRange = nil
+                    if type(inner) == "table"
+                        and type(inner.GetVerticalScrollRange) == "function" then
+                        local okR, r = pcall(inner.GetVerticalScrollRange, inner)
+                        if okR and tonumber(r) ~= nil then
+                            innerRange = tonumber(r)
+                        end
+                    end
+                    if type(innerScript) ~= "function" or innerRange == nil
+                        or innerRange <= 0
+                    then
+                        print("note - inner wheel skipped for " .. tostring(key)
+                            .. " (no range - client proves it)")
+                    else
+                        for _ = 1, 200 do
+                            pcall(innerScript, inner, -1)
+                        end
+                        local atEnd = nil
+                        local okO, v = pcall(inner.GetVerticalScroll, inner)
+                        if okO and tonumber(v) ~= nil then
+                            atEnd = tonumber(v)
+                        end
+                        say(atEnd ~= nil and atEnd >= 0
+                            and atEnd <= innerRange + 8,
+                            "wheel stops at the inner end (" .. tostring(key) .. ")")
+                    end
+                end
+            end
+        end
+    end
+end
 
 -- 23c. (2.3) Builder fill is order-proof. Legacy and section builder
 -- pages each own a builder output; one type click must fill BOTH.
@@ -2816,52 +3256,12 @@ do
     end
 end
 
--- 27. (2.3.2) The client selftest carries the same proofs, one line
--- each: every 2.3.2 selftest line must read ok here, none may on the
--- pre-fix code (where the lines are absent or fail).
-do
-    local selfLines = NS.RunSelftest()
-    local wanted = {
-        "check rows share one left edge",
-        "check rows align with the banner's left edge",
-        "unreadable ranged models Not checked",
-        "unreadable bags model Not checked",
-        "unreadable hearth models Not checked",
-        "zone with no verdict models Not checked",
-        "unreadable talents model Not checked",
-        "durability with no gear list models Not checked",
-        "readable routes still model passes",
-        "question box wires a live re-assembly script",
-        "typing re-assembles the prompt without any Update control",
-        "intent block drops the Update row",
-        "clicking a type marks exactly one type selected",
-        "larger check rows still fit the measured content",
-        "larger check rows never overlap",
-        "veto banner constant is deep desaturated red",
-        "READY banner constant is deep desaturated green",
-        "iLvl-1 trinkets pass the gear check",
-        "above the band passes with honest words",
-        "wheel stops at the page end on ",
-        "wheel returns to the page top on ",
-        "wheel stops at the inner end (",
-    }
-    local missingOk = true
-    for _, needle in ipairs(wanted) do
-        local found = nil
-        for _, line in ipairs(type(selfLines) == "table" and selfLines or {}) do
-            if string.find(line, needle, 1, true) ~= nil then
-                found = line
-                break
-            end
-        end
-        say(found ~= nil and string.sub(tostring(found), 1, 2) == "ok",
-            "selftest 2.3.2: " .. needle)
-        if found == nil then
-            missingOk = false
-        end
-    end
-    say(missingOk, "client selftest quotes every 2.3.2 proof line")
-end
+-- 27. (2.3.2, H2 2.3.5): the client selftest is gone. Every proof
+-- above now runs directly: shared left edge in test 24, unreadable
+-- and readable models in 23f, the live question box in 16c, no Update
+-- row in 16d, type selection in test 26, larger rows in test 28, the
+-- banner pair in test 29, trinkets in test 30, above-band in test 31,
+-- wheel clamps in 23f.
 
 -- 2.3.4: Forever is an official Blizzard release. The assembled
 -- Hardcore prompt carries the new block verbatim and none of the
@@ -2875,15 +3275,8 @@ do
         and text:find("any official version", 1, true) == nil
         and text:find("Blizzard's Classic", 1, true) == nil,
         "forever block has no old wording")
-    local selfLines = NS.RunSelftest()
-    local selfOk = 0
-    for _, line in ipairs(type(selfLines) == "table" and selfLines or {}) do
-        if string.find(line, "forever block", 1, true) ~= nil
-            and string.sub(tostring(line), 1, 2) == "ok" then
-            selfOk = selfOk + 1
-        end
-    end
-    say(selfOk == 2, "selftest 2.3.4 quotes both forever-block proof lines")
+    -- 2.3.5 (H2): the client selftest is gone; the two direct asserts
+    -- above carry the same proof, so no quoter remains.
 end
 
 print("passed: " .. tostring(passed))
