@@ -1760,7 +1760,7 @@ function ns:RefreshRecordWidgets(ui)
         deathLines[1] = "Deathlog: no deaths recorded yet - the log starts empty and stays honest."
     end
     if type(ui.recordBandTitles) == "table" then
-        SetText(ui.recordBandTitles.deathlog, "Deathlog (" .. tostring(deathCount) .. ")")
+        SetText(ui.recordBandTitles.deathlog, "Deathlog - All Deaths (" .. tostring(deathCount) .. ")")
     end
     FillLines(ui.recordDeathlog, deathLines)
 
