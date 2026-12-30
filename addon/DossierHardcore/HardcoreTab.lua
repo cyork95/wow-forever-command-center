@@ -828,11 +828,44 @@ local HC_BUILDER_TITLE_DEPTH = 32
 local HC_BUILDER_SEARCH_HEIGHT = 22
 local HC_BUILDER_SEARCH_GAP = 6
 local HC_BUILDER_TYPE_ROW_HEIGHT = 28
+-- 2.3.6 (H4): the type list shows three rows in a scroll like Core's
+-- builder (five types still all present; two scroll). Geometry parity
+-- with the fixed Core builder: same column widths, same row heights,
+-- same text-area-tall question box, same output proportions.
+local HC_BUILDER_TYPE_VISIBLE_ROWS = 3
 local HC_BUILDER_COLUMN_GAP = 6
 local HC_BUILDER_INTENT_LABEL_H = 22
-local HC_BUILDER_INTENT_BOX_H = 96
 local HC_BUILDER_INTENT_HELP_H = 30
 local HC_BUILDER_COPY_H = 28
+local HC_BUILDER_TOP_STACK_H = HC_BUILDER_TITLE_DEPTH
+    + HC_BUILDER_SEARCH_HEIGHT + HC_BUILDER_SEARCH_GAP
+    + HC_BUILDER_TYPE_VISIBLE_ROWS * HC_BUILDER_TYPE_ROW_HEIGHT
+local HC_BUILDER_INTENT_BOX_Y = HC_BUILDER_INTENT_HELP_H + HC_BUILDER_COLUMN_GAP
+    + HC_BUILDER_COPY_H + HC_BUILDER_COLUMN_GAP
+    + HC_BUILDER_INTENT_HELP_H + HC_BUILDER_COLUMN_GAP
+local HC_BUILDER_INTENT_BOX_MIN_H = 96
+
+-- 2.3.6 (H4): the question box takes what the layout leaves, like
+-- Core's AdaptiveIntentBoxH. No checkbox row here (Hardcore has no
+-- optional sections), so the top stack is shorter and the box runs
+-- taller. Floor of 96px keeps it usable on small windows.
+local function AdaptiveHCBuilderIntentBoxH(paneHeight)
+    local h = tonumber(paneHeight) or 618
+
+    if h < 200 then
+        h = 618
+    end
+
+    local boxH = h - HC_BUILDER_TOP_STACK_H
+        - HC_BUILDER_INTENT_LABEL_H - HC_BUILDER_COLUMN_GAP
+        - HC_BUILDER_INTENT_BOX_Y
+
+    if boxH < HC_BUILDER_INTENT_BOX_MIN_H then
+        return HC_BUILDER_INTENT_BOX_MIN_H
+    end
+
+    return boxH
+end
 
 -- Forward declaration: defined beside BuilderSelectType below, called
 -- during the builder build above.
@@ -841,25 +874,29 @@ local MarkBuilderSelection
 -- Pure geometry of the builder page for a pane of the given size, in
 -- Core LayoutMetrics shape: the harness compares these numbers
 -- against Core's own LayoutMetrics at the same window size.
-function ns.BuilderLayoutMetrics(width)
+-- 2.3.6 (H4): same structure as Core's fixed builder — three
+-- visible type rows, adaptive question box, no checkbox row.
+function ns.BuilderLayoutMetrics(width, paneHeight)
     width = tonumber(width) or 550
-    local listWidth = HC_BUILDER_LIST_WIDTH
-    local typeCount = #(ns.PROMPT_TYPE_ORDER or {})
-    if typeCount < 1 then
-        typeCount = 5
+    local paneH = tonumber(paneHeight) or 618
+    if paneH < 200 then
+        paneH = 618
     end
-    local typeListH = typeCount * HC_BUILDER_TYPE_ROW_HEIGHT
+    local listWidth = HC_BUILDER_LIST_WIDTH
+    local typeListH = HC_BUILDER_TYPE_VISIBLE_ROWS * HC_BUILDER_TYPE_ROW_HEIGHT
+    local intentBoxH = AdaptiveHCBuilderIntentBoxH(paneH)
     -- 2.3.2 (H3): the Update row is gone, so the intent block no
     -- longer reserves its height.
     local intentBlockH = HC_BUILDER_INTENT_LABEL_H + HC_BUILDER_COLUMN_GAP
-        + HC_BUILDER_INTENT_BOX_H + HC_BUILDER_COLUMN_GAP
+        + intentBoxH + HC_BUILDER_COLUMN_GAP
         + HC_BUILDER_INTENT_HELP_H + HC_BUILDER_COLUMN_GAP
         + HC_BUILDER_COPY_H + HC_BUILDER_COLUMN_GAP
         + HC_BUILDER_INTENT_HELP_H
     return {
         paneWidth = width,
+        paneHeight = paneH,
         listWidth = listWidth,
-        typeVisibleRows = typeCount,
+        typeVisibleRows = HC_BUILDER_TYPE_VISIBLE_ROWS,
         typeRowHeight = HC_BUILDER_TYPE_ROW_HEIGHT,
         typeListHeight = typeListH,
         outputLeft = listWidth + HC_BUILDER_OUTPUT_GAP,
@@ -867,8 +904,12 @@ function ns.BuilderLayoutMetrics(width)
         outputTopDepth = HC_BUILDER_TITLE_DEPTH,
         copyButtonWidth = 160,
         intentBlockHeight = intentBlockH,
-        intentBoxHeight = HC_BUILDER_INTENT_BOX_H,
+        intentBoxHeight = intentBoxH,
         singleLineHeight = HC_BUILDER_SEARCH_HEIGHT,
+        -- Top-chained like the rest of the page: no stack gap, so
+        -- the column fits exactly at the default pane like Core's.
+        leftColumnFits = HC_BUILDER_TOP_STACK_H
+            + intentBlockH <= paneH,
     }
 end
 
@@ -921,15 +962,14 @@ function ns:BuildBuilderContent(ui, root, wideW)
     ui.typeButtons = {}
     ui.builderTypeList = nil
     ui.builderTypeContent = nil
-    local typeListH = #(self.PROMPT_TYPE_ORDER or {}) * HC_BUILDER_TYPE_ROW_HEIGHT
-    if typeListH < HC_BUILDER_TYPE_ROW_HEIGHT then
-        typeListH = 5 * HC_BUILDER_TYPE_ROW_HEIGHT
-    end
+    -- 2.3.6 (H4): three visible rows in the scroll like Core's
+    -- builder; the content keeps all five types and scrolls.
+    local typeScrollH = HC_BUILDER_TYPE_VISIBLE_ROWS * HC_BUILDER_TYPE_ROW_HEIGHT
     if type(CreateFrame) == "function" then
         local okScroll, scroll = pcall(CreateFrame, "ScrollFrame", nil, root)
         if okScroll and scroll ~= nil then
             pcall(scroll.SetPoint, scroll, "TOPLEFT", root, "TOPLEFT", 0, -searchBottomDepth)
-            pcall(scroll.SetSize, scroll, listWidth, typeListH)
+            pcall(scroll.SetSize, scroll, listWidth, typeScrollH)
             if type(scroll.EnableMouseWheel) == "function" then
                 pcall(scroll.EnableMouseWheel, scroll, true)
                 if type(scroll.SetScript) == "function" then
@@ -1037,7 +1077,10 @@ function ns:BuildBuilderContent(ui, root, wideW)
             layoutTypeList(text)
         end)
     end
-    below = ui.builderTypeContent or ui.builderTypeList or below
+    -- 2.3.6 (H4): chain below the 3-row scroll like Core, not the
+    -- full-height content, so the question block rides the visible
+    -- list bottom and the adaptive box math holds.
+    below = ui.builderTypeList or ui.builderTypeContent or below
 
     -- Question block under the list: label, multi-line box, helper,
     -- Copy, copy help - Core's proportions, top-chained so the page
@@ -1055,33 +1098,70 @@ function ns:BuildBuilderContent(ui, root, wideW)
 
     questionLine("GameFontHighlightSmall", "muted", "Add your own question?",
         -HC_BUILDER_COLUMN_GAP)
+    -- 2.3.6 (H4): the question box mirrors Core's fixed box — a
+    -- bordered panel with a chromeless multi-line field inside,
+    -- sized by the same adaptive math, not the old fixed 96px
+    -- InputBoxTemplate strip. ui.builderEntry stays the field, so
+    -- typing, selectType stashing, and Copy keep working.
+    local paneHeight = 618
+    local viewport = type(ui) == "table" and ui.pageScroll or nil
+    if viewport ~= nil and type(viewport.GetHeight) == "function" then
+        local okH, vh = pcall(viewport.GetHeight, viewport)
+        if okH and tonumber(vh) ~= nil and tonumber(vh) >= 200 then
+            paneHeight = tonumber(vh)
+        end
+    elseif type(root.GetHeight) == "function" then
+        local okH, vh = pcall(root.GetHeight, root)
+        if okH and tonumber(vh) ~= nil and tonumber(vh) >= 200 then
+            paneHeight = tonumber(vh)
+        end
+    end
+    local intentBoxH = AdaptiveHCBuilderIntentBoxH(paneHeight)
     ui.builderEntry = nil
     if type(CreateFrame) == "function" then
-        local ok, entry = pcall(CreateFrame, "EditBox", nil, root, "InputBoxTemplate")
-        if ok and entry ~= nil then
-            pcall(entry.SetMultiLine, entry, true)
-            pcall(entry.SetSize, entry, listWidth, HC_BUILDER_INTENT_BOX_H)
-            PlaceBelow(entry, below, -HC_BUILDER_COLUMN_GAP)
-            below = entry
-            ui.builderEntry = entry
-            if ns._promptQuestion ~= nil and type(entry.SetText) == "function" then
-                pcall(entry.SetText, entry, tostring(ns._promptQuestion))
+        local panel = nil
+        if theme ~= nil and type(theme.CreatePanel) == "function" then
+            local okPanel, made = pcall(theme.CreatePanel, root, "dark", "border")
+            if okPanel and made ~= nil then
+                panel = made
             end
-            -- 2.3.2 (H3): typing re-assembles live, like Core's intent
-            -- box. The entry text is stashed first so every builder
-            -- instance (legacy and section pages) assembles the same.
-            if type(entry.SetScript) == "function" then
-                pcall(entry.SetScript, entry, "OnTextChanged", function(box)
-                    local text = nil
-                    if type(box.GetText) == "function" then
-                        local okGet, value = pcall(box.GetText, box)
-                        if okGet and type(value) == "string" then
-                            text = value
+        end
+        if panel == nil then
+            local okPlain, made = pcall(CreateFrame, "Frame", nil, root)
+            if okPlain and made ~= nil then
+                panel = made
+            end
+        end
+        if panel ~= nil then
+            pcall(panel.SetSize, panel, listWidth, intentBoxH)
+            PlaceBelow(panel, below, -HC_BUILDER_COLUMN_GAP)
+            below = panel
+            local ok, entry = pcall(CreateFrame, "EditBox", nil, panel)
+            if ok and entry ~= nil then
+                pcall(entry.SetPoint, entry, "TOPLEFT", panel, "TOPLEFT", 0, 0)
+                pcall(entry.SetPoint, entry, "BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
+                pcall(entry.SetMultiLine, entry, true)
+                pcall(entry.SetSize, entry, listWidth, intentBoxH)
+                ui.builderEntry = entry
+                if ns._promptQuestion ~= nil and type(entry.SetText) == "function" then
+                    pcall(entry.SetText, entry, tostring(ns._promptQuestion))
+                end
+                -- 2.3.2 (H3): typing re-assembles live, like Core's intent
+                -- box. The entry text is stashed first so every builder
+                -- instance (legacy and section pages) assembles the same.
+                if type(entry.SetScript) == "function" then
+                    pcall(entry.SetScript, entry, "OnTextChanged", function(box)
+                        local text = nil
+                        if type(box.GetText) == "function" then
+                            local okGet, value = pcall(box.GetText, box)
+                            if okGet and type(value) == "string" then
+                                text = value
+                            end
                         end
-                    end
-                    ns._promptQuestion = text
-                    self:RefreshPromptBuilder()
-                end)
+                        ns._promptQuestion = text
+                        self:RefreshPromptBuilder()
+                    end)
+                end
             end
         end
     end
@@ -2236,6 +2316,7 @@ function ns:SizeSectionContent(page, ui)
     if contentH == nil then
         contentH = 400
     end
+
     if ui.pageContent ~= nil then
         pcall(ui.pageContent.SetHeight, ui.pageContent, contentH)
     end

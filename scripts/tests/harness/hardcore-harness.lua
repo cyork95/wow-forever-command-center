@@ -360,7 +360,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.3.5",
+        "Dossier Hardcore 2.3.6",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -1017,8 +1017,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.3.5", 1, true) ~= nil,
-    "export window titles the 2.3.5 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.3.6", 1, true) ~= nil,
+    "export window titles the 2.3.6 version")
 
 -- 16c. (2.3.1) The Core-mirrored prompt builder: five full-width
 -- type tabs with stock icons in order over a bare wheel scroll, a
@@ -1075,21 +1075,31 @@ do
     say(sliders == 0, "builder carries no visible scroll sliders")
 end
 do
-    local searchBox, outputScroll = nil, nil
-    local questionBoxes = 0
+    local searchBox, outputScroll, questionField = nil, nil, nil
+    local templateBoxes = 0
     for _, f in ipairs(createdFrames) do
         if f._template == "InputBoxTemplate" then
-            questionBoxes = questionBoxes + 1
+            templateBoxes = templateBoxes + 1
             if f._w == 230 and f._h == 22 and searchBox == nil then
                 searchBox = f
             end
-        elseif f._frameType == "ScrollFrame" and f._scrollChild ~= nil then
+        elseif f._frameType == "EditBox" and f._template == nil
+            and f._w == 230 and questionField == nil
+        then
+            questionField = f
+        end
+        if f._frameType == "ScrollFrame" and f._scrollChild ~= nil then
             outputScroll = f
         end
     end
     say(searchBox ~= nil, "builder search box rides the list width")
     say(searchBox ~= nil and searchBox._h == 22, "search box keeps Core's single-line height")
-    say(questionBoxes >= 2, "question box sits under the type list")
+    -- 2.3.6 (H4): the question field is chromeless like Core's
+    -- fixed box (the single-line template is gone); only the
+    -- search box keeps InputBoxTemplate.
+    say(templateBoxes == 1, "only the search box keeps the single-line template")
+    say(questionField ~= nil and (questionField._h or 0) >= 3 * 22,
+        "question field is text-area tall, not a strip")
     say(outputScroll ~= nil and outputScroll._scrollChild ~= nil,
         "prompt output rides a bare scroll child")
     local wheelOk = false
@@ -1105,13 +1115,21 @@ end
 -- 16d. (2.3.1) The mirrored metrics: list 230, output at 246, Core's
 -- row/box/line heights, and the built output panel matching the
 -- metrics within 2px. Old code has no metrics and a fixed 180px box.
+-- 2.3.6 (H4): three visible type rows and Core's adaptive question
+-- box (340 at the default pane, 96 floor), same structure.
 do
     local metricsOk = type(NS.BuilderLayoutMetrics) == "function"
     local ours = metricsOk and NS.BuilderLayoutMetrics(576) or nil
+    local small = metricsOk and NS.BuilderLayoutMetrics(576, 300) or nil
     say(metricsOk and ours.listWidth == 230 and ours.outputLeft == 246
-        and ours.typeRowHeight == 28 and ours.intentBoxHeight == 96
-        and ours.singleLineHeight == 22,
+        and ours.typeRowHeight == 28 and ours.singleLineHeight == 22
+        and ours.typeVisibleRows == 3 and ours.typeListHeight == 84,
         "builder metrics mirror Core's layout")
+    say(metricsOk and ours.intentBoxHeight == 340
+        and ours.leftColumnFits == true,
+        "question box is adaptive and fits at the default pane")
+    say(metricsOk and small.intentBoxHeight == 96,
+        "question box floors at 96 on small panes")
     local panel = type(ui) == "table" and ui.builderOutputPanel or nil
     local builderPanel = type(ui) == "table" and type(ui.sectionPanels) == "table"
         and ui.sectionPanels.builder or nil
@@ -2553,13 +2571,18 @@ do
     say(smallOk and smallHeights.check == 380,
         "small window still fills the check page exactly ("
         .. tostring(smallHeights.check) .. ")")
-    say(smallOk and smallHeights.builder ~= nil and smallHeights.builder > 380,
-        "builder keeps its measured height past the small viewport ("
+    -- 2.3.6 (H4): the adaptive question box fits a 380 viewport, so
+    -- the builder fills it exactly like check does (pre-H4 fixed box
+    -- measured 424 here and fails this). The 400-floor collapse and
+    -- the missing-bottom collapse both still fail it (400, not 380).
+    say(smallOk and smallHeights.builder == 380,
+        "small window still fills the adaptive builder exactly ("
         .. tostring(smallHeights.builder) .. ")")
-    -- Per-page independence through the real nav path: selecting
-    -- check on the rail must not drag the builder page onto check's
-    -- height. Proven on the small viewport, where the two pages
-    -- genuinely differ (check fills 380, builder keeps ~474).
+    -- Per-page stability through the real nav path: selecting on
+    -- the rail must not move a page off its height. Both pages
+    -- fill 380 through their own chains here; the tall-viewport
+    -- range checks below prove each page keeps its own measured
+    -- chain (range equals content minus viewport, per page).
     if heightsOk and NS:SelectHardcoreSection("check") then
         for _, id in ipairs({ "check", "builder" }) do
             local probe = stubWidget()
@@ -2576,7 +2599,7 @@ do
         heightsOk = false
     end
     say(heightsOk and heights.checkAfterSelect == 380
-        and heights.builderAfterSelect ~= nil and heights.builderAfterSelect > 380,
+        and heights.builderAfterSelect == 380,
         "rail selection keeps every page on its own height")
 end
 
