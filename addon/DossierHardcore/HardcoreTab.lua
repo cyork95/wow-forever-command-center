@@ -824,7 +824,14 @@ end
 -- convention - no visible sliders anywhere).
 local HC_BUILDER_LIST_WIDTH = 230
 local HC_BUILDER_OUTPUT_GAP = 16
-local HC_BUILDER_TITLE_DEPTH = 32
+-- 2.3.7 (F3): 44, not 32. The section title anchors at -18 and a
+-- GameFontNormal line runs ~20px, so the title's true bottom sits near
+-- -38; the old 32 parked the search box 6px inside the title zone and
+-- the title text drew over the box's top edge (Cody's clipped search
+-- bar). 44 = title bottom + the file's standard -6 chaining gap, the
+-- same daylight every other section gets via PlaceBelow; Core's search
+-- field likewise starts below fully-measured content, never in it.
+local HC_BUILDER_TITLE_DEPTH = 44
 local HC_BUILDER_SEARCH_HEIGHT = 22
 local HC_BUILDER_SEARCH_GAP = 6
 local HC_BUILDER_TYPE_ROW_HEIGHT = 28
@@ -1141,6 +1148,17 @@ function ns:BuildBuilderContent(ui, root, wideW)
                 pcall(entry.SetPoint, entry, "TOPLEFT", panel, "TOPLEFT", 0, 0)
                 pcall(entry.SetPoint, entry, "BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
                 pcall(entry.SetMultiLine, entry, true)
+                -- 2.3.7 (F1): pin the text block to the TOP-LEFT of
+                -- the panel. Without explicit justification the client
+                -- lays the block out at the field's bottom, which reads
+                -- as broken while typing (typing itself already worked:
+                -- OnTextChanged refreshes the output live, unchanged).
+                if type(entry.SetJustifyH) == "function" then
+                    pcall(entry.SetJustifyH, entry, "LEFT")
+                end
+                if type(entry.SetJustifyV) == "function" then
+                    pcall(entry.SetJustifyV, entry, "TOP")
+                end
                 pcall(entry.SetSize, entry, listWidth, intentBoxH)
                 ui.builderEntry = entry
                 if ns._promptQuestion ~= nil and type(entry.SetText) == "function" then

@@ -360,7 +360,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.3.6",
+        "Dossier Hardcore 2.3.7",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -457,6 +457,18 @@ local function stubWidget(extra)
     w.SetSize = function(self, width, height)
         self._w = width
         self._h = height
+    end
+    w.SetJustifyH = function(self, v)
+        self._justifyH = v
+    end
+    w.SetJustifyV = function(self, v)
+        self._justifyV = v
+    end
+    w.GetJustifyH = function(self)
+        return self._justifyH
+    end
+    w.GetJustifyV = function(self)
+        return self._justifyV
     end
     -- 2.3.1: the client resolves two-point sizing, so the stub does
     -- too. An explicit width wins; otherwise opposite corners pinned
@@ -1017,8 +1029,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.3.6", 1, true) ~= nil,
-    "export window titles the 2.3.6 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.3.7", 1, true) ~= nil,
+    "export window titles the 2.3.7 version")
 
 -- 16c. (2.3.1) The Core-mirrored prompt builder: five full-width
 -- type tabs with stock icons in order over a bare wheel scroll, a
@@ -1100,6 +1112,24 @@ do
     say(templateBoxes == 1, "only the search box keeps the single-line template")
     say(questionField ~= nil and (questionField._h or 0) >= 3 * 22,
         "question field is text-area tall, not a strip")
+    -- 2.3.7 (F1): the question field pins its text block top-left,
+    -- like Core's fixed intent box (pre-fix records no justification).
+    say(questionField ~= nil and questionField._justifyH == "LEFT"
+        and questionField._justifyV == "TOP",
+        "question field justifies text top-left")
+    -- 2.3.7 (F3): the search box top sits below the title's true
+    -- bottom (title anchors at -18 plus its line height), not inside
+    -- it — pre-fix parks it at -32, inside the title zone.
+    local searchTopY = nil
+    if searchBox ~= nil and type(searchBox._anchors) == "table" then
+        for _, a in ipairs(searchBox._anchors) do
+            if type(a) == "table" and a.point == "TOPLEFT" then
+                searchTopY = tonumber(a.y)
+            end
+        end
+    end
+    say(searchTopY ~= nil and searchTopY <= -40,
+        "search box clears the title (top at " .. tostring(searchTopY) .. ")")
     say(outputScroll ~= nil and outputScroll._scrollChild ~= nil,
         "prompt output rides a bare scroll child")
     local wheelOk = false
@@ -1125,7 +1155,7 @@ do
         and ours.typeRowHeight == 28 and ours.singleLineHeight == 22
         and ours.typeVisibleRows == 3 and ours.typeListHeight == 84,
         "builder metrics mirror Core's layout")
-    say(metricsOk and ours.intentBoxHeight == 340
+    say(metricsOk and ours.intentBoxHeight == 328
         and ours.leftColumnFits == true,
         "question box is adaptive and fits at the default pane")
     say(metricsOk and small.intentBoxHeight == 96,
