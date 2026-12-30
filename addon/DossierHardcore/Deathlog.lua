@@ -5,7 +5,8 @@ local _, ns = ...
 -- Reads Deathlog 0.7.4's real saved tables and nothing else:
 --   deathlog_data[realm][checksum] = { name, level, date (unix),
 --       guild, class_id, race_id, map_pos ("x,y" or {x=,y=}),
---       source_id, map_id, instance_id, played, last_words }
+--       source_id, map_id, instance_id, played (seconds),
+--       last_words }
 --   deathlog_personal_data[key] = same shape plus
 --       extra_data = { realm = ..., ... }
 --   Deathlog_GetSourceNameById(source_id, pvp_source_name) resolves a
@@ -134,6 +135,7 @@ function ns.NormalizeDeathlogEntry(entry, realm)
         zone = zoneName(mapId),
         x = x,
         y = y,
+        played = num(entry.played),
         lastwords = type(entry.last_words) == "string" and entry.last_words or nil,
     }
 end
@@ -246,6 +248,24 @@ local function displayKiller(row)
     return "Unknown killer"
 end
 
+-- Playtime through Deathlog's own formatter when it is loaded, raw
+-- seconds otherwise; nil when the entry stores none. Mirrors the
+-- killer/zone fallback pattern: resolve, else stay truthful.
+local function playtimeText(played)
+    local seconds = tonumber(played)
+    if seconds == nil or seconds <= 0 then
+        return nil
+    end
+    if type(DeathNotificationLib) == "table"
+        and type(DeathNotificationLib.FormatPlaytime) == "function" then
+        local ok, text = pcall(DeathNotificationLib.FormatPlaytime, seconds)
+        if ok and type(text) == "string" and text ~= "" then
+            return text
+        end
+    end
+    return tostring(seconds) .. "s"
+end
+
 local function displayZone(row)
     if type(row.zone) == "string" and row.zone ~= "" then
         return row.zone
@@ -349,6 +369,10 @@ function ns.FormatDeathlogRow(row)
     end
     if type(row.lastwords) == "string" and row.lastwords ~= "" then
         text = text .. '. Last words: "' .. row.lastwords .. '"'
+    end
+    local pt = playtimeText(row.played)
+    if pt ~= nil then
+        text = text .. "; played " .. pt
     end
     return text
 end

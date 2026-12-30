@@ -3478,6 +3478,12 @@ do
             and row:find("TestBeta", 1, true) ~= nil
             and row:find("20", 1, true) ~= nil,
         "all deaths rows render name and level")
+    _G.DeathNotificationLib = { FormatPlaytime = function(s) return tostring(s) .. "s" end }
+    local timed = NS.NormalizeDeathlogEntry({ name = "Timed", level = 1, date = 10, played = 61 }, "R")
+    local tline = timed ~= nil and NS.FormatDeathlogRow(timed) or nil
+    _G.DeathNotificationLib = nil
+    say(tline ~= nil and tline:find("played 61s", 1, true) ~= nil,
+        "rows carry stored playtime when present")
     _G.deathlog_data = nil
     _G.deathlog_personal_data = nil
     say(NS.DeathlogAvailable() == false, "no deathlog tables, not available")
