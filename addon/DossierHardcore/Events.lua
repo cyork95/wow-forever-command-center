@@ -82,21 +82,14 @@ local function Warn(text)
     end
 end
 
--- Guard discipline (2.1.2): the "event problem" line prints at most
--- once per distinct event per session. Repeat failures count
--- silently and tracking continues, so a hot event like UNIT_HEALTH
--- can never fill chat no matter what the client delivers.
-local eventErrorSeen = {}
+-- Guard discipline (2.1.2, silenced 2.3.8 P1): event failures count
+-- (EventErrorCount) and tracking continues, but nothing prints — not
+-- once per key, not for any key. Cody vetoed the line from live play.
 local eventErrorCount = {}
 
 local function NoteEventProblem(event)
     local key = tostring(event)
     eventErrorCount[key] = (eventErrorCount[key] or 0) + 1
-
-    if not eventErrorSeen[key] then
-        eventErrorSeen[key] = true
-        Warn("event problem (" .. key .. ") - tracking continues.")
-    end
 end
 
 function ns.EventErrorCount(event)

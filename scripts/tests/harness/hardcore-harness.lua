@@ -360,7 +360,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.3.7",
+        "Dossier Hardcore 2.3.8",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -1029,8 +1029,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.3.7", 1, true) ~= nil,
-    "export window titles the 2.3.7 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.3.8", 1, true) ~= nil,
+    "export window titles the 2.3.8 version")
 
 -- 16c. (2.3.1) The Core-mirrored prompt builder: five full-width
 -- type tabs with stock icons in order over a bare wheel scroll, a
@@ -1092,26 +1092,55 @@ do
     for _, f in ipairs(createdFrames) do
         if f._template == "InputBoxTemplate" then
             templateBoxes = templateBoxes + 1
-            if f._w == 230 and f._h == 22 and searchBox == nil then
+        elseif f._frameType == "EditBox" and f._template == nil then
+            if f._h == 22 and f._w == 230 and searchBox == nil then
                 searchBox = f
+            elseif (f._h or 0) >= 3 * 22 and questionField == nil then
+                questionField = f
             end
-        elseif f._frameType == "EditBox" and f._template == nil
-            and f._w == 230 and questionField == nil
-        then
-            questionField = f
         end
-        if f._frameType == "ScrollFrame" and f._scrollChild ~= nil then
+        -- The question entry's own scroll also carries a scroll
+        -- child now; the output scroll is the one whose child is
+        -- not the question field.
+        if f._frameType == "ScrollFrame" and f._scrollChild ~= nil
+            and f._scrollChild ~= questionField
+        then
             outputScroll = f
         end
     end
     say(searchBox ~= nil, "builder search box rides the list width")
     say(searchBox ~= nil and searchBox._h == 22, "search box keeps Core's single-line height")
-    -- 2.3.6 (H4): the question field is chromeless like Core's
-    -- fixed box (the single-line template is gone); only the
-    -- search box keeps InputBoxTemplate.
-    say(templateBoxes == 1, "only the search box keeps the single-line template")
+    -- 2.3.8 (V2): no input template anywhere on the builder; the
+    -- search field is chromeless like the graded pane-top reference.
+    say(templateBoxes == 0, "builder fields are chromeless (no input template)")
     say(questionField ~= nil and (questionField._h or 0) >= 3 * 22,
         "question field is text-area tall, not a strip")
+    -- 2.3.8 (V1): the entry is a scroll child with explicit insets,
+    -- the graded reference construction (pre-fix: free-floating panel
+    -- child with no scroll). Width is the column minus both insets.
+    local entryScroll = nil
+    if questionField ~= nil then
+        for _, f in ipairs(createdFrames) do
+            if f._frameType == "ScrollFrame" and f._scrollChild == questionField then
+                entryScroll = f
+            end
+        end
+    end
+    say(entryScroll ~= nil, "question field rides a scroll child")
+    local scrollInset = nil
+    if entryScroll ~= nil and type(entryScroll._anchors) == "table" then
+        for _, a in ipairs(entryScroll._anchors) do
+            if type(a) == "table" and a.point == "TOPLEFT" then
+                scrollInset = tonumber(a.x)
+            end
+        end
+    end
+    say(scrollInset ~= nil and scrollInset > 0
+        and questionField ~= nil and questionField._w == 230 - 2 * scrollInset,
+        "entry scroll has explicit insets (inset " .. tostring(scrollInset) .. ")")
+    local cursorScript = questionField ~= nil and type(questionField.GetScript) == "function"
+        and questionField:GetScript("OnCursorChanged") or nil
+    say(type(cursorScript) == "function", "entry scroll follows the caret")
     -- 2.3.7 (F1): the question field pins its text block top-left,
     -- like Core's fixed intent box (pre-fix records no justification).
     say(questionField ~= nil and questionField._justifyH == "LEFT"
@@ -1595,7 +1624,8 @@ do
     for _ = 1, 4 do
         dispatch("UNIT_MAXHEALTH", "player")
     end
-    say(guardPrints() == 1, "forced health error prints the guard line exactly once")
+    -- 2.3.8 (P1): silenced — forced errors count, nothing prints.
+    say(guardPrints() == 0, "forced health errors print no event-problem line")
     if type(NS.EventErrorCount) == "function" then
         say(NS.EventErrorCount("UNIT_MAXHEALTH") - before == 4,
             "forced health errors count every failure silently")
@@ -1610,7 +1640,7 @@ do
     for _ = 1, 3 do
         dispatch("BAG_UPDATE")
     end
-    say(guardPrints() == 2, "forced guardian error prints once for its own event")
+    say(guardPrints() == 0, "forced guardian errors print no event-problem line")
     if type(NS.EventErrorCount) == "function" then
         say(NS.EventErrorCount("BAG_UPDATE") - beforeBags == 3,
             "forced guardian errors count every failure silently")

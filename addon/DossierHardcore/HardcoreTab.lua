@@ -841,6 +841,10 @@ local HC_BUILDER_TYPE_ROW_HEIGHT = 28
 -- same text-area-tall question box, same output proportions.
 local HC_BUILDER_TYPE_VISIBLE_ROWS = 3
 local HC_BUILDER_COLUMN_GAP = 6
+-- 2.3.8 (V1): the question field's own insets inside its panel. The
+-- graded references all set explicit text insets around a scroll-child
+-- field; 4px keeps 222px of typing width in the 230px column.
+local HC_BUILDER_ENTRY_INSET = 4
 local HC_BUILDER_INTENT_LABEL_H = 22
 local HC_BUILDER_INTENT_HELP_H = 30
 local HC_BUILDER_COPY_H = 28
@@ -945,15 +949,41 @@ function ns:BuildBuilderContent(ui, root, wideW)
     local listWidth = HC_BUILDER_LIST_WIDTH
     local outputLeft = listWidth + HC_BUILDER_OUTPUT_GAP
 
-    -- Search box over the type list, Core's placement and size.
+    -- Search box over the type list, rebuilt 2.3.8 (V2) on the graded
+    -- pane-top construction (ForeverStats' tab search, proven whole in
+    -- this client): a chromeless field with explicit insets and a small
+    -- font, bordered by Dossier's own theme — no InputBoxTemplate, whose
+    -- top edge rendered clipped here while Core's identical box stayed
+    -- whole. Same width, same height, same cleared top as 2.3.7.
     ui.builderSearch = nil
     if type(CreateFrame) == "function" then
-        local ok, box = pcall(CreateFrame, "EditBox", nil, root, "InputBoxTemplate")
+        local ok, box = pcall(CreateFrame, "EditBox", nil, root)
         if ok and box ~= nil then
             pcall(box.SetPoint, box, "TOPLEFT", root, "TOPLEFT", 0, -HC_BUILDER_TITLE_DEPTH)
             pcall(box.SetSize, box, listWidth, HC_BUILDER_SEARCH_HEIGHT)
             if type(box.SetAutoFocus) == "function" then
                 pcall(box.SetAutoFocus, box, false)
+            end
+            if type(box.SetFontObject) == "function" then
+                pcall(box.SetFontObject, box, "GameFontHighlightSmall")
+            end
+            if type(box.SetTextInsets) == "function" then
+                pcall(box.SetTextInsets, box, 6, 6, 0, 0)
+            end
+            if theme ~= nil and type(theme.ApplyBackdrop) == "function" then
+                pcall(theme.ApplyBackdrop, box, "dark", "border")
+            end
+            if type(box.SetScript) == "function" then
+                pcall(box.SetScript, box, "OnEscapePressed", function(self)
+                    if type(self.ClearFocus) == "function" then
+                        pcall(self.ClearFocus, self)
+                    end
+                end)
+                pcall(box.SetScript, box, "OnEnterPressed", function(self)
+                    if type(self.ClearFocus) == "function" then
+                        pcall(self.ClearFocus, self)
+                    end
+                end)
             end
             ui.builderSearch = box
             below = box
@@ -1143,26 +1173,148 @@ function ns:BuildBuilderContent(ui, root, wideW)
             pcall(panel.SetSize, panel, listWidth, intentBoxH)
             PlaceBelow(panel, below, -HC_BUILDER_COLUMN_GAP)
             below = panel
-            local ok, entry = pcall(CreateFrame, "EditBox", nil, panel)
+            -- 2.3.8 (V1): the field rides a bare scroll child with
+            -- explicit insets, the construction every graded reference
+            -- renders correctly on this client (ForeverStats' TextBox,
+            -- BugSack's scroll sack, TRP3's text area shape). A
+            -- free-floating multi-line field in a panel lays its text
+            -- block at the bottom here; as a scroll child with
+            -- content-driven height the text starts at the top. Bare
+            -- ScrollFrame, so no slider chrome (standing rule).
+            local inset = HC_BUILDER_ENTRY_INSET or 4
+            local entryWidth = listWidth - 2 * inset
+            local viewH = intentBoxH - 2 * inset
+            local scroll = nil
+            if type(CreateFrame) == "function" then
+                local okScroll, made = pcall(CreateFrame, "ScrollFrame", nil, panel)
+                if okScroll and made ~= nil then
+                    scroll = made
+                    pcall(scroll.SetPoint, scroll, "TOPLEFT", panel, "TOPLEFT", inset, -inset)
+                    pcall(scroll.SetPoint, scroll, "BOTTOMRIGHT", panel, "BOTTOMRIGHT", -inset, inset)
+                    if type(scroll.EnableMouseWheel) == "function" then
+                        pcall(scroll.EnableMouseWheel, scroll, true)
+                        if type(scroll.SetScript) == "function" then
+                            pcall(scroll.SetScript, scroll, "OnMouseWheel", function(box, delta)
+                                ClampWheelScroll(box, delta)
+                            end)
+                        end
+                    end
+                end
+            end
+            local scrollHost = scroll or panel
+            local ok, entry = pcall(CreateFrame, "EditBox", nil, scrollHost)
             if ok and entry ~= nil then
-                pcall(entry.SetPoint, entry, "TOPLEFT", panel, "TOPLEFT", 0, 0)
-                pcall(entry.SetPoint, entry, "BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
+                if scroll ~= nil and type(scroll.SetScrollChild) == "function" then
+                    pcall(scroll.SetScrollChild, scroll, entry)
+                else
+                    pcall(entry.SetPoint, entry, "TOPLEFT", panel, "TOPLEFT", inset, -inset)
+                    pcall(entry.SetPoint, entry, "BOTTOMRIGHT", panel, "BOTTOMRIGHT", -inset, inset)
+                end
                 pcall(entry.SetMultiLine, entry, true)
-                -- 2.3.7 (F1): pin the text block to the TOP-LEFT of
-                -- the panel. Without explicit justification the client
-                -- lays the block out at the field's bottom, which reads
-                -- as broken while typing (typing itself already worked:
-                -- OnTextChanged refreshes the output live, unchanged).
                 if type(entry.SetJustifyH) == "function" then
                     pcall(entry.SetJustifyH, entry, "LEFT")
                 end
                 if type(entry.SetJustifyV) == "function" then
                     pcall(entry.SetJustifyV, entry, "TOP")
                 end
-                pcall(entry.SetSize, entry, listWidth, intentBoxH)
+                pcall(entry.SetSize, entry, entryWidth, viewH)
+                -- Content-driven height off an invisible measure, the
+                -- graded pattern: the field grows past the view as text
+                -- arrives and never drops below it.
+                local measure = nil
+                if type(scrollHost.CreateFontString) == "function" then
+                    local okMeasure, madeMeasure = pcall(scrollHost.CreateFontString, scrollHost, nil, "OVERLAY", "GameFontHighlightSmall")
+                    if okMeasure and madeMeasure ~= nil then
+                        measure = madeMeasure
+                        pcall(measure.SetPoint, measure, "TOPLEFT", scrollHost, "TOPLEFT", 0, 0)
+                        pcall(measure.SetWidth, measure, entryWidth)
+                        if type(measure.SetJustifyH) == "function" then
+                            pcall(measure.SetJustifyH, measure, "LEFT")
+                        end
+                        if type(measure.SetWordWrap) == "function" then
+                            pcall(measure.SetWordWrap, measure, true)
+                        end
+                        if type(measure.SetAlpha) == "function" then
+                            pcall(measure.SetAlpha, measure, 0)
+                        end
+                    end
+                end
+                local function fitEntryHeight()
+                    local contentH = nil
+                    if measure ~= nil and type(measure.GetStringHeight) == "function" then
+                        local okH, h = pcall(measure.GetStringHeight, measure)
+                        if okH and tonumber(h) ~= nil then
+                            contentH = tonumber(h) + 2 * inset
+                        end
+                    end
+                    local want = viewH
+                    if contentH ~= nil and contentH > want then
+                        want = contentH
+                    end
+                    if type(entry.SetHeight) == "function" then
+                        pcall(entry.SetHeight, entry, want)
+                    end
+                    return want
+                end
+                ui.fitBuilderEntry = fitEntryHeight
+                -- Cursor-following scroll, the graded pattern: typing
+                -- or pasting past the view edge scrolls the view with
+                -- the caret instead of hiding it.
+                if type(entry.SetScript) == "function" then
+                    pcall(entry.SetScript, entry, "OnCursorChanged", function(_, _, y, _, h)
+                        if scroll == nil or type(scroll.GetVerticalScroll) ~= "function" then
+                            return
+                        end
+                        local okTop, top = pcall(scroll.GetVerticalScroll, scroll)
+                        if not okTop then
+                            return
+                        end
+                        top = tonumber(top) or 0
+                        local view = viewH
+                        if type(scroll.GetHeight) == "function" then
+                            local okVH, vh = pcall(scroll.GetHeight, scroll)
+                            if okVH and tonumber(vh) ~= nil and tonumber(vh) > 0 then
+                                view = tonumber(vh)
+                            end
+                        end
+                        local cy = -(tonumber(y) or 0)
+                        local ch = tonumber(h) or 0
+                        if cy < top then
+                            pcall(scroll.SetVerticalScroll, scroll, cy)
+                        elseif cy + ch > top + view then
+                            pcall(scroll.SetVerticalScroll, scroll, cy + ch - view)
+                        end
+                    end)
+                end
+                -- The whole panel focuses the field, the graded
+                -- pattern: an empty tall box still takes clicks
+                -- anywhere, not just on the first line.
+                local function focusEntry()
+                    if type(entry.SetFocus) == "function" then
+                        pcall(entry.SetFocus, entry)
+                    end
+                end
+                if type(panel.EnableMouse) == "function" then
+                    pcall(panel.EnableMouse, panel, true)
+                    if type(panel.SetScript) == "function" then
+                        pcall(panel.SetScript, panel, "OnMouseDown", focusEntry)
+                    end
+                end
+                if scroll ~= nil then
+                    if type(scroll.EnableMouse) == "function" then
+                        pcall(scroll.EnableMouse, scroll, true)
+                        if type(scroll.SetScript) == "function" then
+                            pcall(scroll.SetScript, scroll, "OnMouseDown", focusEntry)
+                        end
+                    end
+                end
                 ui.builderEntry = entry
                 if ns._promptQuestion ~= nil and type(entry.SetText) == "function" then
                     pcall(entry.SetText, entry, tostring(ns._promptQuestion))
+                    if measure ~= nil and type(measure.SetText) == "function" then
+                        pcall(measure.SetText, measure, tostring(ns._promptQuestion))
+                    end
+                    fitEntryHeight()
                 end
                 -- 2.3.2 (H3): typing re-assembles live, like Core's intent
                 -- box. The entry text is stashed first so every builder
@@ -1176,6 +1328,12 @@ function ns:BuildBuilderContent(ui, root, wideW)
                                 text = value
                             end
                         end
+                        -- 2.3.8 (V1): grow the field with the text, the
+                        -- graded pattern, then re-assemble as before.
+                        if measure ~= nil and type(measure.SetText) == "function" then
+                            pcall(measure.SetText, measure, text or "")
+                        end
+                        fitEntryHeight()
                         ns._promptQuestion = text
                         self:RefreshPromptBuilder()
                     end)
