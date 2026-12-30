@@ -360,7 +360,7 @@ do
     -- all-good fixture (plus the one sanctioned WP-G targets line).
     -- Any drift in 1.x wording fails here, not in a screenshot.
     local golden = table.concat({
-        "Dossier Hardcore 2.3.8",
+        "Dossier Hardcore 2.4.0",
         "Character: Hardcorin (Level 24 Hunter)",
         "Exported: 2026-12-21 12:00",
         "",
@@ -1029,8 +1029,8 @@ createdButtons[2]:Click()
 say(exportShown ~= nil
     and string.find(exportShown.text, "Verdict: READY", 1, true) ~= nil,
     "Export the answer shows the verdict")
-say(exportShown ~= nil and string.find(exportShown.title, "2.3.8", 1, true) ~= nil,
-    "export window titles the 2.3.8 version")
+say(exportShown ~= nil and string.find(exportShown.title, "2.4.0", 1, true) ~= nil,
+    "export window titles the 2.4.0 version")
 
 -- 16c. (2.3.1) The Core-mirrored prompt builder: five full-width
 -- type tabs with stock icons in order over a bare wheel scroll, a
@@ -2025,8 +2025,10 @@ do
         say(hShown(widget) == true, tag .. " is shown")
         local top = hTop(widget, page, {})
         local left = hLeft(widget, page, {})
+        local pw = type(page) == "table" and tonumber(page._w) or 748
+        local ph = type(page) == "table" and tonumber(page._h) or 512
         local inside = top ~= nil and left ~= nil
-            and left >= 0 and left <= 748 and top >= 0 and top <= 512
+            and left >= 0 and left <= pw and top >= 0 and top <= ph
         say(inside == true, tag .. " anchors inside the pane"
             .. ((top ~= nil and left ~= nil)
                 and (" at " .. tostring(math.floor(left)) .. "," .. tostring(math.floor(top))) or ""))
@@ -2098,7 +2100,11 @@ do
 
     for _, entry in ipairs(entries) do
         local probe = stubWidget()
-        probe:SetSize(748, 512)
+        if entry.id == "records" then
+            probe:SetSize(748, 1024)
+        else
+            probe:SetSize(748, 512)
+        end
         local okBuild = pcall(entry.buildPage, probe)
         local ui = okBuild and probe.HardcoreUI or nil
         local tag = "page " .. tostring(entry.id)
@@ -2127,6 +2133,8 @@ do
         elseif entry.id == "records" then
             local titles = type(ui.recordBandTitles) == "table" and ui.recordBandTitles or {}
             hBand(probe, tag .. " fallen", titles.fallen, { "The Fallen" })
+            hBand(probe, tag .. " deathlog", titles.deathlog, { "Deathlog" })
+            hBand(probe, tag .. " deadliest", titles.deadliest, { "The Deadliest" })
             hBand(probe, tag .. " close calls", titles.calls, { "Close calls" })
             hBand(probe, tag .. " life", titles.life, { "Long Life" })
             -- The fixture banks Danger data, so slot 1 carries a data
@@ -2170,7 +2178,7 @@ do
             end
         end
         local emptyProbe = stubWidget()
-        emptyProbe:SetSize(748, 512)
+        emptyProbe:SetSize(748, 1024)
         local emptyEntry = nil
         for _, entry in ipairs(entries) do
             if entry.id == "records" then
@@ -2188,6 +2196,10 @@ do
                 local er1 = type(emptyUi.recordFallen) == "table" and emptyUi.recordFallen[1] or nil
                 local er2 = type(emptyUi.recordCalls) == "table" and emptyUi.recordCalls[1] or nil
                 hBand(emptyProbe, "empty records fallen", er1, { "The Fallen: none recorded yet." })
+                local eDl = type(emptyUi.recordDeathlog) == "table" and emptyUi.recordDeathlog[1] or nil
+                hBand(emptyProbe, "empty records deathlog", eDl, { "Deathlog: no deaths recorded yet" })
+                local eDt = type(emptyUi.recordDeadliest) == "table" and emptyUi.recordDeadliest[1] or nil
+                hBand(emptyProbe, "empty records deadliest", eDt, { "The Deadliest: no deaths recorded yet." })
                 hBand(emptyProbe, "empty records close calls", er2, { "Close calls: none recorded yet." })
                 local eLife = type(emptyUi.recordLife) == "table" and emptyUi.recordLife[1] or nil
                 hBand(emptyProbe, "empty records life", eLife, { "Long Life:" })
@@ -2663,10 +2675,11 @@ do
         "rail selection keeps every page on its own height")
 end
 
--- 23e. (2.3.1) Records renders four designed bands in order: a
+-- 23e. (2.3.1) Records renders designed bands in order: a
 -- full-width header bar (title plus count) with body entries listed
 -- one per line. Bars and titles pin both top corners; every widget
 -- derives the pane width through the anchor chain, clamped inside it.
+-- 2.4.0 adds the Deathlog and The Deadliest bands beside The Fallen.
 do
     local recEntry = nil
     for _, entry in ipairs(entries) do
@@ -2679,14 +2692,16 @@ do
     local okRec = recEntry ~= nil and pcall(recEntry.buildPage, narrow)
     local rui = okRec and narrow.HardcoreUI or nil
     local titles = type(rui) == "table" and rui.recordBandTitles or nil
-    local bandNames = { "The Fallen", "Close calls", "Long Life", "Danger Ledger" }
+    local bandNames = { "The Fallen", "Deathlog", "The Deadliest", "Close calls", "Long Life", "Danger Ledger" }
     local seq = {}
     if type(titles) == "table" then
-        seq = { titles.fallen, titles.calls, titles.life, titles.ledger }
+        seq = { titles.fallen, titles.deathlog, titles.deadliest, titles.calls, titles.life, titles.ledger }
     end
-    local bandsOk = #seq == 4
+    local bandsOk = #seq == 6
     local bodies = type(rui) == "table" and {
         type(rui.recordFallen) == "table" and rui.recordFallen[1] or nil,
+        type(rui.recordDeathlog) == "table" and rui.recordDeathlog[1] or nil,
+        type(rui.recordDeadliest) == "table" and rui.recordDeadliest[1] or nil,
         type(rui.recordCalls) == "table" and rui.recordCalls[1] or nil,
         type(rui.recordLife) == "table" and rui.recordLife[1] or nil,
         type(rui.recordLedger) == "table" and rui.recordLedger[1] or nil,
@@ -2699,12 +2714,12 @@ do
             bandsOk = false
         end
     end
-    say(bandsOk, "records bands render all four titles in order")
+    say(bandsOk, "records bands render all six titles in order")
     -- Full width: header bars take both top corners to the pane.
     local bars = type(rui) == "table" and rui.recordBandBars or {}
     local pinnedOk = bandsOk
     local derivedOk = bandsOk
-    for _, bandId in ipairs({ "fallen", "calls", "life", "ledger" }) do
+    for _, bandId in ipairs({ "fallen", "deathlog", "deadliest", "calls", "life", "ledger" }) do
         local bar = bars[bandId]
         local pts = type(bar) == "table" and bar._points or {}
         if #pts ~= 2 then
@@ -2724,25 +2739,34 @@ do
     -- so they never narrow the chain.
     local chain = {}
     if bandsOk and type(rui.recordFallen) == "table"
+        and type(rui.recordDeathlog) == "table"
+        and type(rui.recordDeadliest) == "table"
         and type(rui.recordCalls) == "table"
         and type(rui.recordLife) == "table"
         and type(rui.recordLedger) == "table"
         and type(rui.recordsTitle) == "table"
     then
-        chain = {
-            rui.recordsTitle, bars.fallen,
-            bodies[1], rui.recordFallen[2], rui.recordFallen[3],
-            bars.calls,
-            bodies[2], rui.recordCalls[2], rui.recordCalls[3],
-            bars.life,
-            bodies[3], rui.recordLife[2],
-            bars.ledger,
-            bodies[4], rui.recordLedger[2], rui.recordLedger[3],
+        chain = { rui.recordsTitle }
+        local bandWidgets = {
+            { bar = bars.fallen, lines = rui.recordFallen },
+            { bar = bars.deathlog, lines = rui.recordDeathlog },
+            { bar = bars.deadliest, lines = rui.recordDeadliest },
+            { bar = bars.calls, lines = rui.recordCalls },
+            { bar = bars.life, lines = rui.recordLife },
+            { bar = bars.ledger, lines = rui.recordLedger },
         }
+        for _, band in ipairs(bandWidgets) do
+            chain[#chain + 1] = band.bar
+            if type(band.lines) == "table" then
+                for _, line in ipairs(band.lines) do
+                    chain[#chain + 1] = line
+                end
+            end
+        end
     end
     -- Titles still pin to their bars (inset, not chain links).
     local titlesOk = bandsOk
-    for i, bandId in ipairs({ "fallen", "calls", "life", "ledger" }) do
+    for i, bandId in ipairs({ "fallen", "deathlog", "deadliest", "calls", "life", "ledger" }) do
         local titleAnchor = type(seq[i]) == "table"
             and type(seq[i]._anchors) == "table"
             and seq[i]._anchors[1] or nil
@@ -2751,7 +2775,7 @@ do
         end
     end
     say(titlesOk, "band titles ride their bars")
-    local chainOk = #chain == 16
+    local chainOk = #chain == 34
     for i = 2, #chain do
         local anchor = type(chain[i]) == "table"
             and type(chain[i]._anchors) == "table"
@@ -3235,16 +3259,19 @@ do
     end
     for _, id in ipairs({ "check", "records", "builder" }) do
         -- Short fixture: tall viewport, content fits, range is 0.
+        -- Records carries six bands since 2.4.0, so its fitting
+        -- viewport is taller; the proof is the same (fits, no range).
         do
-            local probe, ui = buildSized(id, 748, 512)
+            local probe, ui = buildSized(id, 748, id == "records" and 1024 or 512)
             local scroll = type(ui) == "table" and ui.pageScroll or nil
             local range = type(scroll) == "table" and rangeOf(scroll) or nil
             local contentH = type(ui) == "table"
                 and type(ui.pageContent) == "table"
                 and tonumber(ui.pageContent._h) or nil
+            local shortH = id == "records" and 1024 or 512
             say(range == 0,
                 id .. " short page carries no scroll range")
-            say(contentH ~= nil and contentH == 512,
+            say(contentH ~= nil and contentH == shortH,
                 id .. " short content still fills the viewport")
             if type(scroll) == "table" and range == 0 then
                 wheel(scroll, -1, 10)
@@ -3360,6 +3387,110 @@ do
         "forever block has no old wording")
     -- 2.3.5 (H2): the client selftest is gone; the two direct asserts
     -- above carry the same proof, so no quoter remains.
+end
+
+-- 28. (2.4.0, F6/F7): Deathlog pull ordering plus Deadliest stats.
+-- Synthetic fixtures only: invented names on impossible dates, exercising
+-- the logic against Deathlog's real table and field shapes. They prove the
+-- ordering guarantee and the full statistics, never real deaths, and never
+-- leave this file.
+do
+    _G.deathlog_data = {
+        ["B-Realm"] = {
+            [101] = { name = "TestBeta", level = 20, date = 300, guild = "TG",
+                class_id = 1, race_id = 2, map_pos = "10,20",
+                source_id = 7, map_id = 30, last_words = "oops" },
+            [102] = { name = "TestAlpha", level = 10, date = 100,
+                source_id = 7, map_id = 31 },
+            [103] = { name = "TestDelta", level = 40, date = 50,
+                source_id = 9, map_id = 40 },
+        },
+        ["A-Realm"] = {
+            [201] = { name = "TestGamma", level = 30, date = 200,
+                source_id = 8, map_id = 20 },
+        },
+        ["__personal__"] = { "must be ignored by the realm list" },
+    }
+    _G.deathlog_personal_data = {
+        [301] = { name = "TestSolo", level = 5, date = 250,
+            source_id = 8, map_id = 20,
+            extra_data = { realm = "A-Realm" } },
+    }
+    local realms = NS.DeathlogRealms()
+    say(#realms == 2 and realms[1] == "A-Realm" and realms[2] == "B-Realm",
+        "deathlog realms sorted, personal view excluded")
+    local all = NS.DeathlogAllDeaths()
+    local names = {}
+    for _, row in ipairs(all.realmRows) do
+        names[#names + 1] = row.name
+    end
+    say(#names == 4
+            and names[1] == "TestGamma"
+            and names[2] == "TestBeta"
+            and names[3] == "TestAlpha"
+            and names[4] == "TestDelta",
+        "all deaths realm-first grouped, latest first within")
+    local pnames = {}
+    for _, row in ipairs(all.personalRows) do
+        pnames[#pnames + 1] = row.name
+    end
+    say(#pnames == 1 and pnames[1] == "TestSolo"
+            and all.personalRows[1].personal == true,
+        "personal deaths come last")
+    local beta = all.realmRows[2]
+    say(beta ~= nil and beta.level == 20 and beta.guild == "TG"
+            and beta.x == 10 and beta.y == 20
+            and beta.lastwords == "oops"
+            and beta.realm == "B-Realm",
+        "row carries real deathlog fields only")
+    local stats = NS.DeathlogDeadliest(all)
+    local entries = type(stats) == "table" and stats.entries or {}
+    say(#entries == 3, "deadliest ranks every killer")
+    local first, second, third = entries[1], entries[2], entries[3]
+    say(first ~= nil and first.kills == 2
+            and second ~= nil and second.kills == 2
+            and third ~= nil and third.kills == 1,
+        "deadliest counts group every pulled death")
+    say(first ~= nil and first.killer == "Source 8"
+            and first.zone == "Map 20",
+        "killer tie prefers the smaller zone, top killer first")
+    say(second ~= nil and second.killer == "Source 7"
+            and second.zone == "Map 30",
+        "runner-up pairs its own top zone")
+    local zsum = 0
+    if first ~= nil and type(first.zones) == "table" then
+        for _, z in ipairs(first.zones) do
+            zsum = zsum + (tonumber(z.kills) or 0)
+        end
+    end
+    say(zsum == 2 and first.kills == 2, "entries carry full per-zone counts")
+    local line = first ~= nil and NS.FormatDeadliestEntry(first) or nil
+    say(type(line) == "string"
+            and line:find("Killer:", 1, true) ~= nil
+            and line:find("Zone:", 1, true) ~= nil
+            and line:find("Source 8", 1, true) ~= nil,
+        "entries carry killer and zone labels, top killer named")
+    local row = beta ~= nil and NS.FormatDeathlogRow(beta) or nil
+    say(type(row) == "string"
+            and row:find("TestBeta", 1, true) ~= nil
+            and row:find("20", 1, true) ~= nil,
+        "all deaths rows render name and level")
+    _G.deathlog_data = nil
+    _G.deathlog_personal_data = nil
+    say(NS.DeathlogAvailable() == false, "no deathlog tables, not available")
+    local empty = NS.DeathlogAllDeaths()
+    say(#empty.realmRows == 0 and #empty.personalRows == 0,
+        "empty tables pull empty, never error")
+    local emptyStats = NS.DeathlogDeadliest(empty)
+    say(type(emptyStats) == "table" and #emptyStats.entries == 0,
+        "empty pull yields no deadliest entries")
+    say(NS.FormatDeathlogRow(nil) == nil
+            and NS.FormatDeadliestEntry(nil) == nil
+            and NS.FormatDeathlogDate(nil) == "?",
+        "formatters stay nil-safe")
+    say(NS.NormalizeDeathlogEntry({ name = "NoDate" }, "R") == nil
+            and NS.NormalizeDeathlogEntry("nope", "R") == nil,
+        "dateless and nontable entries never enter the pull")
 end
 
 print("passed: " .. tostring(passed))

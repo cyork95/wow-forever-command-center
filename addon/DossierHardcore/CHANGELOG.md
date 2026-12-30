@@ -1,5 +1,11 @@
 # Dossier Hardcore Changelog
 
+## 2.4.0
+
+- F6 Deathlog integration: a read-only pull of Deathlog 0.7.4's own saved tables (`deathlog_data` per realm, `deathlog_personal_data`, `deathlog_char_data` identity) powers a new Deathlog Records band whose All Deaths section lists every pulled death latest-first (realm deaths grouped by realm, then personal deaths), with the fields Deathlog actually stores (name, level, date, guild, killer source, zone, x/y, last words). Nothing is written to Deathlog's tables; no new SavedVariables. Empty tables render an honest empty state.
+- F7 The Deadliest: a new Records panel beside The Fallen ranking the pulled deaths' killers first (kill count, ties prefer the smaller zone), each entry carrying Killer and Zone labels, its preferred killer-vs-zone pair, and full per-zone counts, mirroring Deathlog's own most-deadly-by-zone statistics.
+- Nothing else changes: recording behavior (The Fallen, Close Calls, Long Life, Danger Ledger), the Guardian, checks, prompt content, and the frozen export shape. Core is untouched.
+
 ## 2.3.5
 
 - Shown-state family re-asserts itself on every render: every Records band line (Close Calls, Long Life, The Fallen, Danger Ledger) with its band header, and the builder's output box with its scroll and panel, are re-shown whenever their page renders. Cody's failing run measured section pages selected while the main frame stayed closed (creation under a hidden parent); a line hidden after creation now returns on re-render too. Nothing else changes about selection, nav, or sizing.

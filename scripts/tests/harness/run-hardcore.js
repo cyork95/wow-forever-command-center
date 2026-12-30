@@ -23,6 +23,7 @@ const ADDON_FILES = [
     "Fallen.lua",
     "CloseCalls.lua",
     "LongLife.lua",
+    "Deathlog.lua",
     "Checks.lua",
     "Collect.lua",
     "Danger.lua",

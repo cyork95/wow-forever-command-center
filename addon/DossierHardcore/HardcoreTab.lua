@@ -12,7 +12,8 @@ local NAV_WIDTH = 156
 -- and gets its own section list inside the page, styled like Core's rail
 -- groups (uppercase toggle headers, indented rows, one section visible
 -- at a time). Three sections in two groups; the platform is untouched.
--- Records holds all four bands (Fallen, close calls, Long Life, ledger).
+-- Records holds all six bands (Fallen, Deathlog, The Deadliest,
+-- close calls, Long Life, ledger).
 -- The Guide section is withdrawn (2.3): its text lives in the Prompt
 -- Builder and the legacy stacked page keeps its guide panel, so the
 -- legacy list still names all four panels.
@@ -728,6 +729,8 @@ end
 -- Ledger, each on its own full-width band: a header bar (title + count)
 -- with body entries listed one per line at readable length. Empty
 -- states stay honest and sit inside their band like any other entry.
+-- 2.4.0 adds two bands beside The Fallen: Deathlog (All Deaths, every
+-- pulled realm and personal death) and The Deadliest (top killers).
 -- Every chain starts at a two-corner section title (the H1 fix), so no
 -- band can inherit a text-sized width again.
 function ns:BuildRecordsContent(ui, root)
@@ -746,6 +749,22 @@ function ns:BuildRecordsContent(ui, root)
         local line
         line, below = BodyLine(theme, root, below)
         ui.recordFallen[#ui.recordFallen + 1] = line
+    end
+    bar, head, below = BuildBandHeader(theme, root, below, "Deathlog")
+    ui.recordBandBars.deathlog, ui.recordBandTitles.deathlog = bar, head
+    ui.recordDeathlog = {}
+    for _ = 1, 12 do
+        local line
+        line, below = BodyLine(theme, root, below)
+        ui.recordDeathlog[#ui.recordDeathlog + 1] = line
+    end
+    bar, head, below = BuildBandHeader(theme, root, below, "The Deadliest")
+    ui.recordBandBars.deadliest, ui.recordBandTitles.deadliest = bar, head
+    ui.recordDeadliest = {}
+    for _ = 1, 4 do
+        local line
+        line, below = BodyLine(theme, root, below)
+        ui.recordDeadliest[#ui.recordDeadliest + 1] = line
     end
     bar, head, below = BuildBandHeader(theme, root, below, "Close calls")
     ui.recordBandBars.calls, ui.recordBandTitles.calls = bar, head
@@ -1704,6 +1723,75 @@ function ns:RefreshRecordWidgets(ui)
     end
     FillLines(ui.recordFallen, fallenLines)
 
+    local allDeaths = nil
+    if type(self.DeathlogAllDeaths) == "function" then
+        local ok, pull = pcall(self.DeathlogAllDeaths)
+        if ok and type(pull) == "table" then
+            allDeaths = pull
+        end
+    end
+    local deathLines = {}
+    local deathCount = 0
+    if allDeaths ~= nil then
+        for _, row in ipairs(allDeaths.realmRows or {}) do
+            local text = nil
+            if type(self.FormatDeathlogRow) == "function" then
+                local ok, line = pcall(self.FormatDeathlogRow, row)
+                if ok and type(line) == "string" and line ~= "" then
+                    text = line
+                end
+            end
+            deathLines[#deathLines + 1] = text or "A death (details unreadable)."
+            deathCount = deathCount + 1
+        end
+        for _, row in ipairs(allDeaths.personalRows or {}) do
+            local text = nil
+            if type(self.FormatDeathlogRow) == "function" then
+                local ok, line = pcall(self.FormatDeathlogRow, row)
+                if ok and type(line) == "string" and line ~= "" then
+                    text = line
+                end
+            end
+            deathLines[#deathLines + 1] = text or "A death (details unreadable)."
+            deathCount = deathCount + 1
+        end
+    end
+    if deathCount == 0 then
+        deathLines[1] = "Deathlog: no deaths recorded yet - the log starts empty and stays honest."
+    end
+    if type(ui.recordBandTitles) == "table" then
+        SetText(ui.recordBandTitles.deathlog, "Deathlog (" .. tostring(deathCount) .. ")")
+    end
+    FillLines(ui.recordDeathlog, deathLines)
+
+    local deadliest = nil
+    if type(self.DeathlogDeadliest) == "function" then
+        local ok, stats = pcall(self.DeathlogDeadliest, allDeaths)
+        if ok and type(stats) == "table" then
+            deadliest = stats
+        end
+    end
+    local deadliestLines = {}
+    local deadliestCount = (deadliest ~= nil and type(deadliest.entries) == "table") and #deadliest.entries or 0
+    if deadliestCount == 0 then
+        deadliestLines[1] = "The Deadliest: no deaths recorded yet."
+    else
+        for i = 1, math.min(deadliestCount, 4) do
+            local text = nil
+            if type(self.FormatDeadliestEntry) == "function" then
+                local ok, line = pcall(self.FormatDeadliestEntry, deadliest.entries[i])
+                if ok and type(line) == "string" and line ~= "" then
+                    text = line
+                end
+            end
+            deadliestLines[#deadliestLines + 1] = text or "A killer (details unreadable)."
+        end
+    end
+    if type(ui.recordBandTitles) == "table" then
+        SetText(ui.recordBandTitles.deadliest, "The Deadliest (" .. tostring(deadliestCount) .. ")")
+    end
+    FillLines(ui.recordDeadliest, deadliestLines)
+
     local calls = nil
     if type(self.GetCloseCalls) == "function" then
         local ok, list = pcall(self.GetCloseCalls)
@@ -1957,14 +2045,14 @@ local function EnsureShown(widget)
     end
 end
 
--- Every Records band line (Close Calls, Long Life, The Fallen, Danger
--- Ledger) with its band header, and the builder's output box with the
--- scroll and panel Hardcore owns around it.
+-- Every Records band line (Close Calls, Long Life, The Fallen,
+-- Deathlog, The Deadliest, Danger Ledger) with its band header, and the
+-- builder's output box with the scroll and panel Hardcore owns around it.
 local function EnsureContentShown(ui)
     if type(ui) ~= "table" then
         return
     end
-    for _, setName in ipairs({ "recordFallen", "recordCalls", "recordLife", "recordLedger" }) do
+    for _, setName in ipairs({ "recordFallen", "recordDeathlog", "recordDeadliest", "recordCalls", "recordLife", "recordLedger" }) do
         local set = ui[setName]
         if type(set) == "table" then
             for _, widget in ipairs(set) do
