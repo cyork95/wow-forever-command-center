@@ -2199,7 +2199,9 @@ do
                 local eDl = type(emptyUi.recordDeathlog) == "table" and emptyUi.recordDeathlog[1] or nil
                 hBand(emptyProbe, "empty records deathlog", eDl, { "Deathlog: no deaths recorded yet" })
                 local eDt = type(emptyUi.recordDeadliest) == "table" and emptyUi.recordDeadliest[1] or nil
-                hBand(emptyProbe, "empty records deadliest", eDt, { "The Deadliest: no deaths recorded yet." })
+                hBand(emptyProbe, "empty records deadliest", eDt, { "Historical (Deathlog db_vanilla, snapshot 2026-03-22)" })
+                local eLocal = type(emptyUi.recordDeadliest) == "table" and emptyUi.recordDeadliest[7] or nil
+                hBand(emptyProbe, "empty records deadliest local", eLocal, { "Local deaths: none recorded yet." })
                 hBand(emptyProbe, "empty records close calls", er2, { "Close calls: none recorded yet." })
                 local eLife = type(emptyUi.recordLife) == "table" and emptyUi.recordLife[1] or nil
                 hBand(emptyProbe, "empty records life", eLife, { "Long Life:" })
@@ -2775,7 +2777,7 @@ do
         end
     end
     say(titlesOk, "band titles ride their bars")
-    local chainOk = #chain == 34
+    local chainOk = #chain == 40
     for i = 2, #chain do
         local anchor = type(chain[i]) == "table"
             and type(chain[i]._anchors) == "table"
@@ -3389,7 +3391,8 @@ do
     -- above carry the same proof, so no quoter remains.
 end
 
--- 28. (2.4.0, F6/F7): Deathlog pull ordering plus Deadliest stats.
+-- 28. (2.4.0, F6/F7): Deathlog pull ordering plus Deadliest stats, local
+-- and historical (db_vanilla snapshot aggregates shipped in the addon).
 -- Synthetic fixtures only: invented names on impossible dates, exercising
 -- the logic against Deathlog's real table and field shapes. They prove the
 -- ordering guarantee and the full statistics, never real deaths, and never
@@ -3491,6 +3494,48 @@ do
     say(NS.NormalizeDeathlogEntry({ name = "NoDate" }, "R") == nil
             and NS.NormalizeDeathlogEntry("nope", "R") == nil,
         "dateless and nontable entries never enter the pull")
+    local hist = NS.DeathlogHistory
+    say(type(hist) == "table"
+            and hist.snapshot == "2026-03-22"
+            and hist.total == 1237635
+            and hist.named + hist.unnamed == hist.total,
+        "historical aggregates ship snapshot, totals that add up")
+    local hsum = 0
+    local hsorted = true
+    if type(hist) == "table" and type(hist.bands) == "table" then
+        for _, b in ipairs(hist.bands) do
+            hsum = hsum + (tonumber(b.deaths) or 0)
+        end
+    end
+    if type(hist) == "table" and type(hist.creatures) == "table" then
+        for i = 2, #hist.creatures do
+            if (tonumber(hist.creatures[i].kills) or 0) > (tonumber(hist.creatures[i - 1].kills) or 0) then
+                hsorted = false
+            end
+        end
+    end
+    say(hsum == 1237635 and hsorted,
+        "bands cover every death, killers rank most-kills-first")
+    local htop = type(hist) == "table" and type(hist.creatures) == "table" and hist.creatures[1] or nil
+    say(htop ~= nil and htop.name == "Kobold Miner"
+            and htop.kills == 18701 and htop.zone == "Elwynn Forest",
+        "top historical killer is named with its zone")
+    local hzone = type(hist) == "table" and type(hist.zones) == "table" and hist.zones[1] or nil
+    say(hzone ~= nil and hzone.name == "Elwynn Forest" and hzone.deaths == 127823,
+        "top historical zone is named with its deaths")
+    local credit = NS.HistoryCredit()
+    say(type(credit) == "string"
+            and credit:find("2026-03-22", 1, true) ~= nil
+            and credit:find("1237635", 1, true) ~= nil,
+        "credit line carries snapshot date and dataset size")
+    local hline = htop ~= nil and NS.FormatHistoryKiller(htop) or nil
+    say(type(hline) == "string"
+            and hline:find("Killer:", 1, true) ~= nil
+            and hline:find("Zone:", 1, true) ~= nil
+            and hline:find("Kobold Miner", 1, true) ~= nil,
+        "historical rows name killer and zone like local rows")
+    say(NS.FormatHistoryKiller(nil) == nil,
+        "history formatter stays nil-safe")
 end
 
 print("passed: " .. tostring(passed))

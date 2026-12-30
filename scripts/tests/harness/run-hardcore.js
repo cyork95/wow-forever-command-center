@@ -24,6 +24,7 @@ const ADDON_FILES = [
     "CloseCalls.lua",
     "LongLife.lua",
     "Deathlog.lua",
+    "DeathlogHistory.lua",
     "Checks.lua",
     "Collect.lua",
     "Danger.lua",

@@ -730,7 +730,8 @@ end
 -- with body entries listed one per line at readable length. Empty
 -- states stay honest and sit inside their band like any other entry.
 -- 2.4.0 adds two bands beside The Fallen: Deathlog (All Deaths, every
--- pulled realm and personal death) and The Deadliest (top killers).
+-- pulled realm and personal death) and The Deadliest (historical top
+-- killers from the db_vanilla snapshot, then live local killers).
 -- Every chain starts at a two-corner section title (the H1 fix), so no
 -- band can inherit a text-sized width again.
 function ns:BuildRecordsContent(ui, root)
@@ -761,7 +762,7 @@ function ns:BuildRecordsContent(ui, root)
     bar, head, below = BuildBandHeader(theme, root, below, "The Deadliest")
     ui.recordBandBars.deadliest, ui.recordBandTitles.deadliest = bar, head
     ui.recordDeadliest = {}
-    for _ = 1, 4 do
+    for _ = 1, 10 do
         local line
         line, below = BodyLine(theme, root, below)
         ui.recordDeadliest[#ui.recordDeadliest + 1] = line
@@ -1773,8 +1774,27 @@ function ns:RefreshRecordWidgets(ui)
     end
     local deadliestLines = {}
     local deadliestCount = (deadliest ~= nil and type(deadliest.entries) == "table") and #deadliest.entries or 0
+    if type(self.HistoryCredit) == "function" then
+        local ok, credit = pcall(self.HistoryCredit)
+        if ok and type(credit) == "string" and credit ~= "" then
+            deadliestLines[#deadliestLines + 1] = credit
+        end
+    end
+    local history = self.DeathlogHistory
+    if type(history) == "table" and type(history.creatures) == "table" then
+        for i = 1, math.min(#history.creatures, 5) do
+            local text = nil
+            if type(self.FormatHistoryKiller) == "function" then
+                local ok, line = pcall(self.FormatHistoryKiller, history.creatures[i])
+                if ok and type(line) == "string" and line ~= "" then
+                    text = line
+                end
+            end
+            deadliestLines[#deadliestLines + 1] = text or "A killer (details unreadable)."
+        end
+    end
     if deadliestCount == 0 then
-        deadliestLines[1] = "The Deadliest: no deaths recorded yet."
+        deadliestLines[#deadliestLines + 1] = "Local deaths: none recorded yet."
     else
         for i = 1, math.min(deadliestCount, 4) do
             local text = nil
